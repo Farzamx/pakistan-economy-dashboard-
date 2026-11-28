@@ -1,5 +1,7 @@
 # Table privilege hardening proposal (0058)
 
+> **Superseded by `docs/table-privilege-hardening-final-review.md` (28 Nov 2026, later the same day): real member session, transactional dry run and verified rollback.**
+
 28 Nov 2026. **Prepared and tested as checks; NOT applied to staging or Production.**
 
 ## Finding
@@ -30,7 +32,7 @@ This matches the reviewed model in `src/lib/migrationGrants.test.ts`, which was 
 | File | Purpose |
 |---|---|
 | `supabase/proposed/0058_table_privilege_hardening.sql` | revoke all from `anon` and `authenticated` on the 25 tables, then grant exactly the rows above. Pre-condition: all 25 tables exist with row level security on. Post-condition: the exact privilege set, or roll back. `service_role` is unchanged. |
-| `supabase/proposed/0058_capture_rollback_grants.sql` | **read-only**; run immediately before applying, in that environment. It prints the GRANT statements that recreate the current grants, and that output *is* the rollback. Tested on staging: 50 statements. |
+| `supabase/proposed/0058_capture_rollback_grants.sql` | **read-only**; run immediately before applying, in that environment. It prints a revoke for every table followed by the GRANT statements that recreate the current grants; that output *is* the rollback. **Superseded detail:** see `docs/table-privilege-hardening-final-review.md` (corrected 28 Nov to revoke first; 75 statements on staging; exact restore verified in PGlite, 15/15). |
 | `supabase/proposed/0058_flow_checks.sql` | guest and member checks (rolled back): run before and after |
 
 ### Flow checks today on staging (executed, rolled back)

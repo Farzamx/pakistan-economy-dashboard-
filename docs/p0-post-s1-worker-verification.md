@@ -2,7 +2,7 @@
 
 **Verified at:** 2026-11-28 12:06–12:08 UTC. The window covers the fix, 09:15:03 UTC, to 12:07:16 UTC.
 
-**Verdict: CONDITIONAL PASS** (updated 12:58 UTC).
+**Verdict: CONDITIONAL PASS** (re-checked 13:54 UTC: no change. GitHub `global-markets-freshness` still has not run (9.3 h since its last run; longest observed gap 11.9 h), and the Vercel 18:00 and 20:00 jobs are not yet due.)
 - Everything that has run since the fix succeeded, with no authentication or permission errors.
 - **GitHub `sync-economic-calendar` is now verified** (see the update below).
 - Three requested jobs have **not run yet**: GitHub `global-markets-freshness` (normal GitHub delay) and both evening Vercel jobs (18:00 and 20:00 UTC).

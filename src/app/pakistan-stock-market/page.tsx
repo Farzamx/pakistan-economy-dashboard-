@@ -7,7 +7,7 @@ const SLUG = "pakistan-stock-market";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
 const TITLE = "Pakistan Stock Market (PSX, KSE-100) — Overview & Analysis";
 const DESCRIPTION =
-  "An overview of the Pakistan Stock Exchange (PSX) and the KSE-100 index — what they are, how they work, and why live index data requires a commercial license.";
+  "An overview of the Pakistan Stock Exchange (PSX) and the KSE-100 index — what they are, how they work, and why live index data requires a commercial license. The only live figure shown is a clearly labelled US-listed ETF proxy (NYSE: PAK), not the index itself.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -25,7 +25,7 @@ export default async function PakistanStockMarketPage() {
       canonicalPath={`/${SLUG}`}
       title="Pakistan Stock Market"
       subtitle="The Pakistan Stock Exchange (PSX): the KSE-100 benchmark and the Shariah-compliant KMI-30."
-      kpiLabel={pakEtf ? "Pakistan ETF Proxy (NYSE: PAK)" : "KSE-100 Index"}
+      kpiLabel={pakEtf ? "US-listed Pakistan ETF (NYSE: PAK) — proxy, not the KSE-100" : "KSE-100 Index"}
       kpiValue={pakEtf ? `$${pakEtf.value}` : "Data Unavailable"}
       kpiChange={pakEtf?.change}
       kpiTrend={pakEtf?.trend}
@@ -35,7 +35,7 @@ export default async function PakistanStockMarketPage() {
           : "Live KSE-100 index data requires a commercial data license from PSX."
       }
       kpiQuality={pakEtf ?? undefined}
-      chartTitle="KSE-100 Index — Live Chart"
+      chartTitle="KSE-100 Index — chart not available (licensed data)"
       chartData={null}
       chartUnavailableNote="Real-time KSE-100 index data requires a commercial data license directly from PSX. This restriction applies to all free-tier financial data providers, including Yahoo Finance and TradingView — no dashboard or news site can legitimately display a live KSE-100 chart without that license. We show this honestly rather than displaying an inaccurate or stale number."
       chartColor="#38bdf8"

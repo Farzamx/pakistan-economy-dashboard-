@@ -6,6 +6,7 @@ import SeoPageLayout from "@/components/seo/SeoPageLayout";
 import type { TrendPoint } from "@/components/charts/TrendLineChart";
 import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
 import { formatMonthLabel } from "@/lib/formatMonthLabel";
+import { parseKpiNumber } from "@/lib/kpiNumber";
 
 const SLUG = "silver-price-pakistan";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
@@ -30,8 +31,8 @@ export default async function SilverPricePage() {
     getSbpIndicator("usdPkr"),
   ]);
 
-  const silverUsdPerOz = parseFloat(silverKpi.value);
-  const usdPkrRate = parseFloat(usdPkr.kpi.value);
+  const silverUsdPerOz = parseKpiNumber(silverKpi.value);
+  const usdPkrRate = parseKpiNumber(usdPkr.kpi.value);
   const pkrPerGram = (silverUsdPerOz / TROY_OUNCE_IN_GRAMS) * usdPkrRate;
   const pkrPerTola = pkrPerGram * 11.6638;
 

@@ -5,6 +5,7 @@ import { getSbpIndicator } from "@/lib/data/sbpServer";
 import SeoPageLayout from "@/components/seo/SeoPageLayout";
 import type { TrendPoint } from "@/components/charts/TrendLineChart";
 import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { parseKpiNumber } from "@/lib/kpiNumber";
 
 const SLUG = "gold-price-pakistan";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
@@ -35,8 +36,8 @@ export default async function GoldPricePage() {
     getSbpIndicator("usdPkr"),
   ]);
 
-  const goldUsdPerOz = parseFloat(goldKpi.value);
-  const usdPkrRate = parseFloat(usdPkr.kpi.value);
+  const goldUsdPerOz = parseKpiNumber(goldKpi.value);
+  const usdPkrRate = parseKpiNumber(usdPkr.kpi.value);
   const pkrPerGram = (goldUsdPerOz / TROY_OUNCE_IN_GRAMS) * usdPkrRate;
   const pkrPerTola = pkrPerGram * 11.6638; // 1 tola = 11.6638 grams — Pakistan's traditional gold trading unit
 
