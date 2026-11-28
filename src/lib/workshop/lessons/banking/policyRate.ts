@@ -79,7 +79,7 @@ SBP ki MPC saal mein 8 baar milti hai aur ittifaq-e-raaye se policy rate tay kar
 **Impact of the 22% rate:**
 - Government debt servicing costs exploded: interest payments consumed over 50% of federal revenues in FY2024
 - Private sector credit growth collapsed — banks preferred the risk-free 22% PIB yield
-- KSE-100 remained surprisingly resilient as high rates were already priced in and earnings from banks (enjoying high spreads) boosted index earnings
+- Share prices held up better than expected as high rates were already priced in and banks' earnings (enjoying high spreads) were strong
 - Mortgage and auto loan demand dried up almost entirely
 
 **June 2024 – present:** The SBP began cutting as inflation declined from its 38% peak toward ~10%. The rate was cut from 22% to 11% by early 2025 — the fastest easing cycle in two decades. Each cut announcement triggered significant bond market rallies.`,
@@ -147,7 +147,7 @@ SBP ki MPC saal mein 8 baar milti hai aur ittifaq-e-raaye se policy rate tay kar
 
 **Reading the MPS:** The Monetary Policy Statement contains forward guidance. Phrases like "the MPC views the current rate as appropriate" vs. "further tightening may be needed" signal future direction. Traders parse these statements for asymmetric positioning opportunities.
 
-**Equity rotation:** As rates fall, the opportunity cost of holding equities vs. fixed income declines. Money rotates from T-Bills into KSE-100 stocks — historically, the first 200–400 bps of rate cuts drive strong equity market re-rating. Banks (spread compression risk), rate-sensitive autos, and construction benefit most from cuts.
+**Equity rotation:** As rates fall, the opportunity cost of holding equities vs. fixed income declines. Money rotates from T-Bills into listed shares — historically, the first 200–400 bps of rate cuts drive strong equity market re-rating. Banks (spread compression risk), rate-sensitive autos, and construction benefit most from cuts.
 
 **PKR positioning:** Rate differentials matter for carry trade. When Pakistan's rates (22%) far exceeded US rates (5.25%) in 2023–24, carry trade inflows supported the PKR — but political and reserve risks always cap this.`,
 

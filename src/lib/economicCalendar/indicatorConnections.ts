@@ -32,7 +32,6 @@ const CONNECTIONS: Record<string, SeriesConnections> = {
       { label: "Policy Rate", href: page("pakistan-interest-rate") },
       { label: "Bond Yields", href: page("pakistan-bond-yields") },
       { label: "USD/PKR", href: page("usd-pkr-exchange-rate") },
-      { label: "KSE-100", href: page("pakistan-stock-market") },
       { label: "Real Interest Rate", href: null },
     ],
   },
@@ -58,7 +57,6 @@ const CONNECTIONS: Record<string, SeriesConnections> = {
       { label: "PIB Yields", href: page("pakistan-bond-yields") },
       { label: "T-Bill Yields", href: page("pakistan-bond-yields") },
       { label: "Banking Sector", href: null },
-      { label: "KSE-100", href: page("pakistan-stock-market") },
     ],
   },
   "sbp-foreign-exchange-reserves": {
@@ -98,14 +96,12 @@ const CONNECTIONS: Record<string, SeriesConnections> = {
     affected: [
       { label: "LSM Growth", href: null },
       { label: "Fiscal Deficit", href: page("pakistan-fiscal-deficit") },
-      { label: "KSE-100", href: page("pakistan-stock-market") },
     ],
   },
   "large-scale-manufacturing-lsm-growth": {
     dashboard: { label: "GDP Dashboard", href: "/gdp-growth-pakistan" },
     affected: [
       { label: "GDP Growth", href: page("gdp-growth-pakistan") },
-      { label: "KSE-100", href: page("pakistan-stock-market") },
     ],
   },
   "treasury-bill-auction-3m": {

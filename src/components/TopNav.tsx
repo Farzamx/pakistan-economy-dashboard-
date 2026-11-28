@@ -15,7 +15,7 @@ import { isProtectedPath } from "@/lib/protectedSections";
 // to match the reference design's FT/Bloomberg-style masthead nav rather
 // than a SaaS admin panel's stacked sidebar links. The Sidebar keeps only
 // secondary/tool navigation (Comparisons, Budget Tracker, Provincial
-// Budget, Economic Calendar, Academy, PSX, Settings) below this.
+// Budget, Economic Calendar, Academy, Settings) below this.
 //
 // "Research" has no dedicated page in this app yet — mapped to /comparisons
 // as the closest existing analytical tool rather than inventing a route.
@@ -23,7 +23,7 @@ import { isProtectedPath } from "@/lib/protectedSections";
 // new pages.
 // "Premium" has no dedicated hub page in this app — the Sidebar's existing
 // "Premium Tools" group (Comparisons, Budget Tracker, Provincial Budget,
-// Economic Calendar, Academy, PSX) is the real destination that concept
+// Economic Calendar, Academy) is the real destination that concept
 // maps to, so this points at signup (where premium access actually starts)
 // rather than inventing a new route. A first-class item in the same nav
 // list as Overview/Markets/etc. (not a separate right-aligned CTA) per the

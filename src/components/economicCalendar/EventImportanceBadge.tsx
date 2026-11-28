@@ -8,7 +8,7 @@ interface Props {
   withTooltip?: boolean;
 }
 
-/** Renamed from a bare "High/Medium/Low" to "{Level} Market Impact" in Phase 2B — the label refers specifically to expected PSX/bond/PKR impact, not a generic priority. */
+/** Renamed from a bare "High/Medium/Low" to "{Level} Market Impact" in Phase 2B — the label refers specifically to expected bond/PKR impact, not a generic priority. */
 export default function EventImportanceBadge({ importance, withTooltip = true }: Props) {
   const meta = IMPORTANCE_LEVELS[importance];
   return (

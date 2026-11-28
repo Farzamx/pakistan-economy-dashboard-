@@ -8,6 +8,8 @@
 // category is just "which keyword group scored highest," so keeping both
 // concerns in one pass avoids scanning every headline's text twice.
 
+import { isStockMarketHeadline } from "@/lib/stockMarketScope";
+
 export type NewsCategory =
   | "Pakistan Economy"
   | "Global Macro"
@@ -58,7 +60,7 @@ interface KeywordGroup {
 // falls to record low" read as having Pakistan context. "Pakistani rupee"
 // and "PKR" still qualify through "pakistan" and "pkr".
 const PAKISTAN_CONTEXT_KEYWORDS = [
-  "pakistan", "sbp", "state bank of pakistan", "pkr", "psx",
+  "pakistan", "sbp", "state bank of pakistan", "pkr",
   "islamabad", "karachi", "lahore",
 ];
 
@@ -124,8 +126,8 @@ const GROUPS: KeywordGroup[] = [
     // 10 for India's budget, Nepal's remittances, Kenya's budget and Egypt's
     // payments crisis. They moved to the guarded group below.
     keywords: [
-      "pakistan", "sbp", "state bank of pakistan", "pkr", "psx",
-      "kse-100", "kse100", "karachi stock exchange", "islamabad", "karachi",
+      "pakistan", "sbp", "state bank of pakistan", "pkr",
+      "islamabad", "karachi",
       "lahore", "fbr", "circular debt", "shehbaz", "ishaq dar",
       "aurangzeb", "nfc award", "psdp",
     ],
@@ -198,7 +200,7 @@ const GROUPS: KeywordGroup[] = [
     score: 5,
     keywords: [
       "gdp", "recession", "global economy", "world bank", "unemployment",
-      "stock market", "wall street", "trade deficit", "supply chain",
+      "trade deficit", "supply chain",
       "emerging markets", "g7", "g20",
     ],
   },
@@ -245,6 +247,8 @@ export interface RelevanceOptions {
 }
 
 export function scoreRelevance(title: string, options: RelevanceOptions = {}): RelevanceResult {
+  // PEIC carries no stock-market news (docs/stock-market-feature-removal-report.md): a share-trading headline is never relevant, whatever city it names.
+  if (isStockMarketHeadline(title)) return { relevanceScore: 0, category: "Markets" };
   const text = title.toLowerCase();
   const explicitContext = hasPakistanContext(text);
   const publisherContext = hasImplicitPakistanContext(text, options.source);

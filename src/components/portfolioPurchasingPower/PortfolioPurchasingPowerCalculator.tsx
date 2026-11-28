@@ -46,11 +46,10 @@ const ASSET_COLORS: Record<string, string> = {
   moneyMarket: "#9b8afb",
   tbill: "#22d3ee",
   pib: "#f472b6",
-  psx: "#a3e635",
   property: "#fb923c",
 };
 
-const DEFAULT_WEIGHTS: Record<string, number> = { gold: 15, usd: 10, savings: 20, moneyMarket: 10, tbill: 15, pib: 15, psx: 10, property: 5 };
+const DEFAULT_WEIGHTS: Record<string, number> = { gold: 15, usd: 10, savings: 25, moneyMarket: 10, tbill: 20, pib: 15, property: 5 };
 
 export default function PortfolioPurchasingPowerCalculator({ breakdown, liveData }: Props) {
   const { t } = useLanguage();
@@ -76,7 +75,6 @@ export default function PortfolioPurchasingPowerCalculator({ breakdown, liveData
       { id: "moneyMarket", name: t("decisionSupportLab.assetMoneyMarketFund"), weightPct: allocation.moneyMarket ?? DEFAULT_WEIGHTS.moneyMarket, nominalReturnPct: 0, isEstimate: true, color: ASSET_COLORS.moneyMarket },
       { id: "tbill", name: t("decisionSupportLab.assetTreasuryBills"), weightPct: allocation.tbill ?? DEFAULT_WEIGHTS.tbill, nominalReturnPct: liveData.tbill.nominalReturnPct ?? 0, isEstimate: liveData.tbill.nominalReturnPct === null, color: ASSET_COLORS.tbill },
       { id: "pib", name: t("decisionSupportLab.assetPib"), weightPct: allocation.pib ?? DEFAULT_WEIGHTS.pib, nominalReturnPct: liveData.pib.nominalReturnPct ?? 0, isEstimate: liveData.pib.nominalReturnPct === null, color: ASSET_COLORS.pib },
-      { id: "psx", name: t("decisionSupportLab.assetPsxIndex"), weightPct: allocation.psx ?? DEFAULT_WEIGHTS.psx, nominalReturnPct: liveData.psx.nominalReturnPct ?? 0, isEstimate: liveData.psx.nominalReturnPct === null, color: ASSET_COLORS.psx },
       { id: "property", name: t("decisionSupportLab.assetProperty"), weightPct: allocation.property ?? DEFAULT_WEIGHTS.property, nominalReturnPct: 0, isEstimate: true, color: ASSET_COLORS.property },
     ],
     [liveData, t, allocation],
@@ -244,7 +242,7 @@ export default function PortfolioPurchasingPowerCalculator({ breakdown, liveData
         whatDoesThisMean="This weights each asset's return by how much of your money is actually in it, giving you one real return figure for your whole portfolio instead of assessing each asset in isolation."
         whyDifferent="A portfolio can look fine on a nominal basis while still losing real value if too much weight sits in assets barely keeping pace with inflation — the Asset Contribution breakdown shows exactly which holdings help and which drag."
         howCalculated="Each asset's return is weighted by its allocation percentage and summed to get your portfolio's nominal return; that figure is then converted to a real return using the same formula used throughout this Lab."
-        sources={["SBP EasyData — Policy Rate, 3M T-Bill Yield, 3Y PIB Yield, USD/PKR", "Yahoo Finance — Gold, PAK ETF (Pakistan equity proxy)", "Pakistan Bureau of Statistics — National CPI Index"]}
+        sources={["SBP EasyData — Policy Rate, 3M T-Bill Yield, 3Y PIB Yield, USD/PKR", "Yahoo Finance — Gold", "Pakistan Bureau of Statistics — National CPI Index"]}
       />
 
       <DecisionSupportPanel
@@ -255,7 +253,7 @@ export default function PortfolioPurchasingPowerCalculator({ breakdown, liveData
         suggestedNext={{
           title: "Experiment with a different allocation",
           href: "/decision-support-lab/asset-allocation-explorer",
-          reason: "See how shifting weight between cash, gold, equities and government securities changes your protection and diversification.",
+          reason: "See how shifting weight between cash, gold, foreign currency and government securities changes your protection and diversification.",
         }}
         snapshotPayload={(): CalculationSnapshotPayload => ({
           toolId: "portfolio-purchasing-power",

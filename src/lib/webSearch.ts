@@ -1,11 +1,11 @@
 // Tavily web search client for the Pakistan Economic Intelligence Assistant.
 // Searches a curated list of trusted economic sources, prioritising Pakistani
-// official sources (PSX, SECP, SBP, PBS, MoF) before international IFIs and media.
+// official sources (SECP, SBP, PBS, MoF) before international IFIs and media.
 //
 // Two public functions:
 //   searchTavily()        — full domain list (general queries)
 //   searchTavilyFocused() — primary domains first, falls back to full list
-//                           (used for PSX / SECP / SBP / PBS targeted queries)
+//                           (used for SECP / SBP / PBS targeted queries)
 
 export interface SearchResult {
   title: string;
@@ -31,7 +31,6 @@ export interface SearchResponse {
 
 const TRUSTED_DOMAINS: Record<string, "A" | "B" | "C"> = {
   // ── Tier A: Pakistani official ───────────────────────────────────────────
-  "psx.com.pk":             "A",   // PSX: KSE100, company data, announcements
   "secp.gov.pk":            "A",   // SECP: regulations, circulars, licensing
   "sbp.org.pk":             "A",   // SBP: monetary policy, reserves, banking
   "easydata.sbp.org.pk":    "A",   // SBP EasyData: time series portal
@@ -63,15 +62,6 @@ export const SEARCH_DOMAIN_LIST = Object.keys(TRUSTED_DOMAINS);
 // ── Focused domain groups (imported by queryRouter) ───────────────────────────
 // Each group lists the most relevant domains for that query type, ordered by
 // priority. Used as `primaryDomains` in searchTavilyFocused().
-
-export const PSX_DOMAINS = [
-  "psx.com.pk",
-  "brecorder.com",
-  "dawn.com",
-  "thenews.com.pk",
-  "tribune.com.pk",
-  "tradingeconomics.com",
-];
 
 export const SECP_DOMAINS = [
   "secp.gov.pk",

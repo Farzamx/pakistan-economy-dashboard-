@@ -40,7 +40,6 @@ import { getFxRates } from "@/lib/data/fxRates";
 import { getDxyKpi, getGoldKpi, getSilverKpi } from "@/lib/data/metals";
 import { getNews } from "@/lib/data/news";
 import { selectFreshHeadlines } from "@/lib/headlineSelection";
-import { getPakEtfKpi } from "@/lib/data/yfinance";
 import { getSpiHistory } from "@/lib/data/spi";
 import { type RiskModelResult } from "@/lib/riskModels";
 import { getHealthStatus, healthLabelToRiskLevel, type HealthModelResult } from "@/lib/economicHealth";
@@ -120,7 +119,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [gdpKpi, sbp, netLiquidReserves, goldKpi, silverKpi, brentKpi, wtiKpi, naturalGasKpi, dxyKpi, us10yKpi, fedFundsKpi, newsItems, fxRates, pakEtfKpi, quarterlyGdp, spi, scheduledCalendarEvents, historicalCalendarEvents, macroIntelligenceReport] =
+  const [gdpKpi, sbp, netLiquidReserves, goldKpi, silverKpi, brentKpi, wtiKpi, naturalGasKpi, dxyKpi, us10yKpi, fedFundsKpi, newsItems, fxRates, quarterlyGdp, spi, scheduledCalendarEvents, historicalCalendarEvents, macroIntelligenceReport] =
     await Promise.all([
       getGdpKpi(),
       getAllSbpIndicators(),
@@ -135,7 +134,6 @@ export default async function Home() {
       getFedFundsKpi(),
       getNews(),
       getFxRates(),
-      getPakEtfKpi(),
       getQuarterlyGdpKpi(),
       getSpiHistory(),
       getAllScheduledEvents(),
@@ -162,7 +160,7 @@ export default async function Home() {
     ]);
 
   // Weekly SPI has no static fallback (see spi.ts) — the card simply
-  // doesn't render if the live fetch/parse fails, same as the PAK ETF card.
+  // doesn't render if the live fetch/parse fails.
   //
   // The KPI shows the YoY inflation RATE (%) as its primary value, not the
   // raw index level — consistent with every other inflation card on this
@@ -629,14 +627,13 @@ export default async function Home() {
     "secondary figures",
   ) ?? [];
 
-  // Markets: a slim strip of five instruments, the same data as before (no new fetch). The full set lives on each instrument's page.
+  // Markets: a slim strip of four instruments (gold, oil and two rupee crosses; PEIC carries no stock-market data), the same data as before (no new fetch). The full set lives on each instrument's page.
   const marketCell = (label: string, kpi: Kpi, frequency: string): MarketCell => {
     const slug = slugForKpi(kpi.title);
     return { label, value: kpi.value, unit: kpi.unit, change: kpi.change, period: formatObservation(kpi.latestDate, frequency), href: slug ? `/${slug}` : undefined };
   };
   const marketCells: MarketCell[] = guard(
     () => [
-      marketCell("KSE-100 proxy (PAK ETF)", pakEtfKpi, "Daily"),
       marketCell("Gold", goldKpi, "Daily"),
       marketCell("Brent crude", brentKpi, "Daily"),
       // Yahoo market quotes like USD/PKR (EURPKR=X, GBPPKR=X), not interbank rates: the template's "interbank" is dropped here too.
@@ -656,7 +653,7 @@ export default async function Home() {
   const homeIndicatorRows = guard(() => buildIndicatorRows(sbp, { todayIso, nextBySeries }), "indicators") ?? [];
 
   // Every KPI, for the Data Sources audit table in the footer.
-  const allKpis = [...headlineKpis, ...secondaryKpis, ...globalMarketsKpis, pakEtfKpi, ...liveFxKpis, ...realEconomyKpis, sbp.netBankReserves.kpi];
+  const allKpis = [...headlineKpis, ...secondaryKpis, ...globalMarketsKpis, ...liveFxKpis, ...realEconomyKpis, sbp.netBankReserves.kpi];
 
   return (
     <div className="flex min-h-screen w-full">
@@ -679,7 +676,7 @@ export default async function Home() {
 
           <SecondaryStrip cells={secondaryFigures} />
 
-          <MarketsStrip id="home-markets" cells={marketCells} allHref="/pakistan-stock-market" />
+          <MarketsStrip id="home-markets" cells={marketCells} />
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-stretch">
             <ReleaseCalendar id="home-releases" groups={releaseGroups} todayIso={todayIso} />

@@ -6,7 +6,7 @@
 // It says plainly that login is required, names the section asked for, and
 // offers Log in / Sign up, both carrying ?redirect= so the visitor lands on
 // that section afterwards. Same AnimatePresence/backdrop/panel shape as
-// PsxComingSoonModal.tsx and SettingsModal.tsx, so it feels native to the
+// SettingsModal.tsx, so it feels native to the
 // rest of the dashboard rather than like a bolted-on auth library's default
 // UI. proxy.ts is still the real enforcement (direct URL visits without
 // this modal still redirect to /login) — this is purely the better-UX path

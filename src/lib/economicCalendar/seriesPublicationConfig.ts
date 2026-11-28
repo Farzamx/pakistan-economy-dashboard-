@@ -898,42 +898,6 @@ export const SERIES_PUBLICATION_META: Record<string, SeriesPublicationMeta> = {
     cacheTagsToInvalidate: [],
   },
 
-  // ── Financial Markets (non-automated) ─────────────────────────────────────
-
-  "kse-100-weekly-market-review": {
-    periodValidation: undefined,
-    publicationSchedule:
-      "Weekly KSE-100 market summary, end of Friday trading session. " +
-      "No lag — market data is same-day. Not automated (no single machine-readable source).",
-    officialSource: "Pakistan Stock Exchange",
-    advanceCalendarAvailable: false,
-    sourceHierarchy: [
-      {
-        name: "PSX (psx.com.pk)",
-        type: "manual",
-        implemented: false,
-      },
-    ],
-    notificationPriority: "low",
-    cacheTagsToInvalidate: [],
-  },
-
-  "psx-holiday-calendar": {
-    periodValidation: undefined,
-    publicationSchedule:
-      "PSX publishes the annual trading holiday list at the start of each calendar year.",
-    officialSource: "Pakistan Stock Exchange",
-    advanceCalendarAvailable: false,
-    sourceHierarchy: [
-      {
-        name: "PSX Annual Holiday Calendar",
-        type: "manual",
-        implemented: false,
-      },
-    ],
-    notificationPriority: "low",
-    cacheTagsToInvalidate: [],
-  },
 };
 
 // ─── Pending Automation Registry ──────────────────────────────────────────────

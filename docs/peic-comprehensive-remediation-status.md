@@ -4,6 +4,8 @@
 
 **Production: no changes in this task.** All Production access was read-only, with the target checked on every call.
 
+> **Update, 28 Nov 2026 (about 17:30 UTC): stock-market features removed.** The KSE-100 page, the US-listed ETF proxy (NYSE: PAK), the PSX asset and equities bucket in the Decision Support Lab, the assistant's PSX routing and 135 knowledge-base entries, the navigation and search shortcuts and the related SEO entries were removed. `/pakistan-stock-market` now answers 404. A new migration, **0059**, drops `pak-etf` from the snapshot writer's allow-list. It was **applied on staging at 16:07:49 UTC**, is prepared for Production (not applied) and passes PGlite 26/26. Full detail: `docs/stock-market-feature-removal-report.md`. The sections below are updated where this changes them.
+
 ## 1. Original risks and status
 
 | Risk | Status |
@@ -36,6 +38,8 @@
 | Staging: 0057 suite | 84 probes before and after; diff exactly as intended; subscription and trigger flows unchanged; 176-call worker test as expected |
 | Staging: 0057 rollback | 0 effective-privilege differences across 40 functions; re-apply identical |
 | Staging: 0058 flow checks (current grants) | run; behave as expected |
+| **Stock-market removal (28 Nov, later):** full Vitest suite | **3,588 / 3,589** (164 files; only the known Windows line-ending test fails) |
+| Stock-market removal: regression suite, PGlite 0059, staging build HTTP, browser | 56/56 (mutation-checked); 26/26; 146/146; 50/50 |
 
 **Not run:** the GA4 browser check (GA code unchanged since it last passed: 14/14 with the real container); a browser pass of market pages against staging; any real signed-in member session.
 
@@ -48,6 +52,7 @@
 | 12:24–12:25 | 1 synthetic `pak-etf` row created by the tests, then deleted (0 remain, 11 rows total) | yes |
 | 12:30:53 | 0057 applied; rollback tested at 12:32 and 12:33; re-applied | yes |
 | 12:34:56 | migration history repaired: 0054 and 0055 recorded (55 rows) | yes |
+| 16:07:49 | **0059** applied: `pak-etf` removed from `write_market_fallback_snapshot`'s allow-list. Owner, ACL, `search_path` and the S-1 helper are unchanged. 0 rows deleted (none existed). | yes (pre/post state, rolled-back probe) |
 
 **Not applied on staging:** 0058; secret rotation. 0057 is applied but not recorded in staging's history.
 
@@ -59,6 +64,7 @@
 | 0056b | `supabase/proposed/0056b_…_rollback.sql` (re-grant; **reopens the old hole**) | PGlite |
 | 0057 | `supabase/rollbacks/0057_…_rollback_{staging,production}.sql` | **staging, exact**; Production file generated from today's catalog, not executed |
 | 0058 | generated at apply time by `0058_capture_rollback_grants.sql` | capture script run on staging |
+| 0059 | `supabase/proposed/0059_…_rollback.sql` (restores the 13-symbol allow-list) | PGlite 26/26 (rollback and re-apply included) |
 
 ## 5. Release readiness of `feat/seo-growth-engine`
 
@@ -69,7 +75,7 @@
 | Security | Public/member route access: 573/573; default-deny unchanged | ready |
 | Security | Worker e-mail guard and script target guard | ready |
 | Data integrity | Snapshot durability and ordering | fixed |
-| Data integrity | KSE-100 page shows a US-listed ETF proxy (labelled as such) | not changed; recommend noindex or rename (`docs/thin-pages-priority.md`) |
+| Data integrity | KSE-100 page showed a US-listed ETF proxy | **removed** with every stock-market feature (page answers 404; `docs/stock-market-feature-removal-report.md`) |
 | Functional | Preview environment: which Supabase it uses is unverified, so no staging-connected Preview test was possible | owner check |
 | SEO | 32 template pages thin; prioritised list exists | deferred |
 | Performance | Interest Rate page about 1.4 MB HTML; plan in `docs/interest-rate-page-performance.md` | deferred |
@@ -100,6 +106,7 @@
 4. Observe the next natural `global-markets-freshness` run: `write_market_fallback_snapshot` returns 204 and `captured_at` advances; 0 `unauthorized`.
 5. **0056b** on Production; the old writer is refused (verify read-only through the catalog).
 6. **0057** on Production in a quiet window; read-only post-checks; observe the natural worker, subscription and calendar runs.
+6a. **0059** on Production, any time after steps 2 and 3. It removes `pak-etf` from the writer. Run `supabase/rollout/production_postcheck_0059.sql` after it (`docs/production-rollout-execution-checklist.md` step 8a).
 7. **Later, separately:** 0058 (after a real member-session test on staging), secret rotation (`docs/secret-rotation-plan.md`).
 
 **Never:** `supabase db push` against Production; running a rollback as a test on Production.

@@ -64,7 +64,6 @@ const SERIES_META: Record<string, Omit<SeriesMeta, "slug" | "title" | "category"
   // SbpIndicatorKey exists for it), so "automated" here was inaccurate.
   "SPI Weekly Inflation Release": { cadence: "weekly", sourceName: "Pakistan Bureau of Statistics", sourceUrl: "https://www.pbs.gov.pk/spi", automationTier: "semi_automated", reliabilityScore: 4 },
   "SBP Foreign Exchange Reserves": { cadence: "weekly", sourceName: "State Bank of Pakistan", sourceUrl: "https://www.sbp.org.pk/ecodata/index2.asp", automationTier: "automated", reliabilityScore: 5 },
-  "KSE-100 Weekly Market Review": { cadence: "weekly", sourceName: "Pakistan Stock Exchange", sourceUrl: "https://www.psx.com.pk/", automationTier: "semi_automated", reliabilityScore: 4 },
   "Trade Balance": { cadence: "monthly", sourceName: "Pakistan Bureau of Statistics", sourceUrl: "https://www.pbs.gov.pk/", automationTier: "automated", reliabilityScore: 4 },
   "CPI Inflation Release": { cadence: "monthly", sourceName: "Pakistan Bureau of Statistics", sourceUrl: "https://www.pbs.gov.pk/cpi", automationTier: "automated", reliabilityScore: 4 },
   "Core Inflation Release": { cadence: "monthly", sourceName: "Pakistan Bureau of Statistics / SBP EasyData", sourceUrl: "https://www.pbs.gov.pk/cpi", automationTier: "automated", reliabilityScore: 4 },
@@ -84,7 +83,6 @@ const SERIES_META: Record<string, Omit<SeriesMeta, "slug" | "title" | "category"
   "Government Debt Release": { cadence: "quarterly", sourceName: "State Bank of Pakistan", sourceUrl: "https://www.sbp.org.pk/ecodata/index2.asp", automationTier: "semi_automated", reliabilityScore: 4 },
   "Pakistan Economic Survey": { cadence: "annual", sourceName: "Ministry of Finance", sourceUrl: "https://www.finance.gov.pk/", automationTier: "manual", reliabilityScore: 2 },
   "Federal Budget": { cadence: "annual", sourceName: "Ministry of Finance", sourceUrl: "https://www.finance.gov.pk/", automationTier: "manual", reliabilityScore: 2 },
-  "PSX Holiday Calendar": { cadence: "annual", sourceName: "Pakistan Stock Exchange", sourceUrl: "https://www.psx.com.pk/psx/exchange/general/calendar-holidays", automationTier: "semi_automated", reliabilityScore: 4 },
 };
 
 function metaFor(base: string): SeriesMeta["cadence"] extends never ? never : Omit<SeriesMeta, "slug" | "title" | "category" | "defaultImportance" | "description"> {

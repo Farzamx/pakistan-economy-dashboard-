@@ -9,8 +9,6 @@
 import type { Kpi } from "@/data/kpiData";
 import type { MarketType } from "@/lib/marketCalendar";
 import { dedupeInFlight, getFresh, setCache } from "@/lib/memoryCache";
-import { resolveWithPersistedFallback } from "@/lib/marketFallbackSnapshot";
-import { fallbackPakEtfKpi } from "@/data/globalMarketsFallbackData";
 import { globalMarketCacheTag } from "@/lib/data/globalMarketsCacheTags";
 import { getTrendDirection } from "@/lib/trendDirection";
 
@@ -55,7 +53,7 @@ function formatUnixDate(epoch: number): string {
 }
 
 export interface YfQuoteOptions {
-  /** Next.js Data Cache tag — lets globalMarketsFreshnessAudit.ts force-revalidate this exact symbol via revalidateTag(), instead of waiting out REVALIDATE. Omitted for callers (fxRates.ts, getPakEtfKpi) that manage their own cache tag/layer. */
+  /** Next.js Data Cache tag — lets globalMarketsFreshnessAudit.ts force-revalidate this exact symbol via revalidateTag(), instead of waiting out REVALIDATE. Omitted for callers (fxRates.ts) that manage their own cache tag/layer. */
   cacheTag?: string;
   /** Bypasses the Data Cache entirely (cache: "no-store") for a genuinely-live re-check — used by the freshness audit, never by a normal page render. Mutually exclusive with cacheTag per Next.js's fetch cache rules. */
   noCache?: boolean;
@@ -175,28 +173,6 @@ export async function getYfUs10yKpi(noCache = false): Promise<Kpi | null> {
   } catch { return null; }
 }
 
-// PAK ETF — Global X MSCI Pakistan ETF (NYSE: PAK)
-// Equity-market proxy: PSX requires a commercial data license for live KSE-100
-// index feeds; this free Yahoo Finance ticker correlates with KSE-100 performance.
-// Returns null if the price data is stale (>30 days old), which indicates the
-// ETF is delisted or has stopped trading on the exchange.
-const PAK_ETF_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
-
-export async function getPakEtfKpi(): Promise<Kpi> {
-  return resolveWithPersistedFallback(
-    "pak-etf",
-    async () => {
-      const { price, prevClose, updatedAt } = await fetchYfQuote("PAK");
-      const ageMs = Date.now() - updatedAt * 1000;
-      if (ageMs > PAK_ETF_MAX_AGE_MS) {
-        const ageDays = Math.round(ageMs / 86_400_000);
-        throw new Error(`PAK ETF data is ${ageDays} days old — fund may be delisted`);
-      }
-      return buildYfKpi(price, prevClose, updatedAt, "Pakistan ETF (NYSE: PAK)", "$", "blue", 2, "PAK");
-    },
-    fallbackPakEtfKpi,
-  );
-}
 
 // --- Comparisons feature: historical series ---------------------------------
 // Same free, keyless v8/finance/chart endpoint as the snapshot quotes above,

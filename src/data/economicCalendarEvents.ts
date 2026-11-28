@@ -42,17 +42,6 @@ export const ECONOMIC_CALENDAR_EVENTS: EconomicEvent[] = [
     description: "The State Bank's weekly statement of liquid foreign reserves — the buffer available to defend the Rupee and meet external obligations.",
   },
   {
-    id: "kse-2026-06-30",
-    title: "KSE-100 Weekly Market Review",
-    category: "Financial Markets",
-    importance: "Low",
-    date: "2026-06-30",
-    time: "17:00",
-    previous: "+1.8% WoW",
-    forecast: null,
-    description: "A weekly wrap-up of the Pakistan Stock Exchange's benchmark KSE-100 index performance and the sectors driving it.",
-  },
-  {
     id: "spi-2026-07-02",
     title: "SPI Weekly Inflation Release",
     category: "Inflation",
@@ -85,18 +74,6 @@ export const ECONOMIC_CALENDAR_EVENTS: EconomicEvent[] = [
     previous: "$11.4B",
     forecast: "$11.5B",
     description: "The State Bank's weekly statement of liquid foreign reserves — the buffer available to defend the Rupee and meet external obligations.",
-    isHeadline: true,
-  },
-  {
-    id: "kse-2026-07-07",
-    title: "KSE-100 Weekly Market Review",
-    category: "Financial Markets",
-    importance: "Low",
-    date: "2026-07-07",
-    time: "17:00",
-    previous: "+0.6% WoW",
-    forecast: null,
-    description: "A weekly wrap-up of the Pakistan Stock Exchange's benchmark KSE-100 index performance and the sectors driving it.",
     isHeadline: true,
   },
   {
@@ -178,17 +155,6 @@ export const ECONOMIC_CALENDAR_EVENTS: EconomicEvent[] = [
     previous: "$11.6B",
     forecast: "$11.7B",
     description: "The State Bank's weekly statement of liquid foreign reserves — the buffer available to defend the Rupee and meet external obligations.",
-  },
-  {
-    id: "kse-2026-07-21",
-    title: "KSE-100 Weekly Market Review",
-    category: "Financial Markets",
-    importance: "Low",
-    date: "2026-07-21",
-    time: "17:00",
-    previous: "-0.4% WoW",
-    forecast: null,
-    description: "A weekly wrap-up of the Pakistan Stock Exchange's benchmark KSE-100 index performance and the sectors driving it.",
   },
   {
     // Corrected from a pre-announcement estimate (2026-07-22) to SBP's
@@ -476,17 +442,6 @@ export const ECONOMIC_CALENDAR_EVENTS: EconomicEvent[] = [
     forecast: "Rs 78.0T",
     description: "SBP's quarterly statement of total government debt — domestic and external combined — a key gauge of fiscal sustainability and future debt-servicing pressure.",
     isHeadline: true,
-  },
-  {
-    id: "psx-holiday-2026-08-14",
-    title: "PSX Holiday Calendar (Independence Day)",
-    category: "Financial Markets",
-    importance: "Low",
-    date: "2026-08-14",
-    time: "00:00",
-    previous: null,
-    forecast: null,
-    description: "Pakistan Stock Exchange is closed for trading — no KSE-100 session today.",
   },
 ];
 

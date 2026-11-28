@@ -172,28 +172,6 @@ export const CATEGORY_META: CategoryMeta[] = [
     color: "emerald",
   },
   {
-    slug: "capital-markets",
-    title: { en: "Capital Markets", ur: "سرمایہ منڈیاں", rm: "Sarmaya Mandiyan" },
-    description: {
-      en: "KSE-100, PSX, equity investing, and how Pakistan's stock market works",
-      ur: "KSE-100، PSX، ایکوئٹی سرمایہ کاری، اور پاکستان کی اسٹاک مارکیٹ کیسے کام کرتی ہے",
-      rm: "KSE-100, PSX, equity sarmaya kaari, aur Pakistan ki stock market kaise kaam karti hai",
-    },
-    icon: "📈",
-    color: "violet",
-  },
-  {
-    slug: "stock-market",
-    title: { en: "Stock Market", ur: "اسٹاک مارکیٹ", rm: "Stock Market" },
-    description: {
-      en: "How stocks work, valuation, PSX sectors, and equity analysis for Pakistani investors",
-      ur: "حصص کیسے کام کرتے ہیں، تشخیص، PSX شعبے، اور پاکستانی سرمایہ کاروں کے لیے ایکوئٹی تجزیہ",
-      rm: "Hissas kaise kaam karte hain, tashkhees, PSX shobay, aur Pakistani sarmayakaaron ke liye equity tajziya",
-    },
-    icon: "📊",
-    color: "blue",
-  },
-  {
     slug: "bonds",
     title: { en: "Bonds & Fixed Income", ur: "بانڈز اور ثابت آمدنی", rm: "Bonds aur Saabit Aamdani" },
     description: {
@@ -368,17 +346,6 @@ export const CATEGORY_META: CategoryMeta[] = [
     },
     icon: "📚",
     color: "orange",
-  },
-  {
-    slug: "psx",
-    title: { en: "PSX — Pakistan Stock Exchange", ur: "PSX — پاکستان اسٹاک ایکسچینج", rm: "PSX — Pakistan Stock Exchange" },
-    description: {
-      en: "How to trade on PSX, listing rules, corporate governance, and Pakistan equity markets",
-      ur: "PSX پر کیسے ٹریڈ کریں، لسٹنگ کے قوانین، کارپوریٹ گورننس، اور پاکستانی ایکوئٹی بازار",
-      rm: "PSX par kaise trade karein, listing ke qawaaneen, corporate governance, aur Pakistani equity baazaar",
-    },
-    icon: "💹",
-    color: "cyan",
   },
   {
     slug: "advanced",

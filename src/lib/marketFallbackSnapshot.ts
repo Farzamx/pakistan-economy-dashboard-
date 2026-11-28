@@ -21,7 +21,7 @@
 
 //
 // WRITE PATH (M1, 28 Nov 2026; docs/m1-market-snapshot-code-remediation-report.md):
-//   * The RPC is write_market_fallback_snapshot (migration 0056a): it checks the internal worker secret (NULL-safe), allow-lists the 13 symbol keys
+//   * The RPC is write_market_fallback_snapshot (migration 0056a): it checks the internal worker secret (NULL-safe), allow-lists the 12 symbol keys (0059; docs/stock-market-feature-removal-report.md)
 //     and bounds the payload. The secret comes from NOTIFICATION_WORKER_SECRET on the server only (this module is server-only: node:async_hooks) and
 //     is never logged; if it is missing the write is skipped with a constant message. There is NO fallback to the old, unauthenticated
 //     upsert_market_fallback_snapshot.

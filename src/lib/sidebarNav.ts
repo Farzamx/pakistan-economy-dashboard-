@@ -73,11 +73,6 @@ export const SIDEBAR_NAV_GROUPS: SidebarNavGroup[] = [
     key: "markets",
     labelKey: "topNav.markets",
     items: [
-      // "KSE-100 Proxy" (not a translated key) matches the exact wording
-      // MarketTicker already uses for this same instrument — this app has no
-      // licensed real KSE-100 feed, only the Pakistan ETF proxy, and ticker
-      // labels stay in this fixed form across all locales elsewhere too.
-      { labelKey: "__kse100Proxy", target: { kind: "route", href: "/pakistan-stock-market" } },
       { labelKey: "nav.bonds", target: { kind: "route", href: "/pakistan-bond-yields" } },
       { labelKey: "nav.yieldCurve", target: { kind: "route", href: "/us-10-year-treasury-yield" } },
       { labelKey: "nav.commodities", target: { kind: "route", href: "/gold-price-pakistan" } },

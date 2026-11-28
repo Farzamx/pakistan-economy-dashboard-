@@ -38,12 +38,11 @@ interface Props {
 const BUCKET_META: { id: ScenarioAssetId; nameKey: string; color: string }[] = [
   { id: "cash", nameKey: "decisionSupportLab.assetCash", color: "#4d8df7" },
   { id: "gold", nameKey: "decisionSupportLab.assetGold", color: "#fbbf24" },
-  { id: "equities", nameKey: "decisionSupportLab.assetEquities", color: "#34d399" },
   { id: "govtSecurities", nameKey: "decisionSupportLab.assetGovtSecurities", color: "#f472b6" },
   { id: "foreignCurrency", nameKey: "decisionSupportLab.assetForeignCurrency", color: "#9b8afb" },
 ];
 
-const DEFAULT_WEIGHTS: Record<ScenarioAssetId, number> = { cash: 25, gold: 20, equities: 20, govtSecurities: 25, foreignCurrency: 10 };
+const DEFAULT_WEIGHTS: Record<ScenarioAssetId, number> = { cash: 30, gold: 25, govtSecurities: 30, foreignCurrency: 15 };
 
 function returnFor(id: ScenarioAssetId, liveData: LiveAssetData): number {
   switch (id) {
@@ -51,8 +50,6 @@ function returnFor(id: ScenarioAssetId, liveData: LiveAssetData): number {
       return liveData.savings.nominalReturnPct ?? 0;
     case "gold":
       return liveData.gold.nominalReturnPct ?? 0;
-    case "equities":
-      return liveData.psx.nominalReturnPct ?? 0;
     case "govtSecurities":
       return liveData.pib.nominalReturnPct ?? 0;
     case "foreignCurrency":
@@ -66,8 +63,6 @@ function volatilityFor(id: ScenarioAssetId, liveData: LiveAssetData): number | n
       return liveData.savings.volatilityPct;
     case "gold":
       return liveData.gold.volatilityPct;
-    case "equities":
-      return liveData.psx.volatilityPct;
     case "govtSecurities":
       return liveData.pib.volatilityPct;
     case "foreignCurrency":
@@ -337,7 +332,7 @@ export default function AssetAllocationExplorerCalculator({ breakdown, liveData 
         formula="Blended Return = Σ (Weight × Asset Return); Diversification = (1 − Σ Weight²) × 100; Portfolio Volatility = √ΣΣ (Wᵢ × Wⱼ × σᵢ × σⱼ × ρᵢⱼ)"
         variables={[
           { symbol: "Weight", description: "Each bucket's share of the allocation, as a percentage" },
-          { symbol: "Asset Return", description: "Each bucket's nominal return — cash and government securities from live SBP rates, gold and equities from live market data" },
+          { symbol: "Asset Return", description: "Each bucket's nominal return — cash and government securities from live SBP rates, gold and foreign currency from live market data" },
           { symbol: "σ (sigma)", description: "Each asset's volatility — from real price history where available, illustrative otherwise" },
           { symbol: "ρ (rho)", description: "Assumed correlation between two assets — illustrative, not computed from live data" },
         ]}
@@ -345,14 +340,14 @@ export default function AssetAllocationExplorerCalculator({ breakdown, liveData 
         sourceName="PEIC Investment Intelligence Engine"
         lastUpdated={liveData.asOfDate}
         assumptions={["Assumes each bucket's current return applies for a full year at your chosen weight.", "Asset correlations are fixed, illustrative assumptions — see the Asset Correlation panel above."]}
-        limitations={["Diversification score measures concentration across these 5 broad buckets only, not diversification within a bucket (e.g. which specific equities).", "Portfolio volatility is an estimate built on assumed correlations, not a live risk measurement."]}
+        limitations={["Diversification score measures concentration across these 4 broad buckets only, not diversification within a bucket (e.g. which specific government securities).", "Portfolio volatility is an estimate built on assumed correlations, not a live risk measurement."]}
       />
 
       <EducationalPanel
-        whatDoesThisMean="This lets you experiment with a simple 5-bucket allocation and immediately see the trade-off between return, inflation protection, diversification and risk."
-        whyDifferent="More cash feels safe but usually means a lower inflation protection score and lower expected return; more equities usually raises expected return but adds volatility — there's no allocation that maximizes every metric at once."
+        whatDoesThisMean="This lets you experiment with a simple 4-bucket allocation and immediately see the trade-off between return, inflation protection, diversification and risk."
+        whyDifferent="More cash feels safe but usually means a lower inflation protection score and lower expected return; more gold or foreign currency can raise expected return but adds volatility — there's no allocation that maximizes every metric at once."
         howCalculated="Your blended return is the weighted average of every bucket's return; volatility blends each bucket's own risk with assumed correlations between buckets; the Recommended Allocation is a fixed preset matched to your profile's risk tolerance."
-        sources={["SBP EasyData — Policy Rate, 3Y PIB Yield, USD/PKR", "Yahoo Finance — Gold, PAK ETF (Pakistan equity proxy)", "Pakistan Bureau of Statistics — National CPI Index"]}
+        sources={["SBP EasyData — Policy Rate, 3Y PIB Yield, USD/PKR", "Yahoo Finance — Gold", "Pakistan Bureau of Statistics — National CPI Index"]}
       />
 
       <DecisionSupportPanel

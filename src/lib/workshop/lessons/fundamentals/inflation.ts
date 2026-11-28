@@ -120,7 +120,7 @@ Mushtarak nuktah: maali khassaray ki monetary financing + rasad ke jhatke = infl
 
 **PKR/USD:** Persistent high inflation erodes the real value of the rupee, creating pressure for nominal depreciation. Traders position ahead of SBP MPC meetings using CPI data as a key input.
 
-**Equities (KSE-100):** High inflation raises cost of goods and borrowing costs. Consumer and industrial companies see margin compression. Banks may benefit short-term from higher spreads but face NPL risk if the economy slows.
+**Equities:** High inflation raises cost of goods and borrowing costs. Consumer and industrial companies see margin compression. Banks may benefit short-term from higher spreads but face NPL risk if the economy slows.
 
 **Timing:** CPI is released monthly by the Pakistan Bureau of Statistics (PBS), usually in the second week of the following month. The SBP MPC meets 8 times per year — CPI data released ~2 weeks before an MPC meeting is the most market-moving.`,
 
@@ -130,7 +130,7 @@ Mushtarak nuktah: maali khassaray ki monetary financing + rasad ke jhatke = infl
 
 **PKR/USD:** مستقل بلند افراطِ زر روپے کی حقیقی قدر کو کمزور کرتا ہے، جو اسمی قدر میں کمی کا دباؤ بناتا ہے۔
 
-**حصص (KSE-100):** بلند افراطِ زر اشیاء اور قرض کی لاگت بڑھاتا ہے۔ صارف اور صنعتی کمپنیاں مارجن کا دباؤ دیکھتی ہیں۔`,
+**حصص:** بلند افراطِ زر اشیاء اور قرض کی لاگت بڑھاتا ہے۔ صارف اور صنعتی کمپنیاں مارجن کا دباؤ دیکھتی ہیں۔`,
 
       rm: `Trader maahana CPI ijaraay ko qareeb se dekhte hain kyunke inflation ka data seedha in cheezon ko mutaharrik karta hai:
 
@@ -138,7 +138,7 @@ Mushtarak nuktah: maali khassaray ki monetary financing + rasad ke jhatke = infl
 
 **PKR/USD:** Mustaqil buland inflation rupay ki haqeeqi qemat ko kamzor karta hai, jo asmi qemat mein kami ka dabaao banata hai.
 
-**Hissas (KSE-100):** Buland inflation cheezein aur qarz ki lagat barhata hai. Consumers aur sanat ki companies margin ka dabaao dekhti hain.`,
+**Hissas:** Buland inflation cheezein aur qarz ki lagat barhata hai. Consumers aur sanat ki companies margin ka dabaao dekhti hain.`,
     },
 
     whyInvestors: {

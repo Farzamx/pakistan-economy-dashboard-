@@ -24,8 +24,9 @@ vi.mock("@/lib/supabase/publicDataClient", () => ({ createPublicDataClient: () =
 const audit = vi.fn();
 vi.mock("@/lib/data/globalMarketsFreshnessAudit", () => ({ auditGlobalMarketsFreshness: () => audit() }));
 vi.mock("@/lib/cronLogging", () => ({ logCronRun: vi.fn(async () => undefined) }));
-const pakEtf = vi.fn();
-vi.mock("@/lib/data/yfinance", () => ({ getPakEtfKpi: () => pakEtf() }));
+// The cron job must not fetch the Pakistan ETF or any other stock-market quote (stock-market removal, docs/stock-market-feature-removal-report.md).
+const marketData = vi.fn();
+vi.mock("@/lib/data/yfinance", () => new Proxy({}, { get: (_t, name) => (name === "then" ? undefined : (...args: unknown[]) => marketData(name, ...args)) }));
 
 const { resolveWithPersistedFallback, savePersistedSnapshot, snapshotWritesEnabled, withSnapshotWrites, SNAPSHOT_WRITE_RPC } = await import("./marketFallbackSnapshot");
 
@@ -41,7 +42,7 @@ beforeEach(() => {
   rpc.mockClear();
   rpcImpl = async () => ({ error: null });
   audit.mockReset();
-  pakEtf.mockReset();
+  marketData.mockReset();
   process.env.NOTIFICATION_WORKER_SECRET = SECRET;
   logged = [];
   for (const m of ["error", "warn", "log"] as const) vi.spyOn(console, m).mockImplementation((...a: unknown[]) => { logged.push(a.map(String).join(" ")); });
@@ -135,13 +136,12 @@ describe("6-7, 15. durability", () => {
   it("15. the cron route responds only after its writes have completed", async () => {
     process.env.CRON_SECRET = "test-cron-secret";
     rpcImpl = async () => { await sleep(30); return { error: null }; };
-    audit.mockImplementation(async () => { void savePersistedSnapshot("gold", kpi("2650"), "audit"); return []; });
-    pakEtf.mockImplementation(async () => { void savePersistedSnapshot("pak-etf", kpi("20"), "audit"); return kpi("20"); });
+    audit.mockImplementation(async () => { void savePersistedSnapshot("gold", kpi("2650"), "audit"); void savePersistedSnapshot("silver", kpi("31"), "audit"); return []; });
     const { GET } = await import("@/app/api/cron/global-markets-freshness/route");
     const res = await GET(new Request("http://localhost/x", { headers: { authorization: "Bearer test-cron-secret" } }));
     const responded = Date.now();
     expect(res.status).toBe(200);
-    expect(writes().map((w) => w.args.p_symbol_key).sort()).toEqual(["gold", "pak-etf"]);
+    expect(writes().map((w) => w.args.p_symbol_key).sort()).toEqual(["gold", "silver"]);
     for (const w of writes()) expect(w.endedAt!).toBeLessThanOrEqual(responded);
   });
 });
@@ -245,7 +245,6 @@ describe("the only writer: GET /api/cron/global-markets-freshness", () => {
   beforeEach(() => {
     process.env.CRON_SECRET = "test-cron-secret";
     audit.mockImplementation(async () => { await savePersistedSnapshot("gold", kpi("2650"), "audit"); return []; });
-    pakEtf.mockImplementation(async () => { await savePersistedSnapshot("pak-etf", kpi("20"), "audit"); return kpi("20"); });
   });
 
   it.each([[undefined], ["Bearer wrong"], ["test-cron-secret"], ["Basic test-cron-secret"]])("refuses %p with 401 and writes nothing", async (auth) => {
@@ -255,10 +254,11 @@ describe("the only writer: GET /api/cron/global-markets-freshness", () => {
     expect(writes()).toHaveLength(0);
   });
 
-  it("with the bearer secret, runs the audit with writes enabled and refreshes the Pakistan ETF too", async () => {
+  it("with the bearer secret, runs the audit with writes enabled and fetches nothing else (no Pakistan ETF, no stock-market quote)", async () => {
     const r = await call("Bearer test-cron-secret");
     expect(r.status).toBe(200);
-    expect(writes().map((c) => c.args.p_symbol_key)).toEqual(["gold", "pak-etf"]);
+    expect(writes().map((c) => c.args.p_symbol_key)).toEqual(["gold"]);
+    expect(marketData).not.toHaveBeenCalled();
   });
 
   it("refuses when CRON_SECRET is not configured at all", async () => {

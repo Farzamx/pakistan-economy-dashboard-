@@ -8,12 +8,13 @@ const mocks = vi.hoisted(() => ({
   callOpenRouter: vi.fn(),
   searchTavily: vi.fn(),
   searchTavilyFocused: vi.fn(),
-  getPakEtfKpi: vi.fn(),
+  marketData: vi.fn(),
 }));
 
 vi.mock("@/lib/openRouterClient", () => ({ callOpenRouter: mocks.callOpenRouter }));
 vi.mock("@/lib/webSearch", () => ({ searchTavily: mocks.searchTavily, searchTavilyFocused: mocks.searchTavilyFocused }));
-vi.mock("@/lib/data/yfinance", () => ({ getPakEtfKpi: mocks.getPakEtfKpi }));
+// The assistant must not fetch market data at all; any call into the Yahoo Finance module would be recorded here.
+vi.mock("@/lib/data/yfinance", () => new Proxy({}, { get: (_t, name) => (name === "then" ? undefined : (...args: unknown[]) => mocks.marketData(name, ...args)) }));
 
 const FAKE_KEY = "test-only-not-a-credential";
 const SAME_ORIGIN = { "sec-fetch-site": "same-origin", "content-type": "application/json" };
@@ -48,7 +49,7 @@ beforeEach(() => {
   mocks.callOpenRouter.mockReset().mockResolvedValue(modelAnswer());
   mocks.searchTavily.mockReset().mockResolvedValue(null);
   mocks.searchTavilyFocused.mockReset().mockResolvedValue(null);
-  mocks.getPakEtfKpi.mockReset().mockResolvedValue(null);
+  mocks.marketData.mockReset().mockResolvedValue(null);
 });
 afterEach(() => {
   delete process.env.OPENROUTER_API_KEY;
@@ -89,6 +90,32 @@ describe("/api/assistant: who may call it", () => {
     const { assistant } = await load();
     const r = await assistant.POST(req("/api/assistant", goodBody()));
     expect(r.status).toBe(200);
+  });
+});
+
+describe("/api/assistant: stock-market questions are out of scope (no search, no model, no market quote)", () => {
+  const QUESTIONS = ["What's the KSE-100 doing today?", "kse100 level", "PSX top gainers", "Pakistan Stock Exchange news", "PAK ETF price",
+    "NYSE: PAK quote", "How is the stock market today?", "equity market outlook", "HBL share price", "KMI-30 index"];
+  it.each(QUESTIONS)("%s", async (message) => {
+    const { assistant } = await load();
+    const { STOCK_MARKET_OUT_OF_SCOPE_REPLY } = await import("@/lib/stockMarketScope");
+    const res = await assistant.POST(req("/api/assistant", goodBody({ message })));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.reply).toBe(STOCK_MARKET_OUT_OF_SCOPE_REPLY);
+    expect(body.searchPerformed).toBe(false);
+    expect(mocks.callOpenRouter).not.toHaveBeenCalled();
+    expect(mocks.searchTavily).not.toHaveBeenCalled();
+    expect(mocks.searchTavilyFocused).not.toHaveBeenCalled();
+    expect(mocks.marketData).not.toHaveBeenCalled();
+  });
+
+  it("economic questions are unaffected", async () => {
+    const { assistant } = await load();
+    const res = await assistant.POST(req("/api/assistant", goodBody()));
+    expect(res.status).toBe(200);
+    expect(mocks.callOpenRouter).toHaveBeenCalledTimes(1);
+    expect(mocks.marketData).not.toHaveBeenCalled();
   });
 });
 

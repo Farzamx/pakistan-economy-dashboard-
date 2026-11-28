@@ -14,7 +14,7 @@
 // (already flex-1) simply takes the full width. Those imports are removed
 // page group by page group in the later migration phases, after which this
 // file can be deleted. Not shipped in this phase: the sidebar's scroll-spy
-// highlighting of /overview sections and the "PSX coming soon" teaser modal.
+// highlighting of /overview sections.
 export default function Sidebar() {
   return null;
 }

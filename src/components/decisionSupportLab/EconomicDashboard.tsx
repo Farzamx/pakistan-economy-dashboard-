@@ -78,7 +78,6 @@ export default function EconomicDashboard({ breakdown, liveData }: Props) {
       savings: liveData.savings.nominalReturnPct ?? 0,
       tbill: liveData.tbill.nominalReturnPct ?? 0,
       pib: liveData.pib.nominalReturnPct ?? 0,
-      psx: liveData.psx.nominalReturnPct ?? 0,
       moneyMarket: 0,
       property: 0,
     };

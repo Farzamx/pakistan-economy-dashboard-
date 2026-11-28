@@ -9,7 +9,7 @@ import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
 
 const PAGE_URL = `${SITE_URL}/decision-support-lab/asset-allocation-explorer`;
 const TITLE = "Asset Allocation Explorer | PEIC Decision Support Lab";
-const DESCRIPTION = "Experiment with cash, gold, equities, government securities and foreign currency to see the impact on return, inflation protection and diversification.";
+const DESCRIPTION = "Experiment with cash, gold, government securities and foreign currency to see the impact on return, inflation protection and diversification.";
 
 export const metadata: Metadata = {
   title: TITLE,

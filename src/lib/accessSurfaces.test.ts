@@ -163,7 +163,8 @@ describe("the Overview page keeps every section and link", () => {
     expect(explore).not.toMatch(/useAuth|offersMoreThanOverview|publicHref|isPublicPagePath/);
     expect(src).not.toMatch(/offersMoreThanOverview|publicHref|isPublicPagePath/);
     expect(src).toMatch(/href: slug \? `\/\$\{slug\}` : undefined/);
-    expect(src).toMatch(/allHref="\/pakistan-stock-market"/);
+    // The Markets strip has no "All markets" link since the stock-market page was removed (docs/stock-market-feature-removal-report.md).
+    expect(src).not.toMatch(/allHref|pakistan-stock-market|getPakEtfKpi/);
     expect(read("components/home/OverviewFeeds.tsx")).toMatch(/All releases →/);
     expect(read("components/home/OverviewSummary.tsx")).toMatch(/Full calendar →/);
   });

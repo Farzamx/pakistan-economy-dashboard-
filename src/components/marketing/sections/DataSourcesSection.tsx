@@ -6,7 +6,6 @@ import SectionReveal from "@/components/marketing/SectionReveal";
 const SOURCES = [
   { name: "SBP", full: "State Bank of Pakistan", frequency: "Daily / Weekly / Monthly" },
   { name: "PBS", full: "Pakistan Bureau of Statistics", frequency: "Weekly / Monthly" },
-  { name: "PSX", full: "Tracked via a correlated ETF proxy (see methodology)", frequency: "Hourly" },
   { name: "IMF", full: "Referenced for context, not a live feed", frequency: "As cited" },
   { name: "World Bank", full: "World Bank Open Data", frequency: "Annual" },
 ];

@@ -25,7 +25,7 @@ They close only when the rollout in `docs/production-rollout-execution-checklist
 | GA4 URL privacy | 14/14 browser checks with the real container (earlier); unchanged |
 | Worker e-mail guard; script Production guard | 16/16 |
 | **Gold per-gram / per-tola price bug** (₨27 shown instead of about ₨32,900) | **fixed today**; 4/4 tests |
-| KSE-100 page: the ETF proxy is no longer presentable as the index | wording fix; 4/4 tests |
+| KSE-100 page | **superseded later the same day: the page and every stock-market feature were removed** (`docs/stock-market-feature-removal-report.md`) |
 | 0056a/0056b, 0055 v2, 0058 (PGlite) | 39/39, 34/34, **15/15** (exact rollback) |
 
 ## 3. Staging-verified
@@ -51,7 +51,7 @@ They close only when the rollout in `docs/production-rollout-execution-checklist
 - **The Vercel Preview itself:** login-protected; its builds use staging (inferred from logs).
 - **P0 scheduled-job verification:** GitHub `global-markets-freshness`, and the Vercel 18:00 calendar sync and 20:00 notification worker, have not run since the fix (normal schedule delay).
 - **Fallback state labelling:** persisted fallback values are not visibly labelled as cached on the template pages (pre-existing UI).
-- **PAK ETF live quote:** failing (pre-existing).
+- **PAK ETF live quote:** no longer relevant; the ETF proxy was removed (`docs/stock-market-feature-removal-report.md`).
 
 ## 6. Production vulnerabilities still open
 

@@ -29,7 +29,7 @@ The route inventory below is generated from `decideAccess()` over every `page.ts
 | Growth, money, credit | `/gdp-growth-pakistan`, `/pakistan-lsm-growth`, `/pakistan-money-supply`, `/pakistan-private-credit-growth`, `/pakistan-bank-reserves` |
 | External sector | `/foreign-exchange-reserves-pakistan`, `/current-account-deficit-pakistan`, `/pakistan-trade-deficit`, `/pakistan-exports`, `/pakistan-imports`, `/pakistan-remittances`, `/fdi-in-pakistan` |
 | Exchange rates | `/usd-pkr-exchange-rate`, `/eur-to-pkr-exchange-rate`, `/gbp-to-pkr-exchange-rate`, `/sar-to-pkr-exchange-rate`, `/pakistan-real-effective-exchange-rate` |
-| Markets and commodities | `/pakistan-stock-market`, `/gold-price-pakistan`, `/silver-price-pakistan`, `/wti-crude-oil-price`, `/brent-crude-oil-price`, `/natural-gas-price` |
+| Markets and commodities | `/gold-price-pakistan`, `/silver-price-pakistan`, `/wti-crude-oil-price`, `/brent-crude-oil-price`, `/natural-gas-price` |
 | Global benchmarks | `/us-dollar-index`, `/us-10-year-treasury-yield`, `/fed-funds-rate` |
 
 Sign-in pages (`/login`, `/signup`, `/forgot-password`, `/reset-password`) are open as before and `noindex`.

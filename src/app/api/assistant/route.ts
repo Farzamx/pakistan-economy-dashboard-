@@ -8,8 +8,7 @@ import {
   type SearchResponse,
 } from "@/lib/webSearch";
 import { getFresh, getStale, setCache } from "@/lib/memoryCache";
-import { getPakEtfKpi } from "@/lib/data/yfinance";
-import type { Kpi } from "@/data/kpiData";
+import { STOCK_MARKET_OUT_OF_SCOPE_REPLY, isStockMarketQuery } from "@/lib/stockMarketScope";
 import { searchKnowledgeBase } from "@/lib/knowledgeBaseSearch";
 import {
   GUARD_LIMITS,
@@ -115,7 +114,7 @@ function computeConfidence(
 // ── Source type (computed from actual search results) ─────────────────────────
 
 const PK_OFFICIAL = new Set([
-  "psx.com.pk", "secp.gov.pk", "sbp.org.pk",
+  "secp.gov.pk", "sbp.org.pk",
   "easydata.sbp.org.pk", "pbs.gov.pk", "finance.gov.pk",
 ]);
 const IFI_DOMAINS = new Set(["imf.org", "worldbank.org", "oecd.org", "bis.org"]);
@@ -146,7 +145,6 @@ function computeSourceType(
 
 // Human-readable data source label for the transparency footer.
 const DATA_SOURCE_LABELS: Record<string, string> = {
-  "psx.com.pk": "PSX",
   "secp.gov.pk": "SECP",
   "sbp.org.pk": "SBP",
   "easydata.sbp.org.pk": "SBP EasyData",
@@ -307,7 +305,6 @@ CITATIONS: [comma-separated URLs of external sources you cited — leave blank i
 interface PromptFreshness {
   searchIsStale: boolean;
   searchAgeMs: number | null;
-  pakEtfFallback: Kpi | null;
 }
 
 function formatAge(ms: number): string {
@@ -354,52 +351,10 @@ function buildSystemPrompt(
       );
     }
     blocks.push("");
-  } else if (freshness.pakEtfFallback) {
-    const etf = freshness.pakEtfFallback;
-    // getPakEtfKpi() throws (falling through to the static snapshot) once
-    // its live quote is >30 days old, which usually means the fund has
-    // stopped trading, not a transient fetch failure — confirmed live
-    // against Yahoo Finance during the Phase 6A.2 consistency audit (its
-    // last real quote is over a year old). Saying "is currently X" for
-    // that case would assert a stale, possibly permanently-frozen price as
-    // present-tense fact — src/data/knowledgeBase.ts and toolkitTranslations.ts
-    // already tell users this ETF appears delisted; this prompt previously
-    // contradicted them.
-    const isStaleOrFallback = etf.sourceStatus === "fallback" || etf.sourceStatus === "cache-stale";
-    blocks.push(
-      isStaleOrFallback
-        ? `NOTE: A live KSE-100 index quote is not available (PSX requires a commercial data license that ` +
-          `this assistant does not have). The usual correlated proxy, the Global X MSCI Pakistan ETF ` +
-          `(NYSE: PAK), has not returned a fresh quote in some time — its last known price was ${etf.value} ` +
-          `${etf.unit}, but this fund may have stopped actively trading. Present this as a LAST-KNOWN, ` +
-          `possibly-outdated figure, not a current price, and mention the fund may be delisted or illiquid.`
-        : `NOTE: A live KSE-100 index quote is not available (PSX requires a commercial data license that ` +
-          `this assistant does not have). As a correlated proxy, the Global X MSCI Pakistan ETF (NYSE: PAK) ` +
-          `is currently ${etf.value} ${etf.unit} (${etf.change}). Present this clearly AS A PROXY, not as the ` +
-          `KSE-100 value itself — explain that it tracks the same index and moves similarly, but is not the ` +
-          `index itself.`,
-    );
-    blocks.push("");
   } else if (routerResult.needsSearch) {
     blocks.push(
       "NOTE: External search returned no results from trusted sources for this query. " +
       "Answer from dashboard data and AI knowledge, and acknowledge the limitation.",
-    );
-    blocks.push("");
-  }
-
-  // For PSX / live market queries, add specific formatting and fallback message
-  if (routerResult.isLiveMarket) {
-    blocks.push(
-      "LIVE MARKET FORMAT: Structure market answers as:\n" +
-      "- Current Value (only if found in sources, or the PAK ETF proxy noted above — exact figure, not estimate)\n" +
-      "- Daily Change\n" +
-      "- Why It Moved\n" +
-      "- Source\n" +
-      "Maximum 6 bullet points.\n" +
-      "CRITICAL: If NEITHER a search result NOR the PAK ETF proxy is available above, say exactly:\n" +
-      "\"I couldn't retrieve the latest market quote at the moment. Please try again in a few minutes.\"\n" +
-      "Do NOT say 'I don't have access to live data.' — use the exact phrase above."
     );
     blocks.push("");
   }
@@ -513,6 +468,25 @@ async function handleAssistantRequest(request: Request, slot: { release?: () => 
   const history = sanitizeHistory(raw.history);
 
   // ── Step 1: Classify ──────────────────────────────────────────────────────
+  // ── Step 0: Scope. PEIC does not cover the stock market (docs/stock-market-feature-removal-report.md): a stock-market question gets a fixed
+  // answer, with no web search, no model call and no market quote. Free, so it comes before the rate limit like the knowledge base.
+  if (isStockMarketQuery(message)) {
+    return Response.json({
+      reply: STOCK_MARKET_OUT_OF_SCOPE_REPLY,
+      confidence: "High" as ConfidenceLevel,
+      confidenceReason: "Outside PEIC's scope (no stock-market coverage)",
+      source: "AI Knowledge" as SourceType,
+      dataSource: null,
+      queryCategory: "Out of scope",
+      citations: [],
+      searchPerformed: false,
+      searchLatencyMs: null,
+      sourcesFound: 0,
+      modelUsed: "scope",
+      modelDisplayName: "PEIC",
+    });
+  }
+
   const routerResult = classifyQuery(message);
   console.log(
     `[AI/Assistant/Router] category: ${routerResult.category} | ` +
@@ -555,15 +529,10 @@ async function handleAssistantRequest(request: Request, slot: { release?: () => 
   if (!admission.ok) return assistantRefusal(admission.status, admission.code, admission.retryAfterSec);
   slot.release = admission.release;
 
-  // ── Step 2: Search (cache-aware) + PAK ETF fallback fetch — run in parallel ──
-  // The PAK ETF quote (free Yahoo Finance call, not rate-limited) is fetched
-  // concurrently with the Tavily search for live-market queries, rather than
-  // sequentially after search fails — cuts latency on the worst-case path
-  // (KSE-100/PSX queries, which previously chained two slow I/O calls).
+  // ── Step 2: Search (cache-aware) ──
   let search: SearchResponse | null = null;
   let searchIsStale = false;
   let searchAgeMs: number | null = null;
-  let pakEtfFallback: Kpi | null = null;
 
   const searchStart = Date.now();
   if (routerResult.needsSearch && routerResult.searchQuery) {
@@ -574,19 +543,13 @@ async function handleAssistantRequest(request: Request, slot: { release?: () => 
       search = cached.data;
       searchAgeMs = cached.ageMs;
       console.log(`[Timing] search: 0ms (cache hit, ${cached.ageMs}ms old)`);
-      if (routerResult.isLiveMarket && search.results.length === 0) {
-        pakEtfFallback = await getPakEtfKpi();
-      }
     } else {
       const hasFallback = getStale<SearchResponse>(cacheKey) !== null;
       const timeoutMs = hasFallback ? SEARCH_TIMEOUT_WITH_FALLBACK_MS : SEARCH_TIMEOUT_NO_FALLBACK_MS;
 
-      const [freshSearch, pakEtfResult] = await Promise.all([
-        routerResult.focusDomains?.length
-          ? searchTavilyFocused(routerResult.searchQuery, routerResult.focusDomains, timeoutMs)
-          : searchTavily(routerResult.searchQuery, timeoutMs),
-        routerResult.isLiveMarket ? getPakEtfKpi() : Promise.resolve<Kpi | null>(null),
-      ]);
+      const freshSearch = routerResult.focusDomains?.length
+        ? await searchTavilyFocused(routerResult.searchQuery, routerResult.focusDomains, timeoutMs)
+        : await searchTavily(routerResult.searchQuery, timeoutMs);
       console.log(`[Timing] search: ${Date.now() - searchStart}ms (budget ${timeoutMs}ms, hadFallback: ${hasFallback})`);
 
       if (freshSearch && freshSearch.results.length > 0) {
@@ -599,10 +562,6 @@ async function handleAssistantRequest(request: Request, slot: { release?: () => 
           searchIsStale = true;
           searchAgeMs = stale.ageMs;
           console.log(`[Assistant/Cache] search empty/failed — using stale cache (${stale.ageMs}ms old)`);
-        }
-        // Only matters if the cache fallback also came up empty/missing.
-        if (!search || search.results.length === 0) {
-          pakEtfFallback = pakEtfResult;
         }
       }
     }
@@ -618,7 +577,6 @@ async function handleAssistantRequest(request: Request, slot: { release?: () => 
   const systemPrompt = buildSystemPrompt(context, routerResult, search, isDetailedMode, {
     searchIsStale,
     searchAgeMs,
-    pakEtfFallback,
   });
 
   const messages = [

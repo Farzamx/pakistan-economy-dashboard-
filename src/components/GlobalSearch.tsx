@@ -100,7 +100,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
 /** Overview sections that exist today, searchable by the topics they carry. Every anchor is checked against the page source by a test. */
 const OVERVIEW_SECTION_ENTRIES: SearchEntry[] = [
   { label: "Overview", href: "/overview#overview" },
-  { label: "Markets", href: "/overview#home-markets", keywords: ["FX Rates", "Exchange Rate", "USD/PKR", "PKR", "Gold", "Silver", "Oil", "Brent", "WTI", "DXY", "Global Markets", "Stock Market", "PSX"] },
+  { label: "Markets", href: "/overview#home-markets", keywords: ["FX Rates", "Exchange Rate", "USD/PKR", "PKR", "Gold", "Silver", "Oil", "Brent", "WTI", "DXY", "Global Markets"] },
   { label: "Pakistan snapshot", href: "/overview#home-snapshot", keywords: ["Inflation", "CPI", "Core Inflation", "Policy Rate", "Reserves", "Foreign Reserves", "Remittances", "Current Account", "Fiscal Balance"] },
   { label: "Headlines", href: "/overview#home-headlines", keywords: ["News"] },
   { label: "Upcoming releases", href: "/overview#home-releases", keywords: ["Calendar", "SBP Meeting", "CPI Release", "Events"] },

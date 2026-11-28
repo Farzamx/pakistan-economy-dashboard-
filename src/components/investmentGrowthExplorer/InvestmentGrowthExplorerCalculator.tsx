@@ -29,7 +29,6 @@ interface Props {
 const DEFAULT_INVESTMENTS: GrowthInvestmentSlot[] = [
   { id: "a", name: "Savings Account", nominalReturnPct: 10, color: "#4d8df7" },
   { id: "b", name: "Gold", nominalReturnPct: 15, color: "#fbbf24" },
-  { id: "c", name: "PSX Index", nominalReturnPct: 20, color: "#34d399" },
 ];
 
 export default function InvestmentGrowthExplorerCalculator({ breakdown }: Props) {
@@ -189,7 +188,7 @@ export default function InvestmentGrowthExplorerCalculator({ breakdown }: Props)
         suggestedNext={{
           title: "See a ranked, data-backed asset comparison",
           href: "/decision-support-lab/asset-comparison-lab",
-          reason: "Compare real assets — gold, T-Bills, PIBs, PSX and more — ranked by real return, using live official data where available.",
+          reason: "Compare real assets — gold, T-Bills, PIBs, the US dollar and more — ranked by real return, using live official data where available.",
         }}
         snapshotPayload={
           results.length > 0

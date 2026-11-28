@@ -79,8 +79,7 @@ export const PUBLIC_CONTENT_PATHS: readonly string[] = [
   "/gbp-to-pkr-exchange-rate",
   "/sar-to-pkr-exchange-rate",
   "/pakistan-real-effective-exchange-rate",
-  // Markets and commodities
-  "/pakistan-stock-market",
+  // Commodities
   "/gold-price-pakistan",
   "/silver-price-pakistan",
   "/wti-crude-oil-price",
@@ -91,6 +90,12 @@ export const PUBLIC_CONTENT_PATHS: readonly string[] = [
   "/us-10-year-treasury-yield",
   "/fed-funds-rate",
 ];
+
+/**
+ * Public pages that were deliberately removed. They answer 404 to everyone (no sign-in redirect, no redirect to another page), so search engines see
+ * the page is gone and drop it. /pakistan-stock-market: PEIC no longer covers the stock market (docs/stock-market-feature-removal-report.md).
+ */
+export const REMOVED_PAGE_PATHS: readonly string[] = ["/pakistan-stock-market"];
 
 /** True for a path (already normalised) that any visitor may open. */
 const isOpenPage = (p: string) => PUBLIC_PAGE_PATHS.includes(p) || PUBLIC_CONTENT_PATHS.includes(p);
@@ -125,7 +130,7 @@ export type AccessDecision =
   | { action: "allow"; kind: AllowKind; session: "refresh" | "skip" }
   /** A signed-in visitor is required. */
   | { action: "members"; surface: MembersSurface }
-  /** A malformed or hostile path. */
+  /** A malformed or hostile path, or a removed page (REMOVED_PAGE_PATHS). */
   | { action: "not-found" };
 
 /**
@@ -157,6 +162,7 @@ function isNonPage(p: string): boolean {
 export function decideAccess(pathname: string): AccessDecision {
   const p = normalizePathname(pathname);
   if (p === null) return { action: "not-found" };
+  if (REMOVED_PAGE_PATHS.includes(p)) return { action: "not-found" };
 
   if (isOpenPage(p)) return { action: "allow", kind: "public-page", session: "refresh" };
   if (AUTH_PAGE_PATHS.includes(p)) return { action: "allow", kind: "auth", session: "refresh" };

@@ -201,11 +201,8 @@ export default async function LandingPage() {
 
   // Every cell reuses the exact same fetchers the authenticated Overview
   // dashboard and its live ticker already call — no second data path.
-  // Remittances replaces the equities cell that used to sit here (a Pakistan
-  // ETF proxy, since the real KSE-100 needs a commercial PSX license): that
-  // proxy's data was routinely ~7 weeks stale, which defeats the point of a
-  // strip whose whole job is proving data currency. Remittances is a
-  // genuinely current, official SBP figure with no such gap.
+  // Every cell is a current, official figure (PEIC carries no stock-market data;
+  // docs/stock-market-feature-removal-report.md).
   const tapeCells: TapeCell[] = [
     toCpiTapeCell(sbp.cpiInflation),
     toPolicyRateTapeCell(sbp.policyRate.kpi),

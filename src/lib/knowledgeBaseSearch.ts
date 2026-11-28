@@ -19,8 +19,8 @@ export interface KnowledgeMatch {
 }
 
 // ── Normalization ────────────────────────────────────────────────────────────
-// lowercase, split letter/digit boundaries (so "kse100" tokenizes the same
-// way as "kse 100" / "kse-100"), strip punctuation, collapse whitespace.
+// lowercase, split letter/digit boundaries (so "m2" tokenizes the same
+// way as "m 2" / "m-2"), strip punctuation, collapse whitespace.
 
 export function normalizeQuery(text: string): string {
   return text
@@ -41,13 +41,10 @@ const ACRONYM_EXPANSIONS: Record<string, string> = {
   wpi: "wholesale price index",
   sbp: "state bank of pakistan",
   kibor: "karachi interbank offered rate",
-  psx: "pakistan stock exchange",
   imf: "international monetary fund",
   fdi: "foreign direct investment",
   pib: "pakistan investment bond",
   pibs: "pakistan investment bonds",
-  etf: "exchange traded fund",
-  etfs: "exchange traded funds",
   reer: "real effective exchange rate",
   lsm: "large scale manufacturing",
   fbr: "federal board of revenue",
@@ -67,8 +64,6 @@ const ACRONYM_EXPANSIONS: Record<string, string> = {
   ida: "international development association",
   ifc: "international finance corporation",
   nfne: "non food non energy",
-  kse: "karachi stock exchange",
-  kmi: "kse meezan index",
   mpc: "monetary policy committee",
   rda: "roshan digital account",
   vps: "voluntary pension scheme",

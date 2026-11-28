@@ -54,7 +54,7 @@ function buildVevent(event: EventRecord): string {
   return [
     "BEGIN:VEVENT",
     foldLine(`UID:${event.slug}@pakeconintel.com`),
-    // PSX, the only "PKT" zone Pakistan uses, has no DST — TZID with a
+    // PKT, the only zone Pakistan uses, has no DST — TZID with a
     // floating local time is simpler and equally correct than VTIMEZONE.
     foldLine(`DTSTART;TZID=Asia/Karachi:${dtStart}`),
     foldLine(`DTEND;TZID=Asia/Karachi:${dtEnd}`),

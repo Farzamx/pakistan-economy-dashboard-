@@ -46,7 +46,7 @@ const CATEGORY_WHY_IT_MATTERS: Record<EventCategory, string> = {
   "External Sector": "External sector data — reserves, trade, the current account, remittances — together determine how much pressure the Rupee and SBP's reserves are under.",
   "Fiscal Sector": "Fiscal releases shape government borrowing needs and the debt burden the economy carries into future years.",
   "Real Economy": "Real economy releases measure how fast Pakistan's economy is actually growing, the basis for jobs and income growth.",
-  "Financial Markets": "Market-facing releases provide context on investor sentiment and trading conditions on the Pakistan Stock Exchange.",
+  "Financial Markets": "Market-facing releases provide context on financing conditions, bond yields and the rupee.",
   "Global Events": "Pakistan-specific international events like IMF program reviews directly affect Pakistan's reserves, financing costs, and bond market access.",
 };
 

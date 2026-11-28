@@ -39,9 +39,9 @@ export default function AboutPage() {
             </h2>
             <p>
               PEIC (Pakistan Economic Intelligence Center) is a dashboard that tracks Pakistan&apos;s key economic
-              indicators — inflation, the rupee, foreign reserves, interest rates, the stock market, and federal and
+              indicators — inflation, the rupee, foreign reserves, interest rates, commodities, and federal and
               provincial budgets — pulled from the official sources that publish them: the State Bank of Pakistan,
-              the Pakistan Bureau of Statistics, the Pakistan Stock Exchange, the IMF, and the World Bank.
+              the Pakistan Bureau of Statistics, the IMF, and the World Bank.
             </p>
             <p>
               Alongside the dashboard sits the Decision Support Lab: a set of calculators that turn that same official

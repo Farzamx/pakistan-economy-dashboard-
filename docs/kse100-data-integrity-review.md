@@ -1,3 +1,5 @@
+> **Superseded 28 Nov 2026:** the KSE-100 page, the US-listed ETF proxy and every stock-market feature were removed from PEIC. See `docs/stock-market-feature-removal-report.md`. This review is kept as a historical record.
+
 # KSE-100 page (`/pakistan-stock-market`): data-integrity review
 
 28 Nov 2026.

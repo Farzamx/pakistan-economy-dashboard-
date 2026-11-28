@@ -10,6 +10,7 @@
 // cycle between the two "economicProfile.ts" files.
 
 import { createClient } from "@/lib/supabase/client";
+import { withoutRemovedAssets } from "@/lib/decisionSupportLab/removedAssets";
 
 export type FilerStatus = "filer" | "non-filer" | "unknown";
 export type Province = "punjab" | "sindh" | "kp" | "balochistan";
@@ -187,7 +188,7 @@ function fromRow(row: EconomicProfileRow): EconomicProfile {
     debtAmount: row.debt_amount ?? 0,
     debtInterestRate: row.debt_interest_rate ?? 0,
     currentInvestmentAmount: row.current_investment_amount ?? 0,
-    investmentAllocation: row.investment_allocation ?? {},
+    investmentAllocation: withoutRemovedAssets(row.investment_allocation),
     riskTolerance: (row.risk_tolerance as RiskTolerance | null) ?? null,
     ownsInvestmentProperty: row.owns_investment_property ?? false,
     investmentPropertyValue: row.investment_property_value ?? 0,

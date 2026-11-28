@@ -8,7 +8,7 @@
 // and (after reconciliation passes) comparisonData.ts's DB-first dispatch for
 // "yfinance:gold". It does not modify src/lib/data/yfinance.ts, which
 // continues serving every existing consumer (KPI cards, Market FX, WTI/
-// Brent/Natural Gas/US10Y/PAK ETF, the legacy gold comparisons history)
+// Brent/Natural Gas/US10Y, the legacy gold comparisons history)
 // completely unchanged.
 //
 // Pilot scope: EXACTLY gold. Silver (SI=F), DXY (DX-Y.NYB), Market FX, and

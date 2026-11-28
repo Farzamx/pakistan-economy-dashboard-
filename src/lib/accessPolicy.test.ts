@@ -82,7 +82,7 @@ const EXPECTED_PUBLIC_CONTENT = [
   "/gbp-to-pkr-exchange-rate", "/gdp-growth-pakistan", "/gold-price-pakistan", "/inflation-rate-pakistan", "/natural-gas-price", "/pakistan-bank-reserves", "/pakistan-bond-yields",
   "/pakistan-core-inflation", "/pakistan-exports", "/pakistan-external-debt", "/pakistan-fiscal-deficit", "/pakistan-food-inflation", "/pakistan-government-debt", "/pakistan-imports",
   "/pakistan-interest-rate", "/pakistan-kibor-rates", "/pakistan-lsm-growth", "/pakistan-money-supply", "/pakistan-private-credit-growth", "/pakistan-real-effective-exchange-rate",
-  "/pakistan-remittances", "/pakistan-stock-market", "/pakistan-t-bill-rates", "/pakistan-trade-deficit", "/pakistan-wholesale-inflation", "/sar-to-pkr-exchange-rate",
+  "/pakistan-remittances", "/pakistan-t-bill-rates", "/pakistan-trade-deficit", "/pakistan-wholesale-inflation", "/sar-to-pkr-exchange-rate",
   "/silver-price-pakistan", "/site-map", "/us-10-year-treasury-yield", "/us-dollar-index", "/usd-pkr-exchange-rate", "/weekly-inflation-pakistan", "/wti-crude-oil-price",
 ];
 const EXPECTED_OPEN_PAGES = ["/", "/forgot-password", "/home", "/login", "/overview", "/reset-password", "/signup", ...EXPECTED_PUBLIC_CONTENT].sort();
@@ -541,11 +541,12 @@ describe("proxy() behaviour", () => {
 });
 
 describe("the reviewed route inventory", () => {
-  it("is 107 pages and 22 route handlers; a new route needs a session by default and shows up here", () => {
+  // 106 since the stock-market page (/pakistan-stock-market) was removed (docs/stock-market-feature-removal-report.md).
+  it("is 106 pages and 22 route handlers; a new route needs a session by default and shows up here", () => {
     // If this fails you added or removed a route: confirm it is protected (or deliberately open) in accessPolicy.ts, then update these numbers.
-    expect(PAGES.length).toBe(107);
+    expect(PAGES.length).toBe(106);
     expect(HANDLERS.length).toBe(22);
-    expect(ROUTES.length).toBe(129);
+    expect(ROUTES.length).toBe(128);
   });
 });
 

@@ -74,7 +74,7 @@ export default function Hero({ tapeCells }: { tapeCells: TapeCell[] }) {
           className="mkt-sub max-w-[46ch] text-[16px] leading-relaxed min-[1024px]:text-[18px]"
           style={{ fontFamily: "var(--font-marketing-body)", color: "var(--muted)" }}
         >
-          Inflation, reserves, the rupee, PSX and federal and provincial budgets — tracked from source data, with the analysis that comes after it.
+          Inflation, reserves, the rupee, interest rates and federal and provincial budgets — tracked from source data, with the analysis that comes after it.
         </p>
 
         <div className="mkt-cta-row flex flex-col gap-3 min-[480px]:flex-row min-[480px]:gap-4">
@@ -95,7 +95,7 @@ export default function Hero({ tapeCells }: { tapeCells: TapeCell[] }) {
         </div>
 
         <p className="mkt-trust-line text-[14px]" style={{ fontFamily: "var(--font-marketing-body)", color: "var(--muted)" }}>
-          Built on data from SBP, PBS, PSX, IMF and the World Bank. Free to use.
+          Built on data from SBP, PBS, IMF and the World Bank. Free to use.
         </p>
       </div>
 

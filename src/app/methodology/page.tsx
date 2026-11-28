@@ -152,25 +152,6 @@ export default function MethodologyPage() {
               </Field>
             </SourceCard>
 
-            <SourceCard name="PSX — Pakistan Stock Exchange">
-              <Field label="What's actually shown">
-                There is no direct PSX/KSE-100 feed on PEIC today — a live KSE-100 index feed requires a commercial
-                PSX data license. In its place, the platform shows the Global X MSCI Pakistan ETF (NYSE: PAK), a
-                US-listed fund that tracks Pakistani equities and correlates with KSE-100 performance, sourced free
-                from Yahoo Finance.
-              </Field>
-              <Field label="How often">Revalidated hourly.</Field>
-              <Field label="How it's transformed">
-                Shown as-is (price and change); no index-level conversion is applied since it isn&apos;t standing in
-                for a specific KSE-100 value, only its general direction. If the ETF&apos;s price data goes more than
-                30 days without updating — a sign it may have been delisted — it&apos;s dropped rather than shown
-                stale.
-              </Field>
-              <Field label="If the source is unreachable">
-                Falls back to the last successfully-fetched value, then a static snapshot.
-              </Field>
-            </SourceCard>
-
             <SourceCard name="IMF — International Monetary Fund">
               <Field label="What's actually shown">
                 There is currently no automated IMF data feed anywhere in the platform. Where IMF figures appear —
@@ -184,8 +165,7 @@ export default function MethodologyPage() {
               <Field label="What's taken">
                 GDP growth (annual %) as a headline indicator; population, and the agriculture/industry/services shares
                 of GDP are also fetched but only the latter three are currently surfaced, in the cross-country
-                Comparisons tool, as a substitute for stock-market sector data that has no available source for
-                Pakistan.
+                Comparisons tool.
               </Field>
               <Field label="How often">Revalidated every 24 hours — the underlying indicators are themselves only updated by the World Bank a few times a year.</Field>
               <Field label="How it's transformed">Used as published, with no unit conversion.</Field>

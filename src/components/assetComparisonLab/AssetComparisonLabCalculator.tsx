@@ -53,7 +53,6 @@ export default function AssetComparisonLabCalculator({ breakdown, liveData }: Pr
       { id: "moneyMarket", name: t("decisionSupportLab.assetMoneyMarketFund"), nominalReturnPct: 0, volatilityPct: null, isEstimate: true },
       { id: "tbill", name: t("decisionSupportLab.assetTreasuryBills"), nominalReturnPct: liveData.tbill.nominalReturnPct ?? 0, volatilityPct: liveData.tbill.volatilityPct, isEstimate: liveData.tbill.nominalReturnPct === null },
       { id: "pib", name: t("decisionSupportLab.assetPib"), nominalReturnPct: liveData.pib.nominalReturnPct ?? 0, volatilityPct: liveData.pib.volatilityPct, isEstimate: liveData.pib.nominalReturnPct === null },
-      { id: "psx", name: t("decisionSupportLab.assetPsxIndex"), nominalReturnPct: liveData.psx.nominalReturnPct ?? 0, volatilityPct: liveData.psx.volatilityPct, isEstimate: liveData.psx.nominalReturnPct === null },
       { id: "property", name: t("decisionSupportLab.assetProperty"), nominalReturnPct: 0, volatilityPct: null, isEstimate: true },
     ],
     [liveData, t],
@@ -136,12 +135,12 @@ export default function AssetComparisonLabCalculator({ breakdown, liveData }: Pr
           { symbol: "Nominal Return", description: "Each asset's trailing 12-month return (live data) or currently quoted yield (T-Bills, PIBs, Policy Rate), or your own estimate" },
           { symbol: "Inflation", description: "The inflation rate you enter above — defaults to the latest official CPI" },
         ]}
-        methodology="Every asset is ranked by compareAssets() from the Investment Intelligence engine, using the exact same real-return formula as every other tool in this Lab. Gold, USD/PKR and the PSX proxy use a real trailing-12-month return computed from raw historical data; T-Bills, PIBs and the Policy Rate (Savings Account proxy) use their currently quoted annualized yield, since those are rates, not price series."
-        sourceName="SBP EasyData, Yahoo Finance (Gold, PAK ETF)"
+        methodology="Every asset is ranked by compareAssets() from the Investment Intelligence engine, using the exact same real-return formula as every other tool in this Lab. Gold and USD/PKR use a real trailing-12-month return computed from raw historical data; T-Bills, PIBs and the Policy Rate (Savings Account proxy) use their currently quoted annualized yield, since those are rates, not price series."
+        sourceName="SBP EasyData, Yahoo Finance (Gold)"
         sourceUrl="https://easydata.sbp.org.pk"
         lastUpdated={liveData.asOfDate}
         dataFrequency="Daily (market data) / As published (SBP rates)"
-        assumptions={["Trailing 12-month returns are historical and not a guarantee of future performance.", "PSX Index uses the PAK ETF (NYSE) as a proxy — no direct PEIC data source for the KSE-100 exists."]}
+        assumptions={["Trailing 12-month returns are historical and not a guarantee of future performance."]}
         limitations={["Historical return data isn't yet available for Money Market Fund and Property — enter your own realised annual return for these, clearly marked as a manual estimate rather than official data.", "Risk (volatility) is shown only for assets with a real price history; quoted-rate assets (T-Bills, PIBs, Savings) show no volatility figure since a single rate has no return distribution."]}
       />
 
@@ -149,7 +148,7 @@ export default function AssetComparisonLabCalculator({ breakdown, liveData }: Pr
         whatDoesThisMean="This ranks a set of common Pakistani investment options by what they actually earned after inflation, not just their headline nominal figure."
         whyDifferent="A high nominal return can still lose to a lower one once inflation is applied evenly — this table makes that comparison explicit rather than leaving you to compare headline rates alone."
         howCalculated="Each asset's own nominal return (from live data where available) is converted to a real return using the same compounding real-rate formula used throughout this Lab, then all assets are ranked by that real figure."
-        sources={["SBP EasyData — Policy Rate, 3M T-Bill Yield, 3Y PIB Yield, USD/PKR", "Yahoo Finance — Gold, PAK ETF (Pakistan equity proxy)", "Pakistan Bureau of Statistics — National CPI Index"]}
+        sources={["SBP EasyData — Policy Rate, 3M T-Bill Yield, 3Y PIB Yield, USD/PKR", "Yahoo Finance — Gold", "Pakistan Bureau of Statistics — National CPI Index"]}
       />
 
       <DecisionSupportPanel

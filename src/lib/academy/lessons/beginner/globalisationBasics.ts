@@ -30,7 +30,7 @@ export const globalisationBasicsLesson: Lesson = {
 
 **1. Trade:** Countries buy and sell goods and services across borders. Pakistan's exports ($30-35bn) and imports ($60-80bn) are both deeply globalised. Pakistan is integrated into global textile supply chains.
 
-**2. Capital flows:** Money moves across borders — FDI (foreign companies building factories), portfolio investment (foreigners buying PSX stocks or bonds), and foreign loans. Pakistan relies heavily on external borrowing.
+**2. Capital flows:** Money moves across borders — FDI (foreign companies building factories), portfolio investment (foreigners buying Pakistani shares or bonds), and foreign loans. Pakistan relies heavily on external borrowing.
 
 **3. Labour migration:** People move across borders for work. ~9 million Pakistanis work abroad, sending $27bn+ in remittances — Pakistan's largest single source of foreign exchange, exceeding merchandise exports.
 

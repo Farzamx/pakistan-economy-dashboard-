@@ -346,10 +346,8 @@ export interface GdpSectorComposition {
 /**
  * Pakistan's GDP composition by sector (agriculture / industry / services,
  * each as % of GDP), up to ~30 years of annual history. Used as the
- * Comparisons feature's substitute for stock-market "sector performance"
- * (Banking/Cement/Oil & Gas/etc.), which has no available data source in
- * this project — see the Phase 1 feasibility audit. This is a genuinely
- * different metric (economic structure, not equity returns) and is labeled
+ * Comparisons feature's GDP sector composition view. This is a measure of
+ * economic structure and is labeled
  * as such everywhere it's shown.
  */
 export async function getGdpSectorComposition(): Promise<GdpSectorComposition | null> {

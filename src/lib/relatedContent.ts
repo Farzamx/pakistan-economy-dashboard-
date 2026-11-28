@@ -236,7 +236,7 @@ const EVENT_CATEGORY_INDICATOR_LINKS: Record<EventCategory, string[]> = {
   "External Sector": ["foreign-exchange-reserves-pakistan", "current-account-deficit-pakistan", "pakistan-trade-deficit", "pakistan-remittances", "pakistan-external-debt"],
   "Fiscal Sector": ["pakistan-fiscal-deficit"],
   "Real Economy": ["gdp-growth-pakistan"],
-  "Financial Markets": ["pakistan-stock-market"],
+  "Financial Markets": [],
   "Global Events": ["usd-pkr-exchange-rate", "gold-price-pakistan"],
 };
 

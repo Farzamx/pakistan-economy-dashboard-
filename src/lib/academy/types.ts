@@ -15,8 +15,6 @@ export type AcademyCategory =
   | "taxation"
   | "international-trade"
   | "foreign-exchange"
-  | "capital-markets"
-  | "stock-market"
   | "bonds"
   | "mutual-funds"
   | "derivatives"
@@ -31,8 +29,7 @@ export type AcademyCategory =
   | "global-economy"
   | "imf-world-bank"
   | "sbp"
-  | "pbs"
-  | "psx";
+  | "pbs";
 
 export interface TrilingualString {
   en: string;

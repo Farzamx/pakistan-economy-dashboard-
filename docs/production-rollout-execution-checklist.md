@@ -18,9 +18,11 @@ Prepared 28 Nov 2026. **Nothing below has been executed on Production.** Each st
 | 0056a rollback | `supabase/proposed/0056a_market_snapshot_secret_writer_rollback.sql` | — |
 | 0056b | `supabase/proposed/0056b_revoke_legacy_market_snapshot_writer.sql` | `dee84e0e…` |
 | 0056b rollback (**re-opens the vulnerability**) | `supabase/proposed/0056b_revoke_legacy_market_snapshot_writer_rollback.sql` | — |
+| 0059 (remove `pak-etf` from the writer's allow-list; stock-market removal) | `supabase/proposed/0059_remove_pak_etf_snapshot_symbol.sql` | `89aa8748…` |
+| 0059 rollback | `supabase/proposed/0059_remove_pak_etf_snapshot_symbol_rollback.sql` | `3585771b…` |
 | 0057 | `supabase/migrations/0057_function_permission_hardening.sql` | `4fea4e0a…` |
 | 0057 rollback (Production) | `supabase/rollbacks/0057_function_permission_hardening_rollback_production.sql` | regenerate if step 1 shows any grant change |
-| checks | `supabase/rollout/production_precheck.sql`, `production_postcheck_0056a.sql`, `production_postcheck_0056b.sql`, `production_postcheck_0057.sql` | read-only; validated against staging on 28 Nov |
+| checks | `supabase/rollout/production_precheck.sql`, `production_postcheck_0056a.sql`, `production_postcheck_0056b.sql`, `production_postcheck_0057.sql`, `production_postcheck_0059.sql` | read-only; validated against staging on 28 Nov |
 
 ## Sequence
 
@@ -73,6 +75,23 @@ Run `production_postcheck_0056b.sql`. Expect the old writer `anon=false`, `authe
 ### 8. Watch
 Watch the next natural freshness run again (as step 5).
 
+### 8a. APPROVAL, then apply 0059 (stock-market removal)
+**Only after step 4** (the deployed code no longer writes `pak-etf`) and after 0056a. Verify the file hash, then apply it alone.
+
+What it does:
+- removes `pak-etf` from `write_market_fallback_snapshot`'s allow-list;
+- deletes any `pak-etf` snapshot row (0 existed on 28 Nov).
+
+What it leaves alone, each checked by its post-conditions: owner, grants, `search_path`, the NULL-safe check, and the S-1 helper. Applied to staging at 16:07:49 UTC on 28 Nov; PGlite 26/26.
+
+Then run `production_postcheck_0059.sql` (read-only). Expect:
+- `writer_has_pak_etf=false` and `missing_symbols=""`;
+- `anon=true`, `authenticated=false`, `service_role=false`, `public=false`;
+- helper md5 `f76a9282…`;
+- `pak_etf_rows=0`.
+
+It does not need a quiet window, because no job writes `pak-etf` any more.
+
 ### 9. APPROVAL, then apply 0057
 Apply it in a quiet window: avoid 09:00–10:45, 18:00–20:45 UTC and calendar release windows.
 
@@ -91,5 +110,6 @@ Apply it in a quiet window: avoid 09:00–10:45, 18:00–20:45 UTC and calendar 
 |---|---|---|---|
 | 0056a | drop the new function (revert the code first) | pre-0056a state | no |
 | 0056b | re-grant the old writer to `anon` and `authenticated` | exactly the pre-0056b grants (`service_role` never removed) | **YES**: the anonymous snapshot writer |
+| 0059 | `0059_…_rollback.sql` (restore the 13-symbol allow-list) | the 0056a function body; grants unchanged either way | no (re-allows an unused cached-quote key; deleted `pak-etf` rows are not restored) |
 | 0057 | `…_rollback_production.sql` (121 role grants from the Production catalog) | exact previous grants (verified on staging with the staging variant: 0 effective differences) | re-grants unneeded access; no secret bypass |
 | 0058 | captured at apply time | exact (PGlite-verified) | re-grants TRUNCATE etc. |

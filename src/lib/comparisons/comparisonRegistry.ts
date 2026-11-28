@@ -4,12 +4,10 @@
 // SEO subpages. Adding a new comparison means adding one entry here plus a
 // case in comparisonData.ts's series dispatcher — nothing else.
 //
-// Only comparisons backed by a real, verified data source are listed here.
-// There is no KSE-100/PSX data source anywhere in this project (PSX
-// requires a commercial data license this project doesn't have — see the
-// "PSX: Coming Soon" treatment elsewhere in the dashboard) and no Coming
-// Soon placeholders are kept here either: every comparison below has a
-// verified, working data source, full stop.
+// Only comparisons backed by a real, verified data source are listed here,
+// and none involve the stock market (PEIC carries no stock-market data).
+// No Coming Soon placeholders are kept here either: every comparison below
+// has a verified, working data source, full stop.
 
 // Dependency-light on purpose (see src/lib/seriesDefinition.ts's own header)
 // — this keeps that file's zero-import, client-safe status, which the
@@ -379,22 +377,19 @@ export interface SectorComposition {
   faq: { question: string; answer: string }[];
 }
 
-// Substitute for stock-market "sector performance" (Banking, Cement, Oil &
-// Gas, etc.), which has no available data source — see the Phase 1
-// feasibility audit. This is GDP composition by economic sector, a
-// genuinely different (but real, citable) metric, not a stand-in for equity
-// sector returns.
+// GDP composition by economic sector (World Bank): how the structure of
+// Pakistan's economy has shifted over time.
 export const SECTOR_COMPOSITION: SectorComposition = {
   slug: "gdp-sector-composition",
   title: "Pakistan GDP Composition by Sector",
   shortTitle: "GDP Sector Composition",
   group: "economic-structure",
   description: "Agriculture, industry, and services as a share of Pakistan's GDP, going back up to 30 years.",
-  whyItMatters: "This shows the structural shift in Pakistan's economy over time — not stock-market sector returns (no Pakistan Stock Exchange sector index data is available to this project; see the FAQ below).",
+  whyItMatters: "This shows the structural shift in Pakistan's economy over time: how much of its output comes from agriculture, industry and services.",
   faq: [
     {
-      question: "Why isn't this a stock market sector performance comparison (Banking, Cement, Oil & Gas, etc.)?",
-      answer: "Pakistan Stock Exchange sector indices require a commercial data license that this project does not have access to — the same constraint that keeps KSE-100 itself off this dashboard. GDP sectoral composition (World Bank data, free and public) is offered here as a real, different, clearly-labeled substitute: it shows how the economy's structure has shifted, not how sector stocks have performed.",
+      question: "Where does this data come from?",
+      answer: "World Bank Open Data: agriculture, industry and services value added, each as a share of Pakistan's GDP, published annually.",
     },
   ],
 };

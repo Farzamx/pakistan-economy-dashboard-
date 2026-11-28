@@ -30,7 +30,7 @@ export type NavLinkItem = {
   /** Translation key. Takes precedence over `label`. */
   labelKey?: string;
   /** Fixed label — used for indicator page names, which (like GlobalSearch's
-   *  results and the "KSE-100 Proxy" ticker label) are not translated today. */
+   *  results) are not translated today. */
   label?: string;
 };
 
@@ -144,7 +144,6 @@ export const INDICATOR_GROUPS: NavGroup[] = [
       indicator("pakistan-lsm-growth"),
       // Label shortened from SECTOR_COMPOSITION.title ("Pakistan GDP Composition by Sector").
       { kind: "link", id: "gdp-sector-composition", href: "/comparisons/gdp-sector-composition", label: "GDP Composition by Sector" },
-      indicator("pakistan-stock-market"),
     ],
   },
   {

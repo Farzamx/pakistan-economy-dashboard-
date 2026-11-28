@@ -76,7 +76,7 @@ To exclude a page from indexing, keep it live and linked, add `robots: { index: 
 
 | Page | Words | Rows | Reason |
 |---|---|---|---|
-| `/pakistan-stock-market` | 442 | none, by design (`chartData={null}`) | The title promises "PSX, KSE-100", but the page shows a US-listed ETF proxy (NYSE: PAK) and says live KSE-100 data needs a PSX licence. This creates a search-intent mismatch and a quality risk. Index it again when licensed KSE-100 data or a sourced end-of-day series exists. |
+| ~~`/pakistan-stock-market`~~ | | | **Removed 28 Nov 2026** (`docs/stock-market-feature-removal-report.md`): the page now answers 404. |
 | `/eur-to-pkr-exchange-rate` | 416 | none, by design | One intraday number plus generic text; 21 % overlap with GBP |
 | `/gbp-to-pkr-exchange-rate` | 418 | none, by design | Same as EUR |
 | `/natural-gas-price` | 464 | Prod | Henry Hub is a US benchmark. Pakistan's long-term LNG contracts are largely oil-indexed (Brent-linked), so the Pakistan angle is thin. Alternatively, rewrite it around LNG. |

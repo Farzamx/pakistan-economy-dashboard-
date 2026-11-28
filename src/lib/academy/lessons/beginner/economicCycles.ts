@@ -140,7 +140,7 @@ export const economicCyclesLesson: Lesson = {
     },
     {
       question: { en: "Does Pakistan have leading indicators that predict its economic cycle?", ur: "کیا پاکستان کے پاس اپنے اقتصادی چکر کی پیش گوئی کرنے والے پیش رو اشاریے ہیں؟", rm: "Kya Pakistan ke paas apne iqtisadi chakkar ki peshgoi karne wale pesh ro ashaariye hain?" },
-      answer: { en: "Yes — Large-Scale Manufacturing (LSM) index, Karachi Stock Exchange performance, cement and steel dispatches, and SBP's credit data all give early signals. LSM tends to peak before GDP does and trough before GDP recovers. PBS publishes monthly LSM data, making it one of Pakistan's most watched economic cycle indicators.", ur: "ہاں — بڑے پیمانے کی مینوفیکچرنگ (LSM) انڈیکس، کراچی اسٹاک ایکسچینج کارکردگی، سیمنٹ اور اسٹیل کی ترسیل، اور SBP کا کریڈٹ ڈیٹا ابتدائی اشارے دیتے ہیں۔", rm: "Haan — Bare Paimane ki Manufacturing (LSM) index, Karachi Stock Exchange kaarkardagi, cement aur steel ki tarseel, aur SBP ka credit data ibtidaai ishaare dete hain." },
+      answer: { en: "Yes — Large-Scale Manufacturing (LSM) index, cement and steel dispatches, and SBP's credit data all give early signals. LSM tends to peak before GDP does and trough before GDP recovers. PBS publishes monthly LSM data, making it one of Pakistan's most watched economic cycle indicators.", ur: "ہاں — بڑے پیمانے کی مینوفیکچرنگ (LSM) انڈیکس، سیمنٹ اور اسٹیل کی ترسیل، اور SBP کا کریڈٹ ڈیٹا ابتدائی اشارے دیتے ہیں۔", rm: "Haan — Bare Paimane ki Manufacturing (LSM) index, cement aur steel ki tarseel, aur SBP ka credit data ibtidaai ishaare dete hain." },
     },
   ],
 };

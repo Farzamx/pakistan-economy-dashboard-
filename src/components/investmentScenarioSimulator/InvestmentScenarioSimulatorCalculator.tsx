@@ -29,12 +29,11 @@ interface Props {
   liveData: LiveAssetData;
 }
 
-const BASE_WEIGHTS: Record<"cash" | "gold" | "equities" | "govtSecurities" | "foreignCurrency", number> = {
-  cash: 25,
-  gold: 20,
-  equities: 20,
-  govtSecurities: 25,
-  foreignCurrency: 10,
+const BASE_WEIGHTS: Record<"cash" | "gold" | "govtSecurities" | "foreignCurrency", number> = {
+  cash: 30,
+  gold: 25,
+  govtSecurities: 30,
+  foreignCurrency: 15,
 };
 
 export default function InvestmentScenarioSimulatorCalculator({ breakdown, liveData }: Props) {
@@ -56,7 +55,6 @@ export default function InvestmentScenarioSimulatorCalculator({ breakdown, liveD
     () => [
       { assetId: "cash", assetName: t("decisionSupportLab.assetCash"), weightPct: BASE_WEIGHTS.cash, nominalReturnPct: liveData.savings.nominalReturnPct ?? 0 },
       { assetId: "gold", assetName: t("decisionSupportLab.assetGold"), weightPct: BASE_WEIGHTS.gold, nominalReturnPct: liveData.gold.nominalReturnPct ?? 0 },
-      { assetId: "equities", assetName: t("decisionSupportLab.assetEquities"), weightPct: BASE_WEIGHTS.equities, nominalReturnPct: liveData.psx.nominalReturnPct ?? 0 },
       { assetId: "govtSecurities", assetName: t("decisionSupportLab.assetGovtSecurities"), weightPct: BASE_WEIGHTS.govtSecurities, nominalReturnPct: liveData.pib.nominalReturnPct ?? 0 },
       { assetId: "foreignCurrency", assetName: t("decisionSupportLab.assetForeignCurrency"), weightPct: BASE_WEIGHTS.foreignCurrency, nominalReturnPct: liveData.usd.nominalReturnPct ?? 0 },
     ],
@@ -166,18 +164,18 @@ export default function InvestmentScenarioSimulatorCalculator({ breakdown, liveD
         formula="Adjusted Return = Base Return + Scenario Delta; Adjusted Inflation = Base Inflation + Scenario Delta; Real Return = calculateRealReturn(Adjusted Return, Adjusted Inflation)"
         variables={[
           { symbol: "Base Return / Inflation", description: "Your baseline portfolio's current return and inflation rate" },
-          { symbol: "Scenario Delta", description: "A fixed, documented adjustment specific to each scenario (e.g. Market Crash: −25pp to equities)" },
+          { symbol: "Scenario Delta", description: "A fixed, documented adjustment specific to each scenario (e.g. Interest Rate Increase: +3pp to cash and government securities)" },
         ]}
         methodology="Each scenario is a deterministic set of percentage-point adjustments applied to the same baseline allocation, then run through calculatePortfolioReturn() — the exact same function Portfolio Purchasing Power and Asset Allocation Explorer use, so a scenario's outcome is directly comparable to your baseline elsewhere in the Lab."
         sourceName="PEIC Investment Intelligence Engine"
         lastUpdated={liveData.asOfDate}
-        assumptions={["Scenario deltas are fixed, illustrative assumptions, not forecasts — a real market crash or rate change could be larger, smaller, or affect different assets than modeled here.", "The baseline allocation (25% cash, 20% gold, 20% equities, 25% government securities, 10% foreign currency) is a representative starting point, not your actual portfolio."]}
+        assumptions={["Scenario deltas are fixed, illustrative assumptions, not forecasts — a real rate change or currency move could be larger, smaller, or affect different assets than modeled here.", "The baseline allocation (30% cash, 25% gold, 30% government securities, 15% foreign currency) is a representative starting point, not your actual portfolio."]}
         limitations={["This is a what-if tool for understanding sensitivity, not a prediction — no scenario here is more or less likely than another."]}
       />
 
       <EducationalPanel
-        whatDoesThisMean="This shows how a representative portfolio would respond to a handful of specific, named shocks — a spike in inflation, a market crash in equities, a jump in interest rates, or a weaker rupee."
-        whyDifferent="Each scenario affects different assets differently — a market crash hits equities hard but leaves government securities untouched, while currency depreciation only benefits foreign-currency holdings — this tool isolates that instead of applying one blanket shock to everything."
+        whatDoesThisMean="This shows how a representative portfolio would respond to a handful of specific, named shocks — a spike in inflation, a jump in interest rates, or a weaker rupee."
+        whyDifferent="Each scenario affects different assets differently — a rate increase lifts cash and government securities but leaves gold untouched, while currency depreciation only benefits foreign-currency holdings — this tool isolates that instead of applying one blanket shock to everything."
         howCalculated="The baseline allocation's returns and inflation rate are adjusted by each scenario's fixed deltas, then run through the same portfolio-return math used throughout this Lab."
         sources={["SBP EasyData, Yahoo Finance — baseline asset returns", "Pakistan Bureau of Statistics — baseline inflation rate"]}
       />

@@ -9,7 +9,7 @@ import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
 
 const PAGE_URL = `${SITE_URL}/decision-support-lab/asset-comparison-lab`;
 const TITLE = "Asset Comparison Lab — Nominal vs. Real Return | PEIC Decision Support Lab";
-const DESCRIPTION = "Compare gold, USD, savings, treasury bills, PIBs, PSX and more on nominal return, real return and risk — ranked by what actually preserved your purchasing power.";
+const DESCRIPTION = "Compare gold, USD, savings, treasury bills, PIBs and more on nominal return, real return and risk — ranked by what actually preserved your purchasing power.";
 
 export const metadata: Metadata = {
   title: TITLE,

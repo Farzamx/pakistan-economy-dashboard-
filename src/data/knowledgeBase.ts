@@ -1771,222 +1771,6 @@ const HAND_AUTHORED: KnowledgeEntry[] = [
     answer: "Bond markets price in expected future rate moves, so the shape of the yield curve reflects the collective market view on where interest rates are headed over different time horizons.",
   },
 
-  // ── PSX ──────────────────────────────────────────────────────────────────
-  {
-    id: "psx-what-is",
-    aliases: ["what is psx", "pakistan stock exchange meaning", "what does psx stand for"],
-    category: "PSX",
-    answer: "PSX (Pakistan Stock Exchange) is Pakistan's sole stock exchange, formed in 2016 from the merger of the Karachi, Lahore, and Islamabad stock exchanges.",
-  },
-  {
-    id: "psx-history",
-    aliases: ["psx history", "when was psx formed", "karachi stock exchange history"],
-    category: "PSX",
-    answer: "PSX traces its roots to the Karachi Stock Exchange, founded in 1947 shortly after independence, and was formally renamed/restructured as the unified Pakistan Stock Exchange in January 2016.",
-  },
-  {
-    id: "psx-trading-hours",
-    aliases: ["psx trading hours", "what time does psx open"],
-    category: "PSX",
-    answer: "PSX trading sessions typically run on weekday mornings to early afternoon Pakistan time, with specific hours varying somewhat by season and market segment.",
-  },
-  {
-    id: "psx-indices-overview",
-    aliases: ["psx indices list", "what indices does psx have"],
-    category: "PSX",
-    answer: "PSX's main indices include the KSE-100 (top 100 companies by market cap/liquidity), KSE-All Share (all listed companies), KSE-30, and KMI-30 (Shariah-compliant index).",
-  },
-  {
-    id: "psx-how-to-invest",
-    aliases: ["how to invest in psx", "how to buy pakistani stocks"],
-    category: "PSX",
-    answer: "Investing in PSX requires opening a brokerage account with a SECP-licensed broker, completing CDC (Central Depository Company) account registration, and funding the account to place buy/sell orders.",
-  },
-  {
-    id: "psx-circuit-breakers",
-    aliases: ["psx circuit breaker rules", "psx price limits"],
-    category: "PSX",
-    answer: "PSX uses circuit breakers — daily price limits that halt trading in a stock if it moves too far up or down — to curb excessive volatility and give the market time to absorb news.",
-  },
-  {
-    id: "psx-brokers",
-    aliases: ["psx brokers list", "how to choose a stock broker pakistan"],
-    category: "PSX",
-    answer: "PSX trading is conducted through SECP-licensed brokerage houses, which provide trading platforms, research, and execute buy/sell orders on behalf of investors for a commission.",
-  },
-  {
-    id: "psx-regulation-secp",
-    aliases: ["who regulates psx", "secp role in stock market"],
-    category: "PSX",
-    answer: "The Securities and Exchange Commission of Pakistan (SECP) regulates PSX, brokers, and listed companies, overseeing disclosure requirements, market conduct, and investor protection.",
-  },
-  {
-    id: "psx-market-cap",
-    aliases: ["psx total market capitalization", "how big is pakistan stock market"],
-    category: "PSX",
-    answer: "PSX's total market capitalization reflects the combined value of all listed companies' shares — it's relatively small compared to regional peers, reflecting Pakistan's still-developing capital markets.",
-  },
-  {
-    id: "psx-sectors",
-    aliases: ["psx sector breakdown", "which sectors dominate psx"],
-    category: "PSX",
-    answer: "Banking, oil & gas exploration/marketing, cement, fertilizer, and power are among the most heavily weighted sectors on PSX, reflecting Pakistan's industrial structure.",
-  },
-  {
-    id: "psx-foreign-investment",
-    aliases: ["foreign investment in psx", "do foreign investors trade on psx"],
-    category: "PSX",
-    answer: "Foreign investors can trade on PSX through Special Convertible Rupee Accounts (SCRA), though foreign portfolio flows into PSX have been relatively modest and at times volatile in recent years.",
-  },
-  {
-    id: "psx-settlement",
-    aliases: ["psx trade settlement process", "t+2 settlement psx"],
-    category: "PSX",
-    answer: "PSX trades typically settle through the National Clearing Company of Pakistan Limited (NCCPL) on a T+2 basis, meaning shares and funds officially change hands two business days after the trade.",
-  },
-  {
-    id: "psx-ipos",
-    aliases: ["psx ipo process", "how do companies list on psx"],
-    category: "PSX",
-    answer: "Companies list on PSX through an Initial Public Offering (IPO), issuing new shares to the public after SECP approval, allowing them to raise capital and become publicly traded.",
-  },
-  {
-    id: "psx-vs-other-exchanges",
-    aliases: ["psx vs other stock exchanges", "pakistan stock market vs international markets"],
-    category: "PSX",
-    answer: "PSX is much smaller than major regional exchanges like India's NSE/BSE, both in market capitalization and trading volume, reflecting Pakistan's smaller economy and less-developed capital markets.",
-  },
-  {
-    id: "psx-data-access",
-    aliases: ["how to get live psx data", "psx real-time data access"],
-    category: "PSX",
-    answer: "Real-time PSX data (including the KSE-100 index) requires a commercial data license directly from PSX — free-tier financial data providers generally don't carry live Pakistani stock market feeds.",
-  },
-
-  // ── KSE-100 ──────────────────────────────────────────────────────────────
-  {
-    id: "kse100-what-is",
-    aliases: ["what is kse-100", "kse 100 meaning", "what does kse100 stand for"],
-    category: "KSE-100",
-    answer: "The KSE-100 is PSX's benchmark index, tracking the performance of the 100 largest and most liquid companies listed on the exchange by market capitalization.",
-  },
-  {
-    id: "kse100-how-calculated",
-    aliases: ["how is kse-100 calculated", "kse-100 calculation method"],
-    category: "KSE-100",
-    answer: "The KSE-100 is a free-float market-capitalization-weighted index — companies are weighted by the value of their publicly tradable shares, not total shares outstanding.",
-  },
-  {
-    id: "kse100-history",
-    aliases: ["kse-100 history", "when was kse-100 launched"],
-    category: "KSE-100",
-    answer: "The KSE-100 index was introduced in 1991 with a base value of 1,000 points, and has grown many multiples of that over subsequent decades despite significant volatility.",
-  },
-  {
-    id: "kse100-free-float",
-    aliases: ["what is free float in kse-100", "free float methodology meaning"],
-    category: "KSE-100",
-    answer: "Free float refers to the shares of a company actually available for public trading, excluding shares held by founders, government, or strategic investors — KSE-100 weights companies based on this freely-tradable portion.",
-  },
-  {
-    id: "kse100-vs-all-share",
-    aliases: ["kse-100 vs kse all share index", "difference between kse100 and kse all share"],
-    category: "KSE-100",
-    answer: "KSE-100 covers only the top 100 companies by size/liquidity, while the KSE-All Share Index includes every company listed on PSX, giving a broader (though less liquidity-focused) market picture.",
-  },
-  {
-    id: "kse100-record-highs",
-    aliases: ["kse-100 all time high", "kse-100 record level"],
-    category: "KSE-100",
-    answer: "The KSE-100 has hit successive record highs at various points, often driven by improving macroeconomic stability, falling interest rates, or strong corporate earnings — though it has also seen sharp crashes during crisis periods.",
-  },
-  {
-    id: "kse100-and-foreign-investors",
-    aliases: ["foreign investors and kse-100", "foreign flows psx"],
-    category: "KSE-100",
-    answer: "Foreign investor flows into KSE-100 stocks can meaningfully move the index, particularly in large-cap banking and energy names — foreign selling pressure has at times weighed heavily on the index during risk-off periods.",
-  },
-  {
-    id: "kse100-sector-weights",
-    aliases: ["kse-100 sector weightage", "which sectors weigh most in kse-100"],
-    category: "KSE-100",
-    answer: "Banks, oil & gas exploration companies, fertilizer, cement, and power generation typically carry the largest sector weights in the KSE-100, reflecting Pakistan's economic structure.",
-  },
-  {
-    id: "kse100-rebalancing",
-    aliases: ["kse-100 index rebalancing", "how often is kse-100 reviewed"],
-    category: "KSE-100",
-    answer: "The KSE-100 composition is periodically reviewed and rebalanced (typically semi-annually) to ensure it continues to reflect the 100 largest and most liquid companies on PSX.",
-  },
-  {
-    id: "kse100-drivers",
-    aliases: ["what moves kse-100 daily", "kse-100 daily movement drivers"],
-    category: "KSE-100",
-    answer: "KSE-100 movements are typically driven by corporate earnings, interest rate expectations, currency stability, IMF program news, political developments, and global market sentiment toward emerging markets.",
-  },
-  {
-    id: "kse100-economy-correlation",
-    aliases: ["does kse-100 reflect the economy", "stock market vs real economy pakistan"],
-    category: "KSE-100",
-    answer: "KSE-100 often anticipates economic turning points (since it's forward-looking), but it doesn't perfectly track GDP — it can rally on rate-cut expectations even when current economic conditions are still weak.",
-  },
-  {
-    id: "kse100-live-data-unavailable",
-    aliases: ["why no live kse-100 data", "kse-100 data unavailable dashboard"],
-    category: "KSE-100",
-    answer: "Live KSE-100 index data requires a commercial license from PSX; this dashboard cannot display a real-time KSE-100 feed for this reason, and uses an ETF proxy or external sources for directional context instead.",
-  },
-
-  // ── KMI-30 ───────────────────────────────────────────────────────────────
-  {
-    id: "kmi30-what-is",
-    aliases: ["what is kmi-30", "kmi 30 meaning", "what does kmi stand for"],
-    category: "KMI-30",
-    answer: "The KMI-30 (KSE-Meezan Index) is PSX's benchmark Shariah-compliant index, tracking the 30 largest Islamic-finance-eligible companies on the exchange.",
-  },
-  {
-    id: "kmi30-shariah-screening",
-    aliases: ["kmi-30 shariah screening criteria", "how are kmi-30 stocks screened"],
-    category: "KMI-30",
-    answer: "Companies in KMI-30 are screened for Shariah compliance — excluding businesses involved in interest-based finance, alcohol, gambling, and other prohibited activities, plus financial ratio screens (like debt levels).",
-  },
-  {
-    id: "kmi30-vs-kse100",
-    aliases: ["kmi-30 vs kse-100", "difference between kmi30 and kse100"],
-    category: "KMI-30",
-    answer: "KSE-100 includes companies regardless of Shariah compliance, while KMI-30 only includes companies passing Islamic finance screening — the two indices often move similarly but can diverge based on sector composition (e.g., conventional banks are excluded from KMI-30).",
-  },
-  {
-    id: "kmi30-who-can-invest",
-    aliases: ["who invests in kmi-30", "shariah compliant investing pakistan"],
-    category: "KMI-30",
-    answer: "KMI-30 is designed for investors seeking Shariah-compliant equity exposure, including Islamic mutual funds, takaful (Islamic insurance) companies, and individual investors avoiding conventional interest-based instruments.",
-  },
-  {
-    id: "kmi30-history",
-    aliases: ["kmi-30 history", "when was kmi-30 launched"],
-    category: "KMI-30",
-    answer: "KMI-30 was launched in 2009 as a joint initiative between PSX (then KSE) and Al Meezan Investment Management, becoming Pakistan's primary Islamic equity benchmark.",
-  },
-  {
-    id: "kmi30-sectors",
-    aliases: ["kmi-30 sector composition", "which sectors are excluded from kmi-30"],
-    category: "KMI-30",
-    answer: "KMI-30 excludes conventional banks and insurance companies (due to interest-based operations) but includes Islamic banks, and tends to weight more heavily toward energy, cement, and fertilizer companies.",
-  },
-  {
-    id: "kmi30-rebalancing",
-    aliases: ["kmi-30 review schedule", "how often is kmi-30 rebalanced"],
-    category: "KMI-30",
-    answer: "KMI-30's constituents are reviewed periodically (semi-annually) to ensure ongoing Shariah compliance and that the index reflects the most liquid eligible companies.",
-  },
-  {
-    id: "kmi30-all-share-version",
-    aliases: ["islamic all share index pakistan", "kmi all share islamic index"],
-    category: "KMI-30",
-    answer: "Beyond KMI-30, PSX also maintains a broader KMI All Share Islamic Index, covering all Shariah-compliant listed companies rather than just the top 30.",
-  },
-
   // ── Mutual Funds ─────────────────────────────────────────────────────────
   {
     id: "mutual-funds-what-are",
@@ -2058,57 +1842,7 @@ const HAND_AUTHORED: KnowledgeEntry[] = [
     id: "mutual-funds-islamic",
     aliases: ["islamic mutual funds pakistan", "shariah compliant mutual funds"],
     category: "Mutual Funds",
-    answer: "Islamic mutual funds invest only in Shariah-compliant stocks and instruments (similar to KMI-30 screening), avoiding interest-based securities and prohibited sectors.",
-  },
-
-  // ── ETFs ─────────────────────────────────────────────────────────────────
-  {
-    id: "etf-what-is",
-    aliases: ["what is an etf", "etf meaning", "exchange traded fund definition"],
-    category: "ETFs",
-    answer: "An ETF (Exchange-Traded Fund) is a basket of securities (like stocks) that trades on an exchange like a single stock, typically tracking an index, offering instant diversification.",
-  },
-  {
-    id: "etf-vs-mutual-fund",
-    aliases: ["etf vs mutual fund", "difference between etf and mutual fund"],
-    category: "ETFs",
-    answer: "ETFs trade continuously on an exchange throughout the day at market prices, while mutual funds are bought/sold once daily at end-of-day NAV — ETFs also tend to have lower fees on average.",
-  },
-  {
-    id: "etf-pakistan",
-    aliases: ["etfs in pakistan", "pakistan etf market"],
-    category: "ETFs",
-    answer: "Pakistan's ETF market is still developing, with a small number of locally listed ETFs tracking indices like KSE-100, alongside historical foreign-listed options like the now-delisted Global X MSCI Pakistan ETF.",
-  },
-  {
-    id: "etf-pak-nyse",
-    aliases: ["pakistan etf nyse pak", "global x msci pakistan etf"],
-    category: "ETFs",
-    answer: "The Global X MSCI Pakistan ETF (NYSE: PAK) was a US-listed fund tracking Pakistan's top companies, used by foreign investors as a proxy for Pakistani equity exposure, though it became illiquid and was delisted by mid-2025.",
-  },
-  {
-    id: "etf-gold",
-    aliases: ["gold etf pakistan", "what is a gold etf"],
-    category: "ETFs",
-    answer: "A gold ETF holds physical gold or gold-related assets and trades on an exchange, letting investors gain gold price exposure without storing physical metal.",
-  },
-  {
-    id: "etf-how-trade",
-    aliases: ["how do etfs trade", "etf trading mechanism"],
-    category: "ETFs",
-    answer: "ETFs trade on stock exchanges throughout market hours at fluctuating prices, similar to individual stocks, using market makers/authorized participants to keep the ETF's price aligned with its underlying assets' value.",
-  },
-  {
-    id: "etf-expense-ratio",
-    aliases: ["what is etf expense ratio", "etf fees meaning"],
-    category: "ETFs",
-    answer: "An ETF's expense ratio is the annual fee (as a percentage of assets) charged for managing the fund — index ETFs typically have lower expense ratios than actively managed mutual funds.",
-  },
-  {
-    id: "etf-liquidity",
-    aliases: ["etf liquidity meaning", "why etf liquidity matters"],
-    category: "ETFs",
-    answer: "ETF liquidity refers to how easily shares can be bought/sold without significantly affecting price — low-liquidity ETFs (common in smaller markets like Pakistan's) can have wider bid-ask spreads.",
+    answer: "Islamic mutual funds invest only in Shariah-compliant stocks and instruments, avoiding interest-based securities and prohibited sectors.",
   },
 
   // ── Banking ──────────────────────────────────────────────────────────────
@@ -2481,12 +2215,6 @@ const HAND_AUTHORED: KnowledgeEntry[] = [
     answer: "Major asset classes include stocks (equities), bonds (fixed income), cash/money market instruments, real estate, and commodities (like gold) — each with different risk, return, and liquidity characteristics.",
   },
   {
-    id: "investing-stocks-vs-bonds",
-    aliases: ["stocks vs bonds difference", "should I invest in stocks or bonds"],
-    category: "Investing Basics",
-    answer: "Stocks represent ownership in a company, offering higher growth potential but more volatility. Bonds are loans to a borrower, offering more predictable (but typically lower) income and generally less risk.",
-  },
-  {
     id: "investing-dollar-cost-averaging",
     aliases: buildAliases(["dollar cost averaging", "rupee cost averaging"], ["dca investing strategy"]),
     category: "Investing Basics",
@@ -2497,12 +2225,6 @@ const HAND_AUTHORED: KnowledgeEntry[] = [
     aliases: ["what is portfolio rebalancing", "why rebalance a portfolio"],
     category: "Investing Basics",
     answer: "Portfolio rebalancing means periodically adjusting your holdings back to your target allocation (e.g., selling some stocks if they've grown to dominate the portfolio), keeping risk levels consistent over time.",
-  },
-  {
-    id: "investing-dividend-investing",
-    aliases: ["what is dividend investing", "dividend yield meaning"],
-    category: "Investing Basics",
-    answer: "Dividend investing focuses on stocks that pay regular cash dividends to shareholders, providing income alongside any potential price appreciation — dividend yield is the annual dividend divided by share price.",
   },
   {
     id: "investing-capital-gains",
@@ -2535,22 +2257,10 @@ const HAND_AUTHORED: KnowledgeEntry[] = [
     answer: "Risk tolerance is how much investment value decline you can handle, both financially and emotionally, without panic-selling — it should guide how much of a portfolio goes into volatile assets like stocks.",
   },
   {
-    id: "investing-index-investing",
-    aliases: ["what is index investing", "passive vs active investing"],
-    category: "Investing Basics",
-    answer: "Index investing means buying a fund that tracks a market index (like KSE-100) rather than picking individual stocks — a passive approach that typically has lower fees than active stock-picking strategies.",
-  },
-  {
-    id: "investing-value-vs-growth",
-    aliases: ["value investing vs growth investing", "what is value investing"],
-    category: "Investing Basics",
-    answer: "Value investing looks for stocks trading below their estimated intrinsic worth. Growth investing focuses on companies expected to grow earnings rapidly, often paying a premium price for that future growth potential.",
-  },
-  {
     id: "investing-beginners-pakistan",
     aliases: ["how to start investing in pakistan", "beginner investing guide pakistan", "how do i start investing with little money pakistan", "best way to start investing in pakistan"],
     category: "Investing Basics",
-    answer: "Beginners in Pakistan typically start with a savings account or money market mutual fund for safety, then consider PSX stocks or diversified mutual funds once comfortable with risk, ideally after building an emergency fund first.",
+    answer: "Beginners in Pakistan typically start with a savings account or money market mutual fund for safety, then consider diversified mutual funds once comfortable with risk, ideally after building an emergency fund first.",
   },
 
   // ── Pakistan Economy ─────────────────────────────────────────────────────
@@ -2831,40 +2541,6 @@ const HAND_AUTHORED: KnowledgeEntry[] = [
     answer: "The secondary market lets investors buy and sell existing bonds before maturity, with prices fluctuating based on interest rate changes, credit quality, and time remaining until maturity.",
   },
 
-  // ── PSX (additional) ─────────────────────────────────────────────────────
-  {
-    id: "psx-dividend-yield",
-    aliases: ["psx average dividend yield", "do pakistani stocks pay dividends"],
-    category: "PSX",
-    answer: "Many PSX-listed companies, particularly in banking, energy, and fertilizer sectors, pay regular dividends, and dividend yield is a significant component of total returns for PSX investors.",
-  },
-  {
-    id: "psx-margin-trading",
-    aliases: ["margin trading psx", "leveraged trading pakistan stock market"],
-    category: "PSX",
-    answer: "PSX offers margin financing facilities allowing investors to borrow funds to buy additional shares, amplifying both potential gains and losses — a higher-risk strategy requiring careful risk management.",
-  },
-  {
-    id: "psx-psx-vs-money-market",
-    aliases: ["stocks vs money market funds pakistan", "should I invest in psx or fixed income"],
-    category: "PSX",
-    answer: "PSX stocks offer higher long-term growth potential but more volatility, while money market funds offer stable, predictable (often attractive in high-rate periods) returns with much lower risk — the right mix depends on goals and risk tolerance.",
-  },
-
-  // ── KSE-100 (additional) ─────────────────────────────────────────────────
-  {
-    id: "kse100-pe-ratio",
-    aliases: ["kse-100 price to earnings ratio", "is psx cheap or expensive"],
-    category: "KSE-100",
-    answer: "The KSE-100's price-to-earnings (P/E) ratio is used to gauge whether the market is cheap or expensive relative to its own history or regional peers — Pakistani equities have often traded at a discount to regional markets.",
-  },
-  {
-    id: "kse100-volatility",
-    aliases: ["why is kse-100 volatile", "kse-100 risk profile"],
-    category: "KSE-100",
-    answer: "KSE-100 tends to be more volatile than developed-market indices, reflecting Pakistan's exposure to currency risk, political uncertainty, and the binary nature of news around IMF program progress.",
-  },
-
   // ── Banking (additional) ─────────────────────────────────────────────────
   {
     id: "banking-advances-to-deposit-ratio",
@@ -3129,12 +2805,6 @@ const HAND_AUTHORED: KnowledgeEntry[] = [
     answer: "PIB real returns can turn negative if inflation runs above the bond's fixed yield, which is why investors watch inflation expectations closely when deciding on long-duration fixed-rate PIBs.",
   },
   {
-    id: "etf-tracking-error",
-    aliases: ["what is etf tracking error", "tracking error meaning"],
-    category: "ETFs",
-    answer: "Tracking error measures how closely an ETF's performance matches its target index — a lower tracking error means the fund is doing a better job replicating the index it's designed to follow.",
-  },
-  {
     id: "mutual-funds-redemption",
     aliases: ["how to redeem mutual fund units", "mutual fund redemption process pakistan"],
     category: "Mutual Funds",
@@ -3217,12 +2887,6 @@ const HAND_AUTHORED: KnowledgeEntry[] = [
     aliases: ["are remittances more stable than fdi", "why remittances are preferred over hot money"],
     category: "FDI",
     answer: "Remittances tend to be more stable and resilient during crises than FDI or portfolio flows, since they're driven by family support motives rather than pure investment return-seeking.",
-  },
-  {
-    id: "kmi30-dividend-considerations",
-    aliases: ["kmi-30 dividend purification", "islamic investing dividend cleansing"],
-    category: "KMI-30",
-    answer: "Shariah-compliant investing sometimes requires 'purifying' a small portion of dividend income derived from incidental non-compliant activity within an otherwise eligible company, donating that portion to charity.",
   },
 ];
 
@@ -3417,26 +3081,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     category: "Crypto",
     answer: "Cryptocurrency market capitalization is calculated by multiplying a coin's current price by its total circulating supply, used to gauge the relative size of different cryptocurrencies.",
   },
-
-  // ── Investing: Valuation Ratios & Metrics ───────────────────────────────
-  {
-    id: "investing-pe-ratio-what-is",
-    aliases: buildAliases(["pe ratio", "price to earnings ratio", "p e ratio"], ["what does pe ratio mean in stocks"]),
-    category: "Investing Basics",
-    answer: "The P/E (Price-to-Earnings) ratio divides a company's share price by its earnings per share, showing how much investors are willing to pay for each rupee (or dollar) of a company's profit — a common, quick valuation gauge.",
-  },
-  {
-    id: "investing-pe-ratio-calculate",
-    aliases: ["how to calculate pe ratio", "pe ratio formula"],
-    category: "Investing Basics",
-    answer: "P/E ratio = Share Price ÷ Earnings Per Share (EPS). For example, a stock trading at 100 with an EPS of 10 has a P/E ratio of 10, meaning investors are paying 10 times the company's annual per-share earnings.",
-  },
-  {
-    id: "investing-pe-ratio-high-vs-low",
-    aliases: ["high pe ratio vs low pe ratio", "is a high pe ratio good or bad", "what is a good pe ratio"],
-    category: "Investing Basics",
-    answer: "A high P/E often suggests investors expect strong future growth (or that a stock is overvalued). A low P/E can suggest a stock is undervalued, or that the market has low growth expectations — context and industry comparison matter more than the number alone.",
-  },
   {
     id: "investing-pe-ratio-limitations",
     aliases: ["pe ratio limitations", "problems with pe ratio"],
@@ -3550,104 +3194,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     aliases: buildAliases(["bid ask spread", "bid price vs ask price"], ["what is the spread in trading"]),
     category: "Investing Basics",
     answer: "The bid price is what buyers are willing to pay; the ask price is what sellers are willing to accept. The bid-ask spread is the difference between them, and a narrower spread generally indicates a more liquid, actively traded security.",
-  },
-
-  // ── PSX mechanics ────────────────────────────────────────────────────────
-  {
-    id: "psx-market-cap-general",
-    aliases: buildAliases(["market capitalization", "market cap"], ["how is market cap calculated", "what does market cap mean for a stock"]),
-    category: "PSX",
-    answer: "Market capitalization is a company's total share price multiplied by its number of outstanding shares — it represents the total market value of a company's equity and is used to classify companies as large-cap, mid-cap, or small-cap.",
-  },
-  {
-    id: "psx-free-float-general",
-    aliases: buildAliases(["free float", "free float shares"], ["what does free float mean in stock market"]),
-    category: "PSX",
-    answer: "Free float refers to the portion of a company's shares that are freely available for public trading, excluding shares held by founders, government, or strategic/locked-in investors — indices like KSE-100 weight companies by free-float market cap, not total shares.",
-  },
-  {
-    id: "psx-dividends-general",
-    aliases: buildAliases(["dividend", "dividends"], ["what is a dividend", "how do dividends work", "dividend yield meaning stocks"]),
-    category: "PSX",
-    answer: "A dividend is a portion of a company's profit distributed to shareholders, usually in cash, as a reward for holding the stock. Dividend yield is the annual dividend per share divided by the current share price.",
-  },
-  {
-    id: "psx-dividend-types",
-    aliases: ["cash dividend vs stock dividend", "interim dividend vs final dividend"],
-    category: "PSX",
-    answer: "A cash dividend pays shareholders in cash; a stock dividend issues additional shares instead. An interim dividend is declared during the financial year, while a final dividend is declared after annual results and approved by shareholders.",
-  },
-  {
-    id: "psx-bonus-shares-what-are",
-    aliases: buildAliases(["bonus shares", "bonus issue"], ["what does bonus shares mean", "how do bonus shares work"]),
-    category: "PSX",
-    answer: "Bonus shares are additional shares a company issues to existing shareholders for free, in proportion to their current holdings (e.g., a 1:5 bonus issue gives 1 new share for every 5 held), typically funded from retained earnings rather than cash.",
-  },
-  {
-    id: "psx-bonus-shares-effect",
-    aliases: ["do bonus shares increase wealth", "bonus shares vs dividend", "effect of bonus shares on share price"],
-    category: "PSX",
-    answer: "Bonus shares increase the number of shares an investor holds but proportionally reduce the share price (since the company's total value is unchanged) — they don't directly create new wealth, but can signal management confidence and improve trading liquidity.",
-  },
-  {
-    id: "psx-bonus-shares-tax",
-    aliases: ["are bonus shares taxed in pakistan", "bonus shares tax treatment pakistan"],
-    category: "PSX",
-    answer: "In Pakistan, bonus shares issued by companies have historically been subject to specific tax treatment under the Income Tax Ordinance — rules have changed over time, so investors should check current FBR guidance before assuming tax-free status.",
-  },
-  {
-    id: "psx-rights-shares-what-are",
-    aliases: buildAliases(["rights shares", "rights issue"], ["what does rights issue mean", "how do rights shares work"]),
-    category: "PSX",
-    answer: "A rights issue gives existing shareholders the right (not obligation) to buy additional new shares, usually at a discount to the market price, in proportion to their current holding — used by companies to raise fresh capital.",
-  },
-  {
-    id: "psx-rights-shares-decision",
-    aliases: ["should i subscribe to rights shares", "what happens if i dont subscribe to rights issue"],
-    category: "PSX",
-    answer: "Shareholders who don't subscribe to a rights issue see their percentage ownership diluted as new shares are issued to other participants; some companies allow renouncing/selling rights entitlements to other investors instead.",
-  },
-  {
-    id: "psx-rights-vs-bonus",
-    aliases: ["rights shares vs bonus shares", "difference between rights issue and bonus issue"],
-    category: "PSX",
-    answer: "Bonus shares are issued free of cost from retained earnings. Rights shares are offered for purchase (usually at a discount) and raise fresh capital for the company — bonus shares don't raise new money, rights issues do.",
-  },
-  {
-    id: "psx-ipo-process",
-    aliases: buildAliases(["ipo", "initial public offering"], ["how does an ipo work", "ipo process pakistan"]),
-    category: "PSX",
-    answer: "An IPO (Initial Public Offering) is when a private company sells shares to the public for the first time, becoming a publicly listed company. In Pakistan, this involves SECP approval, a prospectus, and typically a combination of book-building and fixed-price subscription.",
-  },
-  {
-    id: "psx-ipo-oversubscription",
-    aliases: buildAliases(["ipo oversubscription", "ipo book building"], ["what does ipo oversubscribed mean"]),
-    category: "PSX",
-    answer: "An IPO is 'oversubscribed' when investor demand for shares exceeds the number being offered, often leading to pro-rata allotment. Book-building is the process of gauging institutional investor demand to help set the final IPO price.",
-  },
-  {
-    id: "psx-trading-basics-account",
-    aliases: buildAliases(["how to start trading on psx", "psx trading account"], ["how to open a brokerage account in pakistan"]),
-    category: "PSX",
-    answer: "To trade on PSX, you open an account with a SECP-licensed broker, complete CDC (Central Depository Company) sub-account registration for holding shares electronically, fund the account, and then place buy/sell orders through the broker's trading platform.",
-  },
-  {
-    id: "psx-trading-basics-lot-size",
-    aliases: ["psx minimum lot size", "can i buy one share on psx"],
-    category: "PSX",
-    answer: "PSX generally allows trading in board lots, though odd-lot trading for smaller quantities is also supported on most platforms — minimums and lot conventions can vary slightly by broker and instrument.",
-  },
-  {
-    id: "psx-trading-basics-order-types",
-    aliases: ["psx order types", "good till cancelled order meaning"],
-    category: "PSX",
-    answer: "PSX trading platforms typically support market orders (execute immediately), limit orders (execute at a specified price), and day or good-till-cancelled (GTC) order durations, similar to other modern exchanges.",
-  },
-  {
-    id: "psx-trading-basics-settlement-risk",
-    aliases: ["psx settlement risk", "what happens if a trade fails to settle"],
-    category: "PSX",
-    answer: "PSX trades settle through NCCPL on a T+2 basis. Settlement risk (the chance a counterparty fails to deliver shares or payment) is mitigated through NCCPL's clearing and guarantee mechanisms.",
   },
 
   // ── Bonds: face value, callable/putable ─────────────────────────────────
@@ -3943,14 +3489,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     category: "World Bank",
     answer: "ADB publishes periodic economic outlook reports (like the Asian Development Outlook) covering Pakistan's growth, inflation, and fiscal projections, similar in purpose to IMF and World Bank country assessments.",
   },
-
-  // ── General finance literacy ─────────────────────────────────────────────
-  {
-    id: "finance-stock-what-is",
-    aliases: buildAliases(["stock", "share"], ["what is a stock", "what is a share", "stock vs share difference"]),
-    category: "Investing Basics",
-    answer: "A stock (or share) represents a unit of ownership in a company. Owning shares entitles you to a proportional claim on the company's assets and profits, and often a vote on major corporate decisions.",
-  },
   {
     id: "finance-equity-what-is",
     aliases: buildAliases(["equity", "shareholders equity"], ["what is equity in finance", "what does equity mean"]),
@@ -4024,12 +3562,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     answer: "Goodwill is an intangible asset that arises when a company acquires another business for more than the fair value of its identifiable net assets, reflecting factors like brand value, customer relationships, and reputation.",
   },
   {
-    id: "finance-index-fund-what-is",
-    aliases: buildAliases(["index fund"], ["what is an index fund", "index fund vs etf"]),
-    category: "Mutual Funds",
-    answer: "An index fund is a fund designed to track the performance of a specific market index (like KSE-100), holding the same (or representative) securities in similar proportions, typically at low cost due to passive management.",
-  },
-  {
     id: "finance-hedge-fund-what-is",
     aliases: buildAliases(["hedge fund"], ["what is a hedge fund", "hedge fund vs mutual fund"]),
     category: "Investing Basics",
@@ -4046,12 +3578,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     aliases: buildAliases(["venture capital", "vc funding"], ["what is venture capital", "what is an angel investor"]),
     category: "Investing Basics",
     answer: "Venture capital is funding provided to early-stage, high-growth-potential startups in exchange for equity. Angel investors are typically wealthy individuals who provide even earlier-stage funding, often before formal VC rounds.",
-  },
-  {
-    id: "finance-short-selling-what-is",
-    aliases: buildAliases(["short selling", "shorting a stock"], ["what is short selling", "how does short selling work"]),
-    category: "Investing Basics",
-    answer: "Short selling means borrowing shares and selling them, betting the price will fall so you can buy them back later at a lower price and return them, pocketing the difference — it carries theoretically unlimited risk if the price rises instead.",
   },
   {
     id: "finance-margin-call-what-is",
@@ -4081,7 +3607,7 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     id: "finance-benchmark-what-is",
     aliases: buildAliases(["benchmark", "investment benchmark"], ["what is a benchmark index"]),
     category: "Investing Basics",
-    answer: "A benchmark is a standard (often a market index like KSE-100) against which an investment's or fund's performance is measured, helping investors judge whether a manager added value relative to simply buying the broader market.",
+    answer: "A benchmark is a standard (often a market index) against which an investment's or fund's performance is measured, helping investors judge whether a manager added value relative to simply buying the broader market.",
   },
   {
     id: "finance-liquidity-general",
@@ -4397,19 +3923,13 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     id: "practical-best-investment-pakistan",
     aliases: ["best investment in pakistan", "where should i invest my money in pakistan"],
     category: "Investing Basics",
-    answer: "There's no single 'best' investment — it depends on your risk tolerance, time horizon, and goals. Common options in Pakistan include PSX stocks/mutual funds (higher risk/return), government securities like T-Bills/PIBs/Sukuk (lower risk), real estate, and gold, each with different liquidity and risk profiles.",
+    answer: "There's no single 'best' investment — it depends on your risk tolerance, time horizon, and goals. Common options in Pakistan include mutual funds (higher risk/return), government securities like T-Bills/PIBs/Sukuk (lower risk), real estate, and gold, each with different liquidity and risk profiles.",
   },
   {
     id: "practical-is-gold-good-investment-pakistan",
     aliases: ["is gold a good investment in pakistan", "should i invest in gold pakistan"],
     category: "Investing Basics",
     answer: "Gold is often used as a hedge against inflation and currency depreciation, both relevant concerns in Pakistan historically, but it doesn't generate income (no dividends or interest) and its price can be volatile in the short term.",
-  },
-  {
-    id: "practical-real-estate-vs-stocks-pakistan",
-    aliases: ["real estate vs stocks pakistan", "is real estate better than stock market in pakistan"],
-    category: "Investing Basics",
-    answer: "Real estate in Pakistan is popular for its perceived stability and tangible nature but is illiquid and has high transaction costs. Stocks/mutual funds are more liquid, easier to diversify, and historically more transparent in pricing, but carry higher short-term volatility.",
   },
   {
     id: "practical-how-to-save-money-inflation",
@@ -4526,26 +4046,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     answer: "Branchless banking allows people to access basic financial services (deposits, transfers, bill payments) through mobile phones and agent networks rather than visiting a physical bank branch, significantly expanding financial access in underserved areas.",
   },
 
-  // ── PSX depth: book value, payout ratio, circuit breakers ────────────────
-  {
-    id: "psx-book-value-per-share",
-    aliases: buildAliases(["book value per share"], ["what is book value per share", "price to book ratio meaning"]),
-    category: "PSX",
-    answer: "Book value per share is a company's total shareholders' equity divided by its number of outstanding shares, representing the accounting net worth per share. The Price-to-Book (P/B) ratio compares market price to this book value.",
-  },
-  {
-    id: "psx-dividend-payout-ratio",
-    aliases: buildAliases(["dividend payout ratio"], ["what is dividend payout ratio"]),
-    category: "PSX",
-    answer: "Dividend payout ratio is the percentage of net profit a company distributes to shareholders as dividends, rather than retaining for reinvestment — calculated as total dividends paid divided by net profit.",
-  },
-  {
-    id: "psx-circuit-breaker-what-is",
-    aliases: buildAliases(["circuit breaker psx", "trading halt"], ["what is a circuit breaker stock market"]),
-    category: "PSX",
-    answer: "A circuit breaker is an automatic trading halt triggered when a stock's (or the broader index's) price moves beyond a set percentage limit in a single session, designed to curb panic-driven trading and give the market a pause to reassess.",
-  },
-
   // ── GDP & sectoral depth ──────────────────────────────────────────────────
   {
     id: "gdp-sectoral-breakdown",
@@ -4578,7 +4078,7 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     answer: "The Large-Scale Manufacturing (LSM) Index tracks monthly output from major industrial sectors and is one of the most timely available proxies for industrial activity, often used to gauge GDP momentum before official quarterly GDP data is released.",
   },
 
-  // ── Mutual funds & ETF depth ─────────────────────────────────────────────
+  // ── Mutual funds depth ─────────────────────────────────────────────
   {
     id: "mutual-funds-expense-ratio-what-is",
     aliases: buildAliases(["expense ratio", "fund management fee"], ["what is expense ratio mutual fund"]),
@@ -4614,18 +4114,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     aliases: ["income fund features pakistan", "what does an income fund invest in"],
     category: "Mutual Funds",
     answer: "An income fund primarily invests in fixed-income instruments like PIBs, corporate bonds, and Sukuk, aiming for steady income and moderate capital growth with lower volatility than pure equity funds.",
-  },
-  {
-    id: "etf-tracking-error-what-is",
-    aliases: buildAliases(["tracking error etf"], ["what is tracking error in etf"]),
-    category: "ETFs",
-    answer: "Tracking error measures how closely an ETF's returns follow its underlying benchmark index — a low tracking error means the ETF closely mirrors the index it's designed to track; a high tracking error suggests larger deviations.",
-  },
-  {
-    id: "etf-vs-mutual-fund-deep",
-    aliases: ["etf vs mutual fund liquidity difference", "why are etfs usually cheaper than mutual funds"],
-    category: "ETFs",
-    answer: "ETFs trade on an exchange throughout the day like stocks, generally have lower expense ratios due to passive management, and offer intraday liquidity. Traditional mutual funds are priced once daily at NAV and often involve more active management at higher cost.",
   },
 
   // ── Ratios & macro schools of thought ─────────────────────────────────────
@@ -4700,20 +4188,8 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
   {
     id: "secp-what-is",
     aliases: buildAliases(["secp", "securities and exchange commission of pakistan"], ["what does secp do"]),
-    category: "PSX",
+    category: "Financial Markets",
     answer: "SECP (Securities and Exchange Commission of Pakistan) is the regulator overseeing capital markets, listed companies, mutual funds, insurance, and non-bank financial institutions in Pakistan, distinct from SBP which regulates banks and monetary policy.",
-  },
-  {
-    id: "nccpl-what-is",
-    aliases: buildAliases(["nccpl", "national clearing company"], ["what does nccpl do"]),
-    category: "PSX",
-    answer: "NCCPL (National Clearing Company of Pakistan Limited) provides clearing and settlement services for PSX trades, acting as the central counterparty that guarantees trade settlement between buyers and sellers.",
-  },
-  {
-    id: "cdc-what-is",
-    aliases: buildAliases(["cdc", "central depository company"], ["what does cdc do pakistan"]),
-    category: "PSX",
-    answer: "CDC (Central Depository Company) holds shares electronically on behalf of investors, eliminating the need for physical share certificates and enabling fast, secure transfer of ownership when trades settle.",
   },
 
   // ── Sukuk structures depth ────────────────────────────────────────────────
@@ -4776,20 +4252,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     answer: "Exchange/capital controls are government restrictions on the flow of foreign currency in or out of a country, used to preserve scarce foreign reserves or limit destabilizing capital flight, though they can also discourage foreign investment.",
   },
 
-  // ── PSX: margin trading, leverage products ───────────────────────────────
-  {
-    id: "psx-margin-trading-system",
-    aliases: buildAliases(["margin trading system psx", "mts pakistan"], ["what is margin trading system psx"]),
-    category: "PSX",
-    answer: "The Margin Trading System (MTS) lets PSX investors borrow funds from a financier to buy additional shares using their existing portfolio as collateral, amplifying both potential gains and losses compared to trading with cash alone.",
-  },
-  {
-    id: "psx-short-selling-rules",
-    aliases: ["short selling rules on psx", "can you short sell on psx"],
-    category: "PSX",
-    answer: "PSX permits regulated short selling only on eligible securities through approved mechanisms, subject to SECP rules designed to prevent settlement failures — it's more restricted than short selling in many developed markets.",
-  },
-
   // ── Technical analysis basics ────────────────────────────────────────────
   {
     id: "ta-technical-vs-fundamental",
@@ -4827,7 +4289,7 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     id: "tax-capital-gains-pakistan",
     aliases: buildAliases(["capital gains tax pakistan", "cgt pakistan"], ["how is capital gains tax calculated on stocks pakistan"]),
     category: "Pakistan Economy",
-    answer: "Capital Gains Tax (CGT) in Pakistan applies to profits from selling assets like PSX shares or property, with the rate often depending on the holding period (shorter holding periods can attract higher rates) — current rates and rules should be confirmed with FBR guidance.",
+    answer: "Capital Gains Tax (CGT) in Pakistan applies to profits from selling assets like securities or property, with the rate often depending on the holding period (shorter holding periods can attract higher rates) — current rates and rules should be confirmed with FBR guidance.",
   },
   {
     id: "tax-dividend-tax-pakistan",
@@ -4882,12 +4344,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     aliases: buildAliases(["blue chip stock"], ["what is a blue chip stock"]),
     category: "Investing Basics",
     answer: "A blue-chip stock refers to shares of a large, well-established, financially stable company with a long track record, generally considered lower-risk than smaller or newer listed companies.",
-  },
-  {
-    id: "investing-penny-stock-what-is",
-    aliases: buildAliases(["penny stock"], ["what is a penny stock"]),
-    category: "Investing Basics",
-    answer: "A penny stock is a low-priced, often small-cap and thinly-traded share, frequently associated with higher volatility, lower liquidity, and greater risk of manipulation compared to established large-cap stocks.",
   },
   {
     id: "investing-defensive-vs-cyclical",
@@ -4948,12 +4404,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     aliases: buildAliases(["frontier market"], ["what is a frontier market", "is pakistan a frontier market"]),
     category: "Macroeconomics",
     answer: "A frontier market is an even less developed and less liquid market than an emerging market, typically smaller and riskier for foreign investors — index providers like MSCI periodically classify and reclassify countries, including Pakistan, between frontier and emerging market status.",
-  },
-  {
-    id: "econ-msci-classification-what-is",
-    aliases: buildAliases(["msci classification"], ["what is msci index classification"]),
-    category: "Macroeconomics",
-    answer: "MSCI (Morgan Stanley Capital International) classifies countries' stock markets as developed, emerging, or frontier based on economic development, market size/liquidity, and accessibility for foreign investors — its classification heavily influences global index-fund investment flows into a country.",
   },
 
   // ── Pakistan agriculture & key sectors ───────────────────────────────────
@@ -5054,26 +4504,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     aliases: buildAliases(["crypto airdrop"], ["what is a crypto airdrop"]),
     category: "Crypto",
     answer: "A crypto airdrop is a free distribution of tokens to wallet addresses, often used by new projects to bootstrap a user base, reward early adopters, or decentralize token ownership.",
-  },
-
-  // ── PSX index methodology depth ──────────────────────────────────────────
-  {
-    id: "psx-all-share-index-what-is",
-    aliases: buildAliases(["psx all share index"], ["what is the all share index psx"]),
-    category: "PSX",
-    answer: "The PSX All Share Index tracks the price performance of every eligible listed company on the exchange, offering a broader market gauge than the more widely-quoted KSE-100, which only includes the 100 largest, most liquid companies.",
-  },
-  {
-    id: "kse100-index-methodology-deep",
-    aliases: ["how is kse100 index calculated", "kse 100 free float weighting methodology"],
-    category: "KSE-100",
-    answer: "KSE-100 is a free-float market capitalization-weighted index, meaning each company's influence on the index level is based on its market value of publicly tradable shares (excluding locked-in/strategic holdings), reviewed and rebalanced periodically.",
-  },
-  {
-    id: "psx-sector-indices-what-are",
-    aliases: buildAliases(["psx sector indices"], ["what are sector indices psx"]),
-    category: "PSX",
-    answer: "PSX publishes sector-specific indices (like banking, cement, or oil & gas) tracking the performance of companies within a particular industry, useful for analyzing sector-level trends separately from the broad market.",
   },
 
   // ── Risk types ────────────────────────────────────────────────────────────
@@ -5184,20 +4614,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     answer: "Market depth refers to how much buy/sell volume exists at various price levels in the order book — a market with greater depth can absorb larger trades without significantly moving the price.",
   },
 
-  // ── KMI-30 / Shariah screening depth ─────────────────────────────────────
-  {
-    id: "kmi30-debt-screening-ratio",
-    aliases: ["kmi-30 debt to asset screening ratio", "shariah compliant debt threshold pakistan"],
-    category: "KMI-30",
-    answer: "Shariah screening for KMI-30 eligibility typically caps interest-bearing debt relative to total assets at a set threshold (commonly around 30-37%, depending on the screening methodology), alongside business-activity and income-purification checks.",
-  },
-  {
-    id: "kmi30-non-compliant-income-threshold",
-    aliases: ["kmi-30 non-compliant income threshold", "how much non-shariah income is allowed"],
-    category: "KMI-30",
-    answer: "Shariah screening typically allows a small percentage (often around 5%) of a company's total revenue to come from incidental non-compliant activity before it's excluded from a Shariah-compliant index — any such income must still be 'purified' via charitable donation.",
-  },
-
   // ── NBFCs, leasing, modaraba ──────────────────────────────────────────────
   {
     id: "pk-nbfc-what-is",
@@ -5236,20 +4652,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     aliases: ["what is a trustee in a mutual fund", "what is a custodian bank mutual fund"],
     category: "Mutual Funds",
     answer: "A mutual fund's Asset Management Company (AMC) makes investment decisions, while an independent trustee/custodian (often a bank) holds the fund's actual assets in safekeeping, providing a layer of investor protection by separating fund management from asset custody.",
-  },
-
-  // ── PSX settlement & trading status depth ────────────────────────────────
-  {
-    id: "psx-t-plus-settlement-deep",
-    aliases: ["what does t+2 settlement mean psx", "when issued trading meaning"],
-    category: "PSX",
-    answer: "T+2 settlement means a trade executed today is finalized (shares and funds exchanged) two business days later. 'When-issued' trading allows trading securities like bonus shares before they're formally credited to accounts, ahead of their official listing.",
-  },
-  {
-    id: "psx-trading-suspension-what-is",
-    aliases: buildAliases(["trading suspension psx"], ["why would psx suspend trading in a stock"]),
-    category: "PSX",
-    answer: "PSX or SECP can suspend trading in a company's shares — for example, due to failure to submit required financial disclosures, a pending corporate action, or a regulatory investigation — pausing all buying and selling until the issue is resolved.",
   },
 
   // ── Insurance basics (general) ───────────────────────────────────────────
@@ -5321,31 +4723,11 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     category: "Inflation",
     answer: "A cost of living index measures the relative cost of maintaining a certain standard of living across different cities or countries, accounting for prices of housing, food, transport, and other typical expenses.",
   },
-
-  // ── Dividends mechanics & index rebalancing ──────────────────────────────
-  {
-    id: "psx-ex-dividend-date-what-is",
-    aliases: buildAliases(["ex dividend date"], ["what is ex dividend date"]),
-    category: "PSX",
-    answer: "The ex-dividend date is the cutoff after which a buyer of a stock is no longer entitled to the most recently declared dividend — you must own the shares before this date to qualify for the payout.",
-  },
-  {
-    id: "psx-book-closure-what-is",
-    aliases: buildAliases(["book closure date psx"], ["what is book closure in stock market"]),
-    category: "PSX",
-    answer: "Book closure is the period during which a company temporarily freezes its share register to finalize the list of shareholders entitled to dividends, bonus shares, or voting rights at an upcoming corporate action.",
-  },
   {
     id: "investing-dividend-aristocrats-what-are",
     aliases: buildAliases(["dividend aristocrats"], ["what are dividend aristocrats"]),
     category: "Investing Basics",
     answer: "Dividend aristocrats are companies with a long, consistent history of increasing their dividend payouts year after year, often viewed by income-focused investors as a sign of financial stability and shareholder-friendly management.",
-  },
-  {
-    id: "etf-index-rebalancing-what-is",
-    aliases: buildAliases(["index rebalancing"], ["what is index rebalancing"]),
-    category: "ETFs",
-    answer: "Index rebalancing is the periodic process of adjusting an index's constituent companies and their weights to reflect current market capitalization, free float, and eligibility criteria — index-tracking ETFs and funds must then trade to match the updated composition.",
   },
 
   // ── Trade strategy & development economics ───────────────────────────────
@@ -5506,20 +4888,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     answer: "A sovereign wealth fund is a state-owned investment fund, often built from surplus reserves or commodity export revenues, used to invest in financial assets — Pakistan established a sovereign wealth fund structure to consolidate and invest stakes in select state assets.",
   },
 
-  // ── PSX: foreign investment access ───────────────────────────────────────
-  {
-    id: "psx-foreign-portfolio-investment",
-    aliases: buildAliases(["foreign portfolio investment psx"], ["how do foreign investors invest in psx"]),
-    category: "PSX",
-    answer: "Foreign investors can access PSX-listed shares through a Special Convertible Rupee Account (SCRA), which allows seamless conversion and repatriation of investment proceeds in foreign currency, simplifying entry and exit for international portfolio investment.",
-  },
-  {
-    id: "psx-scra-what-is",
-    aliases: buildAliases(["scra", "special convertible rupee account"], ["what is scra account pakistan"]),
-    category: "PSX",
-    answer: "A Special Convertible Rupee Account (SCRA) is a bank account structure that lets foreign investors bring in foreign currency, convert it to invest in Pakistani securities, and later repatriate proceeds back to foreign currency without separate regulatory approval each time.",
-  },
-
   // ── Demographics ──────────────────────────────────────────────────────────
   {
     id: "pk-demographic-dividend-what-is",
@@ -5666,46 +5034,12 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     answer: "Annualized return (often expressed as CAGR — Compound Annual Growth Rate) converts a total return earned over multiple years into an equivalent constant yearly growth rate, making it easier to compare investments held for different lengths of time.",
   },
 
-  // ── PSX corporate governance ──────────────────────────────────────────────
-  {
-    id: "psx-agm-egm-what-are",
-    aliases: buildAliases(["agm", "egm", "annual general meeting"], ["what is an agm", "what is an egm"]),
-    category: "PSX",
-    answer: "An AGM (Annual General Meeting) is a company's required yearly meeting where shareholders approve financial statements, dividends, and director elections. An EGM (Extraordinary General Meeting) is called separately to address urgent or special matters outside the regular AGM cycle.",
-  },
-  {
-    id: "psx-proxy-voting-what-is",
-    aliases: buildAliases(["proxy voting shares"], ["what is proxy voting shareholders"]),
-    category: "PSX",
-    answer: "Proxy voting lets a shareholder who cannot attend a company meeting in person authorize another person to vote on their behalf, ensuring their shares' voting rights are still exercised.",
-  },
-
   // ── Pakistan: textile competitiveness ────────────────────────────────────
   {
     id: "pk-textile-competitiveness-regional",
     aliases: ["pakistan textile competitiveness vs bangladesh", "why is bangladesh textile exports bigger than pakistan"],
     category: "Exports",
     answer: "Pakistan's textile exports have grown more slowly than regional competitors like Bangladesh and Vietnam in recent decades, often attributed to higher energy costs, lower investment in value-added garment manufacturing, and policy/tariff disadvantages in some key export markets.",
-  },
-
-  // ── PSX: stock splits & trading mechanics ────────────────────────────────
-  {
-    id: "psx-stock-split-what-is",
-    aliases: buildAliases(["stock split"], ["what is a stock split", "stock split vs bonus shares"]),
-    category: "PSX",
-    answer: "A stock split divides each existing share into multiple shares (e.g., a 2-for-1 split), proportionally reducing the price per share without changing total market value — distinct from a bonus issue, though both increase share count for shareholders without raising new capital.",
-  },
-  {
-    id: "psx-trading-session-timing",
-    aliases: buildAliases(["psx trading hours", "psx trading session"], ["when does psx open and close"]),
-    category: "PSX",
-    answer: "PSX trading sessions run on business days during set hours set by the exchange, typically including a pre-open session for price discovery followed by continuous regular trading — exact timings can vary seasonally and should be confirmed via the official PSX trading calendar.",
-  },
-  {
-    id: "psx-dividend-yield-trap",
-    aliases: buildAliases(["dividend yield trap"], ["what is a dividend trap stocks", "why is a very high dividend yield risky"]),
-    category: "PSX",
-    answer: "A dividend yield trap is when a stock's yield looks unusually high mainly because its share price has fallen sharply (not because the dividend grew), often signaling underlying business trouble and a real risk that the dividend gets cut.",
   },
 
   // ── Market efficiency & arbitrage ────────────────────────────────────────
@@ -5740,14 +5074,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     aliases: buildAliases(["overdraft facility", "running finance"], ["what is an overdraft facility", "what is running finance pakistan"]),
     category: "Banking",
     answer: "An overdraft (or running finance) facility lets a business or individual withdraw more than their account balance, up to an approved limit, paying interest only on the amount actually utilized — commonly used to manage short-term working capital gaps.",
-  },
-
-  // ── Crypto: market correlation ───────────────────────────────────────────
-  {
-    id: "crypto-correlation-stock-market",
-    aliases: ["does bitcoin correlate with stock market", "crypto correlation with stocks"],
-    category: "Crypto",
-    answer: "Bitcoin and other major cryptocurrencies have at times shown meaningful price correlation with risk assets like tech stocks, especially during periods of broad market stress, challenging the idea that crypto always acts as an uncorrelated diversifier.",
   },
 
   // ── Monetary policy: unconventional tools ────────────────────────────────
@@ -5924,14 +5250,8 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     answer: "A bear market describes a sustained period of falling prices, conventionally defined as a 20%+ decline from a recent peak, usually accompanied by pessimism and often (though not always) coinciding with a broader economic slowdown.",
   },
   {
-    id: "investing-market-correction-what-is",
-    aliases: buildAliases(["market correction"], ["what is a stock market correction"]),
-    category: "Investing Basics",
-    answer: "A market correction is a decline of roughly 10-20% from a recent high — smaller and typically shorter-lived than a bear market, often viewed as a normal, healthy pullback after a period of strong gains rather than a sign of deeper economic trouble.",
-  },
-  {
     id: "investing-market-crash-what-is",
-    aliases: buildAliases(["market crash", "stock market crash"], ["what is a market crash"]),
+    aliases: buildAliases(["market crash"], ["what is a market crash"]),
     category: "Investing Basics",
     answer: "A market crash is a sudden, severe, and rapid decline in asset prices, typically over days rather than months, often triggered by panic selling, a major shock event, or the bursting of a speculative bubble.",
   },
@@ -6249,18 +5569,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     category: "Investing Basics",
     answer: "An incubator supports early-stage startups over a longer, more open-ended period with mentorship, space, and resources. An accelerator runs a fixed-term, intensive program (often 3-6 months) culminating in a pitch event, usually in exchange for a small equity stake.",
   },
-  {
-    id: "finance-private-placement-what-is",
-    aliases: buildAliases(["private placement"], ["what is a private placement shares"]),
-    category: "PSX",
-    answer: "A private placement is the sale of shares or debt directly to a select group of investors (rather than the general public), typically faster and less regulatory-intensive than a public offering like an IPO.",
-  },
-  {
-    id: "finance-tender-offer-delisting",
-    aliases: ["what is a tender offer for shares", "what is delisting from stock exchange"],
-    category: "PSX",
-    answer: "A tender offer is a public bid to buy a large block of a company's shares directly from shareholders, often at a premium, sometimes used to take a company private. Delisting removes a company's shares from exchange trading entirely, ending public trading in that stock.",
-  },
 
   // ── Retail banking essentials ────────────────────────────────────────────
   {
@@ -6311,14 +5619,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     category: "Banking",
     answer: "An amortizing loan has equal periodic payments that gradually pay down both principal and interest until fully repaid. A balloon payment loan has smaller regular payments followed by one large lump-sum payment due at the end of the term.",
   },
-
-  // ── Corporate actions & takeover defenses ────────────────────────────────
-  {
-    id: "psx-share-buyback-what-is",
-    aliases: buildAliases(["share buyback", "stock buyback", "treasury stock"], ["what is a share buyback"]),
-    category: "PSX",
-    answer: "A share buyback is when a company repurchases its own shares from the market, reducing the number of shares outstanding (which can boost EPS) and returning cash to remaining shareholders. Repurchased shares held by the company (rather than retired) are called treasury stock.",
-  },
   {
     id: "finance-spin-off-what-is",
     aliases: buildAliases(["corporate spin off"], ["what is a spin off company"]),
@@ -6330,12 +5630,6 @@ const NEW_ENTRIES: KnowledgeEntry[] = [
     aliases: ["what is a poison pill defense", "what is a white knight defense", "takeover defense tactics"],
     category: "Investing Basics",
     answer: "A 'poison pill' lets existing shareholders buy additional discounted shares to dilute a hostile acquirer's stake. A 'white knight' is a friendlier acquirer a target company seeks out as a preferable alternative to a hostile bidder.",
-  },
-  {
-    id: "psx-investor-protection-fund",
-    aliases: buildAliases(["investor protection fund psx"], ["what is the investor protection fund"]),
-    category: "PSX",
-    answer: "An Investor Protection Fund compensates retail investors for losses arising from a broker's default or failure (within defined limits), adding a layer of safety to the PSX trading and settlement system.",
   },
 
   // ── Trade policy & bond pricing extras ───────────────────────────────────
@@ -7448,20 +6742,6 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
     answerRomanUrdu: "Haan, Pakistan mein Rupee mein gold ki qeemat barh sakti hai chahe international Dollar-denominated gold ki qeemat bilkul na badle, kyun ke local qeemat international qeemat ko USD/PKR exchange rate se zarb dekar nikali jaati hai, plus local duties aur dealer margins — is liye sirf ek kamzor Rupee hi kaafi hai local gold ki qeemat ko upar bhejne ke liye, global markets mein kuch bhi ho raha ho. Agar gold international taur par 2,000 Dollar per ounce par trade kare aur Rupee Dollar ke mukable 8% kamzor ho jaye, to Pakistan mein gold ki Rupee qeemat taqreeban usi 8% se barh jaati hai, sirf currency ki halchal se, chahe gold ki asal global qadar Dollar mein bilkul na hili ho. Yeh dohri sensitivity — international gold price aur exchange rate dono ke liye — kuch had tak waja hai ke Pakistan mein gold ko khaas taur par ek asar-wala inflation aur currency hedge samjha jata hai: yeh barhti hui global gold demand aur Rupee depreciation dono se isi waqt faida leta hai, aksar wide economic dabao ke daur mein usi simat mein chalta hai, kyun ke duniya bhar mein investors be-yaqeeni ke dauran gold khareedte hain (international qeemat ko upar le jaate hain) usi waqt jab Pakistan ki currency bhi dabao mein hoti hai. Yeh mila jula amal aam taur par Rupee mein gold ke returns ko zyada aur local investors ke liye underlying Dollar-denominated price ki halchal se kuch had tak kam ghair-mustaqil mehsoos karwata hai.",
   },
   {
-    id: "nq-gold-003",
-    aliases: ["is gold a better long term investment than the stock market in pakistan", "should i put my savings in gold or in psx stocks", "how does gold's historical return compare to the stock market in pakistan"],
-    category: "Gold",
-    answer: "Whether gold or the stock market is the 'better' long-term investment in Pakistan depends heavily on the time period examined and what an investor is actually optimizing for — there's no single, universally correct answer. Historically, Pakistani equities (the KSE-100 or similar broad indices) have often delivered higher average annual returns than gold over long stretches, since stocks represent ownership in growing businesses that can compound earnings over time, while gold itself doesn't generate any income or earnings growth — its return comes purely from price appreciation. However, equities also carry significantly higher volatility and can experience prolonged, painful drawdowns during economic or political crises, exactly the kind of periods when gold has often performed well as a safe-haven asset, meaning the two assets tend to behave differently depending on the environment rather than one simply beating the other in all conditions. Gold also offers a kind of psychological and practical comfort that stocks don't — it's a physical asset that can be held, gifted, or used as loan collateral without needing a brokerage account or financial literacy to manage, which matters in a country where stock market participation remains relatively limited. Most financial advisors would suggest that the better question isn't 'gold or stocks' but how to combine both, along with other assets like real estate and fixed income, in a way that matches an individual's risk tolerance, time horizon, and liquidity needs, rather than picking one as a single, exclusive long-term bet.",
-    answerRomanUrdu: "Gold ya stock market Pakistan mein 'behtar' lambi-muddat investment hai ya nahi, yeh bohat zyada is par mabni hai ke kaunsa waqt ka arsa dekha ja raha hai aur investor asal mein kya optimize karna chahta hai — koi ek, sab ke liye theek jawab nahi hai. Tareekhi taur par, Pakistani equities (KSE-100 ya isi tarah ke wide indices) ne aksar lambay arson mein gold se zyada average saalana returns diye hain, kyun ke stocks barhti businesses mein malikiat ko zahir karte hain jo waqt ke saath apni earnings ko compound kar sakti hain, jabke gold khud koi income ya earnings growth nahi paida karta — uska return sirf price appreciation se aata hai. Lekin equities mein bhi khasi zyada halchal hoti hai aur economic ya siyasi crises ke dauran lambi, takleef-deh girawat ho sakti hai, theek wesay daur jab gold aksar ek safe-haven asset ke taur par acha perform karta hai, matlab dono assets mukhtalif tareeke se rawayya rakhte hain depending on environment, na ke ek hamesha har soorat mein dusre se behtar ho. Gold ek aisi nafsiyati aur amli sukoon bhi deta hai jo stocks nahi dete — yeh ek physical asset hai jise rakha, tohfay mein diya, ya loan collateral ke taur par istemal kiya ja sakta hai bina brokerage account ya financial literacy ke, jo ek aise mulk mein ahem hai jahan stock market mein shumooliyat nisbatan mehdood hai. Zyada tar financial advisors yeh tajweez karenge ke behtar sawal 'gold ya stocks' nahi balke yeh hai ke dono ko, real estate aur fixed income jaisay dusray assets ke saath, ek individual ki risk tolerance, time horizon, aur liquidity zaroorat ke mutabiq kis tarah mila jaye, ek ko hi sirf akela, mehdood lambi-muddat bet samajhne ke bajaye.",
-  },
-  {
-    id: "nq-gold-004",
-    aliases: ["why does gold sometimes fall when stock markets are rising", "is there really an inverse relationship between gold and equities", "why would investors sell gold during a stock market boom"],
-    category: "Gold",
-    answer: "Gold and stock markets often, though not always, move in somewhat opposite directions because they tend to attract investor money for different reasons tied to risk appetite. During periods of strong economic confidence and growth optimism, investors generally prefer assets that can generate income and capital growth tied to business performance — stocks — and are often willing to sell or reduce 'safe-haven' holdings like gold (which generates no yield and only grows through price appreciation) to redeploy that capital into higher-growth opportunities, a behavior sometimes summarized as 'risk-on' sentiment. Conversely, during periods of economic uncertainty, geopolitical tension, or financial crisis, investors often shift toward gold specifically because it doesn't carry the default or business-failure risk that stocks and bonds do, pushing gold prices up while equities often fall on the same worries, a 'risk-off' pattern. This inverse relationship isn't a fixed law, though — both assets can rise together during periods of high inflation (since both stocks of real businesses and gold can act as inflation hedges in different ways) or fall together during a sudden, severe liquidity crunch where investors sell almost everything to raise cash. For a Pakistani investor, this means holding both gold and equities can provide some genuine diversification benefit, since the two assets don't always move in lockstep and can partially offset each other's losses depending on what specific economic scenario is unfolding.",
-    answerRomanUrdu: "Gold aur stock markets aksar, chahe hamesha nahi, kuch ulti simaton mein chalte hain kyun ke woh mukhtalif wajohaat se investor ka paisa khenchte hain jo risk appetite se judi hoti hain. Mazboot economic aitemaad aur growth optimism ke daur mein, investors aam taur par un assets ko tarjeeh dete hain jo income aur capital growth de sakein business performance se judi — stocks — aur aksar 'safe-haven' holdings jaisay gold (jo koi yield nahi deta aur sirf price appreciation se barhta hai) bechne ya kam karne ke liye tayar hote hain taa ke us capital ko zyada-growth opportunities mein lagayein, ek rawayya jise kabhi 'risk-on' jazba kaha jata hai. Iske ulat, economic be-yaqeeni, geopolitical tanaav, ya financial crisis ke daur mein, investors aksar gold ki taraf jaate hain khaas taur par is liye kyun ke yeh woh default ya business-failure ka khatra nahi rakhta jo stocks aur bonds rakhte hain, jo gold ki qeemat ko upar le jata hai jabke equities aksar usi tashweesh par girti hain, ek 'risk-off' pattern. Yeh ulta taluq koi fix qanoon nahi, chahe — dono assets zyada inflation ke daur mein saath barh sakte hain (kyun ke asal businesses ke stocks aur gold dono mukhtalif tareekon se inflation hedge ka kaam kar sakte hain) ya ek achanak, sangin liquidity crunch mein saath gir sakte hain jahan investors cash banane ke liye taqreeban sab kuch bech dete hain. Pakistani investor ke liye, iska matlab hai ke gold aur equities dono rakhna kuch asal diversification faida de sakta hai, kyun ke yeh dono assets hamesha ek saath nahi chalte aur ek dusre ke nuqsan ko kuch had tak poora kar sakte hain depending on ke kaunsa khaas economic scenario chal raha hai.",
-  },
-  {
     id: "nq-gold-005",
     aliases: ["how is the local gold price in pakistan actually calculated each day", "who decides the daily gold rate in pakistan", "why does the gold rate in karachi sometimes differ slightly from islamabad"],
     category: "Gold",
@@ -7631,59 +6911,6 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
     category: "KIBOR",
     answer: "Islamic finance contracts in Pakistan sometimes reference KIBOR not as the interest rate being charged, but purely as a benchmark pricing reference used to calculate the profit rate in a Sharia-compliant structure, which is a subtle but important distinction Islamic scholars have generally accepted as compliant. In a Murabaha or similar Islamic financing arrangement, the bank isn't lending money at an 'interest rate' in the conventional sense — it's typically engaging in an underlying trade or asset transaction (like purchasing an asset and reselling it to the customer at a markup, or structuring a profit-sharing arrangement) where the profit margin or rental rate happens to be calculated using KIBOR plus a spread as a convenient, market-recognized reference point, rather than that KIBOR-linked figure representing interest on a loan. Critics, including some Islamic scholars, have pointed out that economically, the cash flows and effective cost to the customer can end up looking very similar to a conventional KIBOR-based loan, raising ongoing debate about how meaningfully different some Islamic finance structures are in substance versus a conventional contract dressed in different legal form. Defenders argue that the legal structure, ownership transfer, and risk-sharing elements involved genuinely differ in ways that matter under Islamic jurisprudence, even if the benchmark used for pricing happens to be the same KIBOR rate that conventional finance also references, since Islamic finance hasn't fully developed its own entirely separate, widely standardized benchmark rate independent of conventional market rates.",
     answerRomanUrdu: "Pakistan mein Islamic finance contracts kabhi KIBOR ka hawala dete hain, lekin lagaye jaane wale interest rate ke taur par nahi, balke sirf ek benchmark pricing reference ke taur par jo Sharia-compliant structure mein profit rate nikalne ke liye istemal hota hai, jo ek baareek lekin ahem farq hai jise Islamic scholars aam taur par compliant maan chuke hain. Murabaha ya isi tarah ke Islamic financing intezam mein, bank conventional maani mein 'interest rate' par paisa qarz nahi de rahi hoti — yeh aam taur par ek underlying trade ya asset transaction mein shamil hoti hai (jaisay ek asset khareed kar customer ko markup par bechna, ya profit-sharing intezam banana) jahan munafa margin ya kiraya rate ko KIBOR plus ek spread ko ek aasaan, market-tasleem-shuda reference point ke taur par istemal kar ke nikala jata hai, na ke yeh KIBOR-linked figure kisi loan par interest ko zahir karta ho. Naqideen, kuch Islamic scholars samet, yeh nishan dehi karte hain ke economically, customer ke liye cash flows aur asal kharch ek conventional KIBOR-based loan jaisay nazar aa sakte hain, jo musalsal behes paida karta hai ke kuch Islamic finance structures conventional contract se asal mein kitne mukhtalif hain, sirf qanooni shakal mukhtalif hai. Himayat karne walay kehte hain ke qanooni structure, malikiat ka tabadla, aur risk-sharing ke ajza waqai mukhtalif hain Islamic jurisprudence ke tahat ahem tareeqon se, chahe pricing ke liye istemal hone wala benchmark wohi KIBOR rate ho jo conventional finance bhi hawala deti hai, kyun ke Islamic finance ne ab tak apna mukammal taur par alag, wide standardized benchmark rate conventional market rates se mustaqil nahi banaya.",
-  },
-
-  // ── Stock Market ─────────────────────────────────────────────────────────
-  {
-    id: "nq-stock-001",
-    aliases: ["why does the stock market rise when interest rates fall", "what's the connection between interest rate cuts and a rising stock market", "why do investors get excited when the central bank cuts rates"],
-    category: "Stock Market",
-    answer: "Stock markets tend to rise when interest rates fall for a few interconnected reasons. First, lower interest rates make borrowing cheaper for companies, encouraging business expansion, investment, and potentially higher future profits, which makes stocks more attractive since their value is ultimately tied to expected future earnings. Second, lower rates make fixed-income alternatives like bank deposits, Treasury Bills, and bonds less attractive by comparison, since they now offer lower returns, pushing some investors to shift money into stocks in search of better returns — a dynamic sometimes summarized as 'there is no alternative' (TINA) to equities when safe returns are unattractive. Third, and more technically, the value of a stock is often calculated by discounting its expected future cash flows back to today's value using an interest-rate-based discount rate; when interest rates fall, that discount rate falls too, mathematically increasing the calculated present value of those same future profits, which tends to push valuations and prices upward even if a company's actual business hasn't changed at all. This is exactly why stock markets, including Pakistan's PSX, often rally on the day a central bank cuts rates or even on the day expectations shift toward an upcoming cut, sometimes before any real improvement in underlying business conditions has actually occurred.",
-    answerRomanUrdu: "Stock markets aksar tab barhti hain jab interest rates girte hain, kuch jude hue wajohaat se. Pehli baat, kam interest rate companies ke liye qarz lena sasta banata hai, jo business expansion, investment, aur mumkin zyada mustaqbil ke munafa ko hosla deta hai, jo stocks ko zyada attractive banata hai kyun ke unki qadar aakhir mein expected future earnings se judi hoti hai. Doosri baat, kam rates fixed-income alternatives jaisay bank deposits, Treasury Bills, aur bonds ko comparison mein kam attractive banate hain, kyun ke ab woh kam returns dete hain, jo kuch investors ko apna paisa stocks ki taraf le jane par majboor karta hai behtar returns ki talaash mein — ek amal jise kabhi 'there is no alternative' (TINA) kaha jata hai jab mehfooz returns attractive na hon. Teesri baat, aur zyada technically, ek stock ki qadar aksar uske expected future cash flows ko aaj ki qadar mein discount kar ke nikali jaati hai ek interest-rate-based discount rate istemal karte hue; jab interest rates girte hain, woh discount rate bhi girta hai, mathematically wohi future munafa ki calculated present value ko barha deta hai, jo valuations aur qeematon ko upar le jata hai chahe company ka asal business bilkul na badla ho. Yehi theek waja hai ke stock markets, Pakistan ka PSX samet, aksar us din rally karte hain jab central bank rate kam karta hai ya jis din expectations ek aane wali cut ki simat mein badal jaayein, kabhi underlying business halaat mein koi asal behtari aane se pehle hi.",
-  },
-  {
-    id: "nq-stock-002",
-    aliases: ["why does psx sometimes rise even when the broader economy is in trouble", "how can the stock market do well while ordinary people are struggling economically", "isn't a rising stock market supposed to mean the economy is doing well"],
-    category: "Stock Market",
-    answer: "A rising stock market and a struggling broader economy can coexist because the stock market reflects investor expectations about a relatively narrow set of large, often well-capitalized listed companies' future profits, not the day-to-day economic experience of the average household or the health of the informal and small-business economy, which makes up a much larger share of employment and activity than the listed companies on PSX. Large listed companies, particularly banks, cement, and certain export-oriented or commodity-linked businesses, can actually benefit from conditions that hurt ordinary consumers — banks often profit more during high interest rate periods, exporters can benefit from Rupee depreciation that hurts everyone else's import costs, and certain sectors can pass on inflation to customers more easily than small, less pricing-powerful businesses can. The stock market can also rise simply because of relative attractiveness: if interest rates fall or are expected to fall, money can flow into stocks purely as a more attractive place to park savings compared to bank deposits, regardless of whether the broader economy is actually thriving. Additionally, stock prices reflect forward-looking expectations, sometimes rallying in anticipation of an expected future recovery or a resolution to a crisis (like a successful IMF program review) well before that improvement is actually felt by ordinary households, which is why economists generally caution against using the stock index alone as a real-time gauge of how the average citizen is doing economically.",
-    answerRomanUrdu: "Ek barhta stock market aur ek mushkil mein wide economy saath maujood ho sakte hain kyun ke stock market investors ki ummeedon ko zahir karta hai un chand, aksar achi capital wali listed companies ke mustaqbil ke munafa ke baray mein, na ke aam ghar ke rozmarra ke economic tajurbe ya informal aur small-business economy ki sehat ke baray mein, jo employment aur activity ka bohat bara hissa banati hai PSX par listed companies se. Bari listed companies, khaas taur par banks, cement, aur kuch export-oriented ya commodity-linked businesses, asal mein un halaat se faida le sakti hain jo aam consumers ko nuqsan pohanchatay hain — banks aksar zyada interest rate ke daur mein zyada munafa kamate hain, exporters Rupee depreciation se faida le sakte hain jo baqi sab ke import costs ko nuqsan pohanchati hai, aur kuch sectors customers tak inflation pohanchana chote, kam pricing-power wali businesses ke mukable zyada aasani se kar sakte hain. Stock market sirf nisbatan kashish ki wajah se bhi barh sakta hai: agar interest rates girte hain ya girne ki ummeed ho, to paisa stocks mein ja sakta hai sirf bachat rakhne ki zyada attractive jagah hone ki wajah se bank deposits ke mukable, chahe wide economy waqai phal phool rahi ho ya nahi. Iske ilawa, stock prices aagay dekhne wali ummeedon ko zahir karti hain, kabhi ek mustaqbil ki ummeed-shuda behtari ya kisi crisis ke hal (jaisay ek kamiyaab IMF program review) ki ummeed mein rally karte hain, us behtari ke aam gharanon tak mehsoos hone se kaafi pehle, yehi waja hai ke economists aam taur par stock index ko akele aam shehri ki economic haalat ka real-time paimana samajhne se ehtiyat karte hain.",
-  },
-  {
-    id: "nq-stock-003",
-    aliases: ["why do retail investors so often buy high and sell low in the stock market", "why is it so hard for ordinary investors to time the market", "what psychological mistakes do small investors make in psx"],
-    category: "Stock Market",
-    answer: "Retail investors frequently end up buying high and selling low because of well-documented psychological patterns that work against successful market timing, even though intellectually most people know that's the opposite of what they should do. When prices are rising and headlines are full of excitement about a bull market, the fear of missing out (FOMO) draws in new investors at exactly the point when stocks may already be expensive, since the easily visible signal that prompts most people to enter — recent strong returns and positive news coverage — only becomes obvious after a rally has already happened, not before. Conversely, when prices fall sharply and headlines turn fearful, panic and loss aversion (the psychological tendency to feel losses more intensely than equivalent gains) push many investors to sell at or near the bottom simply to stop the emotional pain of watching their portfolio shrink further, locking in losses right before markets often eventually recover. This pattern is reinforced by herd behavior, where investors take comfort or alarm from what everyone else seems to be doing rather than independent analysis, and by the simple fact that consistently timing market tops and bottoms correctly requires predicting the future, which even professional fund managers struggle to do reliably over time. This is a core reason financial advisors generally recommend a disciplined, long-term investment approach with regular contributions regardless of short-term price swings, rather than trying to actively time entries and exits based on recent market sentiment.",
-    answerRomanUrdu: "Retail investors aksar zyada qeemat par khareedte hain aur kam qeemat par bechte hain, kuch jane-mane nafsiyati patterns ki wajah se jo market timing ki kamyabi ke khilaf kaam karte hain, chahe zyada tar log aqli taur par jaante hain ke yeh ulta hona chahiye. Jab qeematein barh rahi hon aur headlines bull market ke josh se bhari hon, to chooke jaane ka khauf (FOMO) naye investors ko theek us waqt khaincha hai jab stocks shayad already mehngay hon, kyun ke woh aasani se nazar aane wala signal jo zyada tar logon ko aane par majboor karta hai — recent zoardar returns aur acha news coverage — sirf rally ho jane ke baad zahir hota hai, us se pehle nahi. Iske ulat, jab qeematein zor se girain aur headlines khaufzada ho jaayein, to ghabrahat aur loss aversion (nuqsan ko barabar fayde se zyada gehrai se mehsoos karne ka nafsiyati rujhan) bohat se investors ko bottom par ya us ke qareeb bechne par majboor karta hai sirf apne portfolio ko aur sikudte dekhne ka jazbati dard rokne ke liye, nuqsan ko lock karte hue theek us se pehle jab markets aksar aakhir mein wapas behtar ho jaati hain. Yeh pattern herd behavior se aur mazboot hota hai, jahan investors apni independent tajzia se zyada is mein sukoon ya khauf lete hain ke baqi sab kya kar rahe hain, aur is haqeeqat se ke market ke tops aur bottoms ko musalsal theek waqt par pehchanne ke liye mustaqbil ki pesheengoi karni parti hai, jo professional fund managers bhi waqt ke saath mustanad taur par nahi kar sakte. Yehi ek bunyadi waja hai ke financial advisors aam taur par ek nazm-o-zabt wala, lambi-muddat investment tareeqa tajweez karte hain musalsal contributions ke saath short-term price ki halchal ke baghair, market sentiment ke mutabiq entries aur exits ko active taur par time karne ki koshish karne ke bajaye.",
-  },
-  {
-    id: "nq-stock-004",
-    aliases: ["why is psx so small relative to the size of pakistan's overall economy", "why doesn't pakistan's stock market reflect the true size of its economy", "why is stock market participation so limited in pakistan compared to gdp"],
-    category: "Stock Market",
-    answer: "The Pakistan Stock Exchange's total market capitalization is relatively small compared to the overall size of Pakistan's economy (a ratio sometimes called 'market cap to GDP'), reflecting how much of Pakistan's real economic activity happens outside the formal, publicly listed corporate sector entirely. A large share of Pakistan's economy is informal, unregistered, or organized as private, family-owned businesses that have no reason or desire to list on a public stock exchange, meaning the listed companies on PSX represent only a slice of the country's true economic activity rather than a comprehensive cross-section of it. Additionally, broad public participation in stock investing remains limited in Pakistan due to factors like low financial literacy, cultural preference for tangible assets like real estate and gold over financial securities, limited trust in capital markets stemming from historical volatility and occasional scandals, and the practical reality that opening and actively managing a brokerage account requires a level of access, documentation, and comfort with formal financial systems that a large share of the population, particularly outside major urban centers, doesn't readily have. This combination — a narrow listed corporate sector and limited retail investor participation — means PSX's size and trading activity understate the true scale of Pakistan's economy and also limit how much capital ordinary Pakistanis' savings can channel into productive domestic investment through public markets, a gap policymakers have periodically tried to address through financial literacy campaigns and efforts to encourage more companies to list.",
-    answerRomanUrdu: "Pakistan Stock Exchange ki total market capitalization Pakistan ki overall economy ke size ke mukable nisbatan chooti hai (ek ratio jise kabhi 'market cap to GDP' kaha jata hai), jo zahir karta hai ke Pakistan ki kitni asal economic activity formal, publicly listed corporate sector se bilkul bahar hoti hai. Pakistan ki economy ka bara hissa informal, ghair-registered, ya private, khandani malikiat wali businesses ki shakal mein hai jin ko public stock exchange par list hone ki koi wajah ya khwahish nahi, matlab PSX par listed companies mulk ki asal economic activity ka sirf ek hissa zahir karti hain, uska mukammal hissa nahi. Iske ilawa, Pakistan mein stock investing mein wide public shumooliyat mehdood rehti hai, kam financial literacy, real estate aur gold jaisay mehsoos assets ko financial securities par tarjeeh dene wale culture, tareekhi halchal aur kabhi kabhi scandals ki wajah se capital markets par mehdood bharosa, aur is amli haqeeqat ki wajah se ke brokerage account khol kar active taur par manage karna ek satah ki rasai, documentation, aur formal financial systems ke saath aaram chahiye jo population ke bare hisse ke pas, khaas taur par bare urban markazon se bahar, aasani se nahi hota. Yeh mila jula amal — ek tang listed corporate sector aur mehdood retail investor shumooliyat — matlab PSX ka size aur trading activity Pakistan ki economy ke asal size ko kam dikhate hain aur yeh bhi mehdood karte hain ke aam Pakistanion ki bachat public markets ke zariye kitna capital productive domestic investment mein laga sakti hai, ek faasla jise policymakers ne waqtan fawqtan financial literacy campaigns aur zyada companies ko list karne ki koshishon se theek karne ki koshish ki hai.",
-  },
-  {
-    id: "nq-stock-005",
-    aliases: ["why do foreign investors pull money out of psx during political uncertainty", "does political instability really affect stock market performance in pakistan", "why does psx fall on bad political news"],
-    category: "Stock Market",
-    answer: "Foreign investors tend to reduce their exposure to PSX during periods of political uncertainty because political instability directly increases the perceived risk of holding Pakistani assets, even before any actual economic damage has occurred, and foreign portfolio capital is generally far more mobile and quick to react than domestic capital, since it can be moved out of a market within days. Political uncertainty raises concerns about policy continuity (will planned reforms or business-friendly policies survive a change in government), the risk of disruption to an ongoing IMF program (since political instability can derail the difficult, sometimes unpopular measures a program requires), potential currency instability if political turmoil triggers capital flight more broadly, and simply the general unpredictability that makes it harder for foreign fund managers to confidently model future returns. Because foreign portfolio investors typically have a wide menu of alternative markets to invest in globally, they don't need to tolerate elevated political risk in one specific market if better risk-adjusted opportunities exist elsewhere, making them quicker to exit than long-term strategic investors or domestic retail investors who may have less flexibility or different motivations for holding Pakistani stocks. This sensitivity is part of why PSX often shows sharp, rapid swings around major political events — election results, government changes, or significant policy announcements — that may have less direct, immediate connection to any individual listed company's actual underlying business performance.",
-    answerRomanUrdu: "Foreign investors aksar siyasi be-yaqeeni ke daur mein PSX mein apna exposure kam kar dete hain kyun ke siyasi be-thabaati seedha Pakistani assets rakhne ke mehsoos hone wale khatre ko barha deti hai, kisi asal economic nuqsan se pehle hi, aur foreign portfolio capital aam taur par domestic capital se kahin zyada mobile aur jaldi reaction dene wala hota hai, kyun ke isay kuch dinon mein market se bahar nikala ja sakta hai. Siyasi be-yaqeeni policy continuity ke baray mein tashweesh barhati hai (kya planned reforms ya business-friendly policies government ki tabdeeli ke baad bhi qaim rahegi), jaari IMF program mein rukawat ka khatra (kyun ke siyasi be-thabaati program ke mushkil, kabhi na-pasandeeda qadam ko bigaad sakti hai), siyasi hangama wide capital flight ko hawa de to currency instability ka khatra, aur sirf wide na-yaqeeniyat jo foreign fund managers ko mustaqbil ke returns ka model banane mein mushkil karti hai. Kyun ke foreign portfolio investors ke pas aam taur par globally invest karne ke liye alternative markets ka wide menu hota hai, unhe kisi ek khaas market mein zyada siyasi khatre ko bardasht karne ki zaroorat nahi agar kahin aur behtar risk-adjusted opportunities mojood hon, jo unhe lambi-muddat strategic investors ya domestic retail investors se zyada jaldi nikalne wala banata hai jin ke pas Pakistani stocks rakhne ke liye kam flexibility ya mukhtalif wajohaat ho sakti hain. Yeh sensitivity ek waja hai ke PSX aksar bare siyasi waqiyaat — election ke natayij, government ki tabdeeliyan, ya ahem policy ailanaat — ke gird tez, jaldi halchal dikhata hai jo shayad kisi individual listed company ki asal underlying business performance se kam seedha, foran taluq rakhti ho.",
-  },
-
-  // ── Investment ───────────────────────────────────────────────────────────
-  {
-    id: "nq-invest-001",
-    aliases: ["why do so few pakistanis actually invest in the stock market compared to other countries", "why does pakistan have such low retail stock market participation", "is it normal for so few people to invest in stocks in a country"],
-    category: "Investment",
-    answer: "Stock market participation among ordinary Pakistanis is quite low compared to many other countries, with only a small fraction of the population holding brokerage accounts or investing directly in listed equities, for a combination of structural and cultural reasons. Financial literacy around how stock investing works, what risks and returns to expect, and how to actually open and use a brokerage account remains limited outside major cities and more educated, urban populations, meaning many people simply lack the practical knowledge or confidence to start. Cultural and historical preference strongly favours tangible assets — real estate and gold — which feel more concrete, controllable, and familiar than an electronic stock portfolio, especially in a country where formal financial markets have experienced periods of volatility, fraud concerns, or limited transparency that have dented public trust over the decades. Practical access barriers also matter: a meaningful share of the population lacks a bank account at all, let alone a brokerage relationship, and documentation, minimum investment thresholds, and the general process of engaging with formal capital markets can feel intimidating or simply inaccessible for lower and middle-income households focused on more immediate financial priorities. This combination means a huge share of Pakistani household savings sits in cash, gold, or property rather than flowing into the formal capital markets that could, in principle, fund productive business growth, which is part of why expanding financial literacy and access remains an ongoing policy priority for regulators like the SECP.",
-    answerRomanUrdu: "Aam Pakistanion mein stock market shumooliyat bohat se dusre mulkon ke mukable khasi kam hai, sirf population ka ek chota hissa brokerage accounts rakhta hai ya seedha listed equities mein invest karta hai, kuch structural aur cultural wajohaat ke mile jule amal ki wajah se. Stock investing kis tarah kaam karti hai, kya khatraat aur returns ki ummeed rakhi jaye, aur asal mein brokerage account kaise khola aur istemal kiya jaye, is baray mein financial literacy bare shehron aur zyada parhe-likhe, urban populations se bahar mehdood rehti hai, matlab bohat se log sirf shuru karne ke liye amli ilm ya aitemaad nahi rakhte. Cultural aur tareekhi tarjeeh zor se mehsoos hone wale assets — real estate aur gold — ko favor karti hai jo ek electronic stock portfolio se zyada theek, qabu-mein-rakh-sakne-laaiq, aur jaani-pehchani lagti hain, khaas taur par ek aise mulk mein jahan formal financial markets ne halchal, dhokay ki tashweesh, ya mehdood transparency ke daur dekhe hain jin ne dahaiyon mein public bharosa kam kiya hai. Amli rasai ki rukawatein bhi ahem hain: population ka ek maani-khez hissa bank account hi nahi rakhta, brokerage rishta to door ki baat hai, aur documentation, minimum investment thresholds, aur formal capital markets se mil-jul kar kaam karne ka amal kam aur darmiyani-amad gharanon ke liye daravaona ya sirf na-qabil-e-rasai lag sakta hai jo zyada fauri financial tarjihaat par focus karte hain. Yeh mila jula amal iska matlab hai ke Pakistani gharanon ki bachat ka ek bara hissa cash, gold, ya property mein baitha hai, formal capital markets mein jane ke bajaye jo, usool ke tahat, productive business growth ko finance kar sakte hain, yehi ek waja hai ke financial literacy aur rasai phailana SECP jaisay regulators ke liye ek jaari policy tarjeeh rehti hai.",
-  },
-  {
-    id: "nq-invest-002",
-    aliases: ["is investing in real estate really safer than investing in stocks in pakistan", "why do pakistanis trust property more than the stock market", "what risks does real estate investment carry that people often overlook"],
-    category: "Investment",
-    answer: "Real estate is widely perceived as safer than the stock market in Pakistan, and while it does have genuinely different risk characteristics, 'safer' isn't entirely accurate without important caveats. Property does offer some real advantages: it's a tangible, physically controllable asset that doesn't disappear if a company goes bankrupt the way a stock can become worthless, and historically it has tended to hold or grow in value over long periods, partly tracking inflation and the Rupee's depreciation as discussed elsewhere. However, real estate carries risks that are easy to overlook precisely because they're less visible day to day than a stock price ticking on a screen: it's highly illiquid, meaning selling a property quickly, especially during a market downturn, often requires accepting a meaningful price discount or waiting a long time for a buyer, unlike a stock that can typically be sold within minutes during market hours. Property investment is also far less diversified by nature — most individual investors can only afford one or a few properties, concentrating their wealth in a single asset and location, whereas even a modest stock portfolio can spread risk across dozens of companies and sectors. Real estate transactions also carry documentation, taxation, and fraud risks specific to Pakistan's property market, including disputed titles and undocumented transaction values, and property doesn't generate any income unless rented out, while a stock can pay dividends. The honest comparison isn't that one is simply safer than the other, but that each carries a different mix of risks, and a financially sound approach generally involves not concentrating all savings in either one alone.",
-    answerRomanUrdu: "Pakistan mein real estate ko stock market se zyada mehfooz samjha jata hai, aur chahe iski waqai mukhtalif risk khasiyaat hain, 'zyada mehfooz' poori tarah theek nahi ahem ehtiyaton ke baghair. Property kuch asal faiday deti hai: yeh ek mehsoos, physically qabu-mein-rakh-sakne-laaiq asset hai jo gayab nahi hoti agar company bankrupt ho jaye jaisay stock be-qeemat ho sakta hai, aur tareekhi taur par yeh lambay arsay mein apni qadar rakhti ya barhti rahi hai, kuch had tak inflation aur Rupee ki depreciation ke saath chalti hue. Lekin real estate aise khatraat rakhti hai jinhe nazar-andaz karna aasaan hai khaas taur par is liye kyun ke yeh screen par chalte stock price se rozmarra mein kam nazar aate hain: yeh bohat illiquid hai, matlab jaldi property bechna, khaas taur par market downturn ke dauran, aksar ek maani-khez price discount qabool karna ya khareedar ke liye lamba intezar karna maangta hai, us stock ke ulat jo aam taur par market hours mein minutes mein becha ja sakta hai. Property investment apni fitrat mein bhi kahin kam diversified hai — zyada tar individual investors sirf ek ya kuch properties afford kar sakte hain, apni daulat ko ek hi asset aur jagah mein mutamarkiz karte hain, jabke ek moderate stock portfolio bhi dahaiyon companies aur sectors mein khatra phaila sakta hai. Real estate transactions bhi Pakistan ke property market ke khaas documentation, taxation, aur dhokay ke khatraat rakhte hain, mutanaza titles aur na-documented transaction values samet, aur property koi income nahi paida karti jab tak kiraye par na di jaye, jabke ek stock dividends de sakta hai. Imandaar comparison yeh nahi ke ek sirf dusre se zyada mehfooz hai, balke har ek mukhtalif khatraat ka mila jula amal rakhta hai, aur ek financially theek tareeqa aam taur par sari bachat ko sirf ek hi mein mutamarkiz na karne mein hai.",
   },
   {
     id: "nq-invest-003",
@@ -7966,7 +7193,7 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
   },
   {
     id: "nq-hist-014",
-    aliases: ["why has privatization remained so politically controversial throughout pakistan's economic history", "what happened when pakistan tried to privatize psx pakistan steel mills", "why did some of pakistan's biggest privatization attempts fail or stall"],
+    aliases: ["why has privatization remained so politically controversial throughout pakistan's economic history", "what happened when pakistan tried to privatize pakistan steel mills", "why did some of pakistan's biggest privatization attempts fail or stall"],
     category: "Pakistan Economic History",
     answer: "Privatization has remained politically controversial throughout much of Pakistan's economic history because it sits at the intersection of genuine fiscal necessity, deep institutional resistance, and recurring public concern about transparency and the fairness of how state assets get sold. Successive governments since the 1990s have pursued privatization of loss-making state-owned enterprises (in sectors like banking, telecommunications, and energy) partly because many of these entities had become persistent drains on the federal budget, requiring ongoing subsidies or bailouts that worsened the fiscal deficit. Some privatizations, like that of a major telecommunications operator, were considered relatively successful, generating substantial proceeds and improving operational efficiency under new private management. However, several high-profile attempts, most notably repeated efforts to privatize Pakistan Steel Mills, became mired in legal challenges, labour union resistance over job security fears, court interventions blocking specific transactions over valuation or process concerns, and broader public skepticism about whether sales were happening at fair prices or primarily benefiting politically connected buyers. This pattern reflects a recurring tension in Pakistan's privatization history: the economic case for reducing the fiscal burden of poorly performing state enterprises is often clear, but the political and social costs of job losses, concerns about losing strategic national assets, and historical trust deficits around transaction transparency have made privatization a slow, frequently stalled process rather than a swift, decisive policy tool, even when successive governments and IMF programs have repeatedly identified it as an important structural reform priority.",
     answerRomanUrdu: "Privatization Pakistan ki economic history mein zyada tar arsay tak siyasi taur par vivaadi rahi hai kyun ke yeh asal fiscal zaroorat, gehri institutional mukhalfat, aur transparency aur state assets bechne ke tareeqe ki fairness ke baray mein baar baar aane wali public tashweesh ke darmiyan baithti hai. 1990s se mutwaali governments ne nuqsan-dah state-owned enterprises (banking, telecommunications, aur energy jaisay sectors mein) ki privatization ki, kuch had tak is liye kyun ke in idaron mein se bohat se federal budget par musalsal nuqsan ban gaye thay, jaari subsidies ya bailouts maangte hue jo fiscal deficit ko kharab karte thay. Kuch privatizations, jaisay ek bare telecommunications operator ki, nisbatan kamiyaab samjhi gayi, khasi raqam paida karte hue aur naye private management ke tahat operational efficiency behtar karte hue. Lekin kayi nazar mein aane wali koshishein, khaas taur par Pakistan Steel Mills ko privatize karne ki baar baar koshishein, qanooni chunotiyon, job security ke khauf par labour union mukhalfat, valuation ya process ki tashweesh par khaas transactions ko rokte hue court ki mudakhalat, aur is baray mein wide public shak mein phans gayin ke kya sales theek qeematon par ho rahi thi ya zyada tar siyasi taur par juday khareedaron ko faida de rahi thi. Yeh pattern Pakistan ki privatization tareekh mein ek baar baar aane wala tanaav zahir karta hai: kamzor performance dene wale state enterprises ke fiscal bojh kam karne ka economic mantiq aksar saaf hai, lekin naukrian khone ki siyasi aur samaji qeemat, strategic national assets khone ki tashweesh, aur transaction transparency ke gird tareekhi bharosay ki kami ne privatization ko ek dheema, baar baar ruka hua amal banaya hai, ek tez, faisal-kun policy aala nahi, chahe mutwaali governments aur IMF programs ne baar baar isay ek ahem structural reform tarjeeh ke taur par pehchana ho.",
@@ -8138,22 +7365,15 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
     id: "nq-finmkt-001",
     aliases: ["what is a financial market in simple terms", "can you explain what financial markets actually do for an economy", "why do financial markets matter beyond just being a place to trade stocks"],
     category: "Financial Markets",
-    answer: "A financial market is simply any organized venue or system where people and institutions buy and sell financial assets — stocks, bonds, currencies, and similar instruments — bringing together those who have money to invest with those who need money to fund a business, project, or government activity. Beyond just being a place to trade, financial markets perform a genuinely vital economic function: they channel savings from households and institutions toward productive uses, allowing a small business to raise capital by issuing shares, a government to fund infrastructure by selling bonds, or an individual saver to earn a return on idle cash rather than keeping it unproductively under a mattress. Financial markets also provide price discovery, meaning the buying and selling activity itself reveals what an asset is genuinely worth based on the collective judgment of many participants, information that helps allocate resources efficiently across the broader economy by directing capital toward businesses and projects the market judges most promising. They additionally provide liquidity, the ability to convert an investment back into cash relatively quickly if needed, which makes people more willing to invest in the first place, since they aren't permanently locking away their money. In Pakistan, this includes the Pakistan Stock Exchange for equities, the government securities market for Treasury Bills and bonds, and various money market instruments, all serving this same fundamental purpose of connecting savers with productive uses for capital across the economy.",
-    answerRomanUrdu: "Financial market asal mein koi bhi tarteeb-shuda jagah ya system hai jahan log aur idaray financial assets — stocks, bonds, currencies, aur isi tarah ke instruments — khareedte aur bechte hain, un logon ko jin ke pas invest karne ke liye paisa hai un logon se milate hue jinhe kisi business, project, ya government activity ko finance karne ke liye paisa chahiye. Sirf trade karne ki jagah hone se aage, financial markets ek waqai ahem economic kaam karte hain: woh gharanon aur idaron ki bachat ko productive istemal ki taraf le jaate hain, ek chote business ko shares jaari kar ke capital uthane dete hain, ek government ko bonds bech kar infrastructure finance karne dete hain, ya ek individual saver ko nakhdi ko khali rakhne ke bajaye usi par munafa kamaane dete hain. Financial markets price discovery bhi karte hain, matlab khareedne aur bechne ki activity khud yeh zahir karti hai ke ek asset asal mein kitni qadar rakhti hai bohat se participants ke jama shuda judgment ke mutabiq, woh maloomat jo resources ko wide economy mein moassir tareeke se taqseem karne mein madad deti hai capital ko un businesses aur projects ki taraf le ja kar jise market sab se zyada umeed-afzaa samajhti hai. Yeh liquidity bhi dete hain, jo investment ko zaroorat parne par nisbatan jaldi cash mein wapas tabdeel karne ki taqat hai, jo logon ko shuru mein invest karne ke liye zyada tayar banata hai, kyun ke woh apna paisa mustaqil taur par bandh nahi rahe. Pakistan mein, isme equities ke liye Pakistan Stock Exchange, Treasury Bills aur bonds ke liye government securities market, aur mukhtalif money market instruments shamil hain, sab isi bunyadi maqsad ki khidmat karte hue savers ko poori economy mein capital ke productive istemal se jorne ke liye.",
-  },
-  {
-    id: "nq-finmkt-002",
-    aliases: ["what's the difference between a primary market and a secondary market", "when i buy shares on psx am i buying from the company or from another investor", "why does it matter whether a trade happens in the primary or secondary market"],
-    category: "Financial Markets",
-    answer: "The primary market is where a financial security is created and sold for the very first time — a company raising money through an Initial Public Offering (IPO) sells new shares directly to investors, with the proceeds going to the company itself to fund its operations or expansion, or a government issuing new Treasury Bills sells them directly to banks and investors, with the proceeds going to the government's treasury. The secondary market, by contrast, is where those already-issued securities get traded among investors after that initial sale — when you buy shares of an already-listed company on the Pakistan Stock Exchange on a typical trading day, you're almost always buying from another investor who already owned those shares, not from the company itself, meaning your payment goes to that selling investor rather than funding the company's operations directly. This distinction matters because it clarifies what's actually happening economically: primary market activity directly channels new capital into businesses and governments, while secondary market trading mainly provides liquidity and price discovery, letting investors buy and sell among themselves without that activity directly funding anything new. However, secondary markets remain genuinely important even though they don't directly fund issuers, because the existence of an active, liquid secondary market is precisely what makes investors comfortable buying in the primary market in the first place — knowing they can sell their shares later on the secondary market if needed makes the initial primary market investment far more attractive than it would be if the security were permanently illiquid once purchased.",
-    answerRomanUrdu: "Primary market woh jagah hai jahan ek financial security pehli baar banti aur bechi jaati hai — ek company jo Initial Public Offering (IPO) ke zariye paisa utha rahi ho, woh nayi shares seedha investors ko bechti hai, jo paisa company ko jata hai apne operations ya expansion finance karne ke liye, ya ek government jo nayi Treasury Bills jaari kare, woh unhe seedha banks aur investors ko bechti hai, jo paisa government ke khazane mein jata hai. Secondary market, iske mukable, woh jagah hai jahan woh already-jaari shuda securities us shuruati sale ke baad investors ke darmiyan trade hoti hain — jab aap ek aam trading din mein Pakistan Stock Exchange par already-listed company ke shares khareedte hain, aap taqreeban hamesha ek dusray investor se khareed rahe hotay hain jo already un shares ka malik tha, company se nahi, matlab aapki payment us bechne wale investor ko jaati hai, seedha company ke operations finance karne ke bajaye. Yeh farq ahem hai kyun ke yeh saaf karta hai ke asal mein economically kya ho raha hai: primary market activity seedha naya capital businesses aur governments mein le jaati hai, jabke secondary market trading zyada tar liquidity aur price discovery deti hai, investors ko aapas mein khareedne aur bechne ki ijazat deti hai bina us activity ke seedha kuch naya finance kiye. Lekin secondary markets phir bhi waqai ahem hotay hain chahe woh issuers ko seedha finance na karein, kyun ke ek active, liquid secondary market ka mojood hona theek wohi cheez hai jo investors ko shuru mein primary market mein khareedne mein aaram-dah banati hai — yeh jaante hue ke woh apni shares baad mein secondary market par zaroorat parne par bech sakte hain shuruati primary market investment ko kahin zyada attractive banata hai us se jo woh hota agar security khareedne ke baad mustaqil taur par illiquid ho jaati.",
+    answer: "A financial market is simply any organized venue or system where people and institutions buy and sell financial assets — stocks, bonds, currencies, and similar instruments — bringing together those who have money to invest with those who need money to fund a business, project, or government activity. Beyond just being a place to trade, financial markets perform a genuinely vital economic function: they channel savings from households and institutions toward productive uses, allowing a small business to raise capital by issuing shares, a government to fund infrastructure by selling bonds, or an individual saver to earn a return on idle cash rather than keeping it unproductively under a mattress. Financial markets also provide price discovery, meaning the buying and selling activity itself reveals what an asset is genuinely worth based on the collective judgment of many participants, information that helps allocate resources efficiently across the broader economy by directing capital toward businesses and projects the market judges most promising. They additionally provide liquidity, the ability to convert an investment back into cash relatively quickly if needed, which makes people more willing to invest in the first place, since they aren't permanently locking away their money. In Pakistan, this includes the government securities market for Treasury Bills and bonds, and various money market instruments, all serving this same fundamental purpose of connecting savers with productive uses for capital across the economy.",
+    answerRomanUrdu: "Financial market asal mein koi bhi tarteeb-shuda jagah ya system hai jahan log aur idaray financial assets — stocks, bonds, currencies, aur isi tarah ke instruments — khareedte aur bechte hain, un logon ko jin ke pas invest karne ke liye paisa hai un logon se milate hue jinhe kisi business, project, ya government activity ko finance karne ke liye paisa chahiye. Sirf trade karne ki jagah hone se aage, financial markets ek waqai ahem economic kaam karte hain: woh gharanon aur idaron ki bachat ko productive istemal ki taraf le jaate hain, ek chote business ko shares jaari kar ke capital uthane dete hain, ek government ko bonds bech kar infrastructure finance karne dete hain, ya ek individual saver ko nakhdi ko khali rakhne ke bajaye usi par munafa kamaane dete hain. Financial markets price discovery bhi karte hain, matlab khareedne aur bechne ki activity khud yeh zahir karti hai ke ek asset asal mein kitni qadar rakhti hai bohat se participants ke jama shuda judgment ke mutabiq, woh maloomat jo resources ko wide economy mein moassir tareeke se taqseem karne mein madad deti hai capital ko un businesses aur projects ki taraf le ja kar jise market sab se zyada umeed-afzaa samajhti hai. Yeh liquidity bhi dete hain, jo investment ko zaroorat parne par nisbatan jaldi cash mein wapas tabdeel karne ki taqat hai, jo logon ko shuru mein invest karne ke liye zyada tayar banata hai, kyun ke woh apna paisa mustaqil taur par bandh nahi rahe. Pakistan mein, isme Treasury Bills aur bonds ke liye government securities market, aur mukhtalif money market instruments shamil hain, sab isi bunyadi maqsad ki khidmat karte hue savers ko poori economy mein capital ke productive istemal se jorne ke liye.",
   },
   {
     id: "nq-finmkt-003",
     aliases: ["why is market liquidity so important for a financial system", "what actually happens when a market becomes illiquid", "why do investors care so much about being able to exit an investment quickly"],
     category: "Financial Markets",
-    answer: "Market liquidity refers to how easily and quickly an asset can be bought or sold without significantly affecting its price, and it matters enormously because illiquidity can turn an otherwise sound investment into a genuinely risky one, or trap investors in positions they desperately want to exit. In a highly liquid market, like trading in major PSX-listed stocks during normal conditions, an investor can typically sell their holding quickly at a price close to the last traded price, since there are usually enough buyers actively interested. In an illiquid market — a thinly traded stock, a specific bond with few active buyers, or a property in a slow real estate market — an investor needing to sell quickly may have to accept a significantly lower price than the asset's 'true' value just to find a willing buyer fast enough, a cost sometimes called a 'liquidity discount.' Liquidity tends to dry up precisely when it's needed most: during a financial crisis or panic, even normally liquid markets can suddenly see buyers disappear as everyone tries to sell at once, a phenomenon that can turn a moderate financial shock into a much more severe one, since falling asset prices and disappearing liquidity can feed on each other in a vicious cycle. This is why financial regulators, including the State Bank of Pakistan and the SECP, pay close attention to liquidity conditions across markets and institutions, since a sudden, severe liquidity crunch can threaten broader financial stability even when the underlying assets themselves haven't necessarily lost real long-term value.",
-    answerRomanUrdu: "Market liquidity se murad hai ke koi asset kitni aasani aur jaldi bina apni qeemat ko khasa mutasir kiye khareeda ya becha ja sakta hai, aur yeh bohat ahem hai kyun ke illiquidity ek warna theek investment ko waqai khatre wali bana sakti hai, ya investors ko un positions mein phasa sakti hai jinse woh shadeed nikalna chahte hain. Ek bohat liquid market mein, jaisay normal halaat mein bare PSX-listed stocks ki trading, ek investor aam taur par apni holding ko jaldi aakhri trade hui qeemat ke qareeb bech sakta hai, kyun ke aam taur par kaafi khareedar active dilchaspi rakhte hotay hain. Ek illiquid market mein — ek halki trade hone wala stock, kam active khareedaron wala koi khaas bond, ya dheemi real estate market mein koi property — ek investor jisay jaldi bechna ho, woh shayad asset ki 'asal' qadar se khasi kam qeemat qabool karna pare sirf itni jaldi koi khareedaar dhoondne ke liye, ek kharch jise kabhi 'liquidity discount' kaha jata hai. Liquidity theek us waqt khatam ho jaati hai jab uski sab se zyada zaroorat ho: financial crisis ya ghabrahat ke dauran, normal taur par liquid markets bhi achanak khareedaron ko gayab dekh sakti hain jaise sab ek hi waqt bechne ki koshish karein, ek waqia jo ek moderate financial shock ko kahin zyada sangin shock mein badal sakta hai, kyun ke girti asset prices aur gayab hoti liquidity ek dusray ko ek bure cycle mein hawa de sakti hain. Yehi waja hai ke financial regulators, State Bank of Pakistan aur SECP samet, markets aur idaron mein liquidity halaat par khaas dhyan dete hain, kyun ke ek achanak, sangin liquidity crunch wide financial stability ko khatre mein dal sakti hai chahe underlying assets ne zaroori nahi ke asal lambi-muddat qadar khoyi ho.",
+    answer: "Market liquidity refers to how easily and quickly an asset can be bought or sold without significantly affecting its price, and it matters enormously because illiquidity can turn an otherwise sound investment into a genuinely risky one, or trap investors in positions they desperately want to exit. In a highly liquid market, like trading in Treasury Bills during normal conditions, an investor can typically sell their holding quickly at a price close to the last traded price, since there are usually enough buyers actively interested. In an illiquid market — a thinly traded stock, a specific bond with few active buyers, or a property in a slow real estate market — an investor needing to sell quickly may have to accept a significantly lower price than the asset's 'true' value just to find a willing buyer fast enough, a cost sometimes called a 'liquidity discount.' Liquidity tends to dry up precisely when it's needed most: during a financial crisis or panic, even normally liquid markets can suddenly see buyers disappear as everyone tries to sell at once, a phenomenon that can turn a moderate financial shock into a much more severe one, since falling asset prices and disappearing liquidity can feed on each other in a vicious cycle. This is why financial regulators, including the State Bank of Pakistan and the SECP, pay close attention to liquidity conditions across markets and institutions, since a sudden, severe liquidity crunch can threaten broader financial stability even when the underlying assets themselves haven't necessarily lost real long-term value.",
+    answerRomanUrdu: "Market liquidity se murad hai ke koi asset kitni aasani aur jaldi bina apni qeemat ko khasa mutasir kiye khareeda ya becha ja sakta hai, aur yeh bohat ahem hai kyun ke illiquidity ek warna theek investment ko waqai khatre wali bana sakti hai, ya investors ko un positions mein phasa sakti hai jinse woh shadeed nikalna chahte hain. Ek bohat liquid market mein, jaisay normal halaat mein Treasury Bills ki trading, ek investor aam taur par apni holding ko jaldi aakhri trade hui qeemat ke qareeb bech sakta hai, kyun ke aam taur par kaafi khareedar active dilchaspi rakhte hotay hain. Ek illiquid market mein — ek halki trade hone wala stock, kam active khareedaron wala koi khaas bond, ya dheemi real estate market mein koi property — ek investor jisay jaldi bechna ho, woh shayad asset ki 'asal' qadar se khasi kam qeemat qabool karna pare sirf itni jaldi koi khareedaar dhoondne ke liye, ek kharch jise kabhi 'liquidity discount' kaha jata hai. Liquidity theek us waqt khatam ho jaati hai jab uski sab se zyada zaroorat ho: financial crisis ya ghabrahat ke dauran, normal taur par liquid markets bhi achanak khareedaron ko gayab dekh sakti hain jaise sab ek hi waqt bechne ki koshish karein, ek waqia jo ek moderate financial shock ko kahin zyada sangin shock mein badal sakta hai, kyun ke girti asset prices aur gayab hoti liquidity ek dusray ko ek bure cycle mein hawa de sakti hain. Yehi waja hai ke financial regulators, State Bank of Pakistan aur SECP samet, markets aur idaron mein liquidity halaat par khaas dhyan dete hain, kyun ke ek achanak, sangin liquidity crunch wide financial stability ko khatre mein dal sakti hai chahe underlying assets ne zaroori nahi ke asal lambi-muddat qadar khoyi ho.",
   },
   {
     id: "nq-finmkt-004",
@@ -8166,8 +7386,8 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
     id: "nq-finmkt-005",
     aliases: ["why do financial markets sometimes overreact to news", "is market overreaction a real, measurable phenomenon or just a saying", "why does a stock sometimes drop way more than the bad news actually justifies"],
     category: "Financial Markets",
-    answer: "Financial markets do genuinely overreact to news at times, a well-documented behavioural pattern rather than just a casual saying, driven by a combination of psychological biases and the structural dynamics of how information spreads and gets traded on. When unexpected news breaks — a disappointing earnings report, a political shock, or a surprise policy announcement — investors often react emotionally before fully processing the actual long-term implications, with fear or excitement driving rapid buying or selling that can push prices well beyond what the news, viewed calmly and rationally, would actually justify. This overreaction is amplified by herd behavior, where investors watch what others are doing and pile into the same trades, and by automated trading systems that can execute rapid sell or buy orders based on programmed triggers, sometimes accelerating a price move far faster than human deliberation alone would produce. Overreaction also tends to be more pronounced in less liquid, less closely analyzed markets — including many segments of smaller markets like PSX compared to deeply analyzed, highly liquid global markets — since fewer informed investors are available to immediately step in and correct a price that has moved further than fundamentals justify. Markets often partially correct these overreactions over subsequent days or weeks as the initial emotional response fades and more careful analysis takes over, which is part of why some contrarian investors specifically look for opportunities to buy after what they judge to be an irrational, overdone price drop, betting that the market's initial reaction overshot the news's actual economic significance.",
-    answerRomanUrdu: "Financial markets kabhi kabhi news par waqai zyada reaction karti hain, ek achi tarah dastawez-shuda behavioural pattern, sirf ek aam kahawat nahi, kuch nafsiyati biases aur maloomat phailne aur trade hone ke structural dynamics ke mile jule amal se chalta hai. Jab achanak khabar aaye — ek mayoos-kun earnings report, ek siyasi shock, ya ek surprise policy ailan — investors aksar asal lambi-muddat natayij ko poori tarah samajhne se pehle jazbati taur par reaction karte hain, khauf ya josh tez khareedari ya farokht ko chalate hue jo qeematon ko us se kahin aage le ja sakta hai jo khabar, sukoon aur samajhdaari se dekhi jaye, asal mein justify karti hai. Yeh zyada reaction herd behavior se aur barhti hai, jahan investors dekhte hain ke dusray kya kar rahe hain aur unhi trades mein shamil ho jaate hain, aur automated trading systems se jo programmed triggers ke mutabiq tez sell ya buy orders execute kar sakte hain, kabhi price move ko insaani soch-bichaar se kahin tez kar dete hain. Zyada reaction kam liquid, kam ghaur se tajzia ki gayi markets mein zyada nazar aati hai — bare global markets ke mukable PSX jaisi chote markets ke bohat se segments samet — kyun ke kam informed investors mojood hote hain foran age aane aur ek qeemat ko theek karne ke liye jo fundamentals se zyada hil chuki ho. Markets aksar in zyada reactions ko aglay dinon ya hafton mein kuch had tak theek karti hain jaise shuruati jazbati response khatam hota hai aur zyada hoshiyari se tajzia chalu hota hai, yehi waja hai ke kuch contrarian investors khaas taur par ek na-aqli, zyada-houi qeemat girawat ke baad khareedne ke mauqe dhoondte hain, is umeed par ke market ka shuruati reaction khabar ki asal economic ahmiyat se zyada barh gaya.",
+    answer: "Financial markets do genuinely overreact to news at times, a well-documented behavioural pattern rather than just a casual saying, driven by a combination of psychological biases and the structural dynamics of how information spreads and gets traded on. When unexpected news breaks — a disappointing earnings report, a political shock, or a surprise policy announcement — investors often react emotionally before fully processing the actual long-term implications, with fear or excitement driving rapid buying or selling that can push prices well beyond what the news, viewed calmly and rationally, would actually justify. This overreaction is amplified by herd behavior, where investors watch what others are doing and pile into the same trades, and by automated trading systems that can execute rapid sell or buy orders based on programmed triggers, sometimes accelerating a price move far faster than human deliberation alone would produce. Overreaction also tends to be more pronounced in less liquid, less closely analyzed markets — including many segments of smaller markets compared to deeply analyzed, highly liquid global markets — since fewer informed investors are available to immediately step in and correct a price that has moved further than fundamentals justify. Markets often partially correct these overreactions over subsequent days or weeks as the initial emotional response fades and more careful analysis takes over, which is part of why some contrarian investors specifically look for opportunities to buy after what they judge to be an irrational, overdone price drop, betting that the market's initial reaction overshot the news's actual economic significance.",
+    answerRomanUrdu: "Financial markets kabhi kabhi news par waqai zyada reaction karti hain, ek achi tarah dastawez-shuda behavioural pattern, sirf ek aam kahawat nahi, kuch nafsiyati biases aur maloomat phailne aur trade hone ke structural dynamics ke mile jule amal se chalta hai. Jab achanak khabar aaye — ek mayoos-kun earnings report, ek siyasi shock, ya ek surprise policy ailan — investors aksar asal lambi-muddat natayij ko poori tarah samajhne se pehle jazbati taur par reaction karte hain, khauf ya josh tez khareedari ya farokht ko chalate hue jo qeematon ko us se kahin aage le ja sakta hai jo khabar, sukoon aur samajhdaari se dekhi jaye, asal mein justify karti hai. Yeh zyada reaction herd behavior se aur barhti hai, jahan investors dekhte hain ke dusray kya kar rahe hain aur unhi trades mein shamil ho jaate hain, aur automated trading systems se jo programmed triggers ke mutabiq tez sell ya buy orders execute kar sakte hain, kabhi price move ko insaani soch-bichaar se kahin tez kar dete hain. Zyada reaction kam liquid, kam ghaur se tajzia ki gayi markets mein zyada nazar aati hai — bare global markets ke mukable chote markets ke bohat se segments samet — kyun ke kam informed investors mojood hote hain foran age aane aur ek qeemat ko theek karne ke liye jo fundamentals se zyada hil chuki ho. Markets aksar in zyada reactions ko aglay dinon ya hafton mein kuch had tak theek karti hain jaise shuruati jazbati response khatam hota hai aur zyada hoshiyari se tajzia chalu hota hai, yehi waja hai ke kuch contrarian investors khaas taur par ek na-aqli, zyada-houi qeemat girawat ke baad khareedne ke mauqe dhoondte hain, is umeed par ke market ka shuruati reaction khabar ki asal economic ahmiyat se zyada barh gaya.",
   },
   {
     id: "nq-finmkt-006",
@@ -8180,8 +7400,8 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
     id: "nq-finmkt-007",
     aliases: ["why does pakistan have separate regulators for banks and capital markets", "what's the difference between what sbp regulates and what secp regulates", "why isn't there just one financial regulator for everything in pakistan"],
     category: "Financial Markets",
-    answer: "Pakistan, like most countries, divides financial regulation between specialized bodies because banking and capital markets involve sufficiently different risks, activities, and oversight expertise that a single, undifferentiated regulator would struggle to effectively monitor both with the depth each requires. The State Bank of Pakistan regulates the banking sector, including commercial banks, microfinance banks, and the overall monetary system, focusing on areas like bank capital adequacy, liquidity, deposit safety, and broader monetary and financial stability, since banks hold the public's deposits and their failure can have system-wide consequences requiring close, continuous prudential supervision. The Securities and Exchange Commission of Pakistan (SECP), by contrast, regulates capital markets activities, including the Pakistan Stock Exchange, mutual funds, insurance companies, and corporate sector governance, focusing on areas like fair trading practices, disclosure requirements for listed companies, protecting investors from fraud and market manipulation, and ensuring companies follow proper corporate governance standards. This division allows each regulator to develop deep, specialized expertise and tailored regulatory frameworks suited to its specific sector, rather than a single generalist body trying to master the very different technical and risk considerations involved in supervising deposit-taking banks versus stock exchanges, mutual funds, and insurance companies. Coordination between the State Bank and SECP does happen, particularly on issues that cross both domains (like banks that also operate within capital markets), but the fundamental division between monetary/banking oversight and capital markets oversight reflects a globally common regulatory structure rather than something unique to Pakistan.",
-    answerRomanUrdu: "Pakistan, zyada tar mulkon ki tarah, financial regulation ko khaas idaron mein taqseem karta hai kyun ke banking aur capital markets itne mukhtalif khatraat, activities, aur nigrani ki mahaarat shamil karte hain ke ek hi, ghair-mumayyaz regulator dono ko har ek ki zaroorat ki gehrai se moassir taur par monitor karne mein mushkil mehsoos karega. State Bank of Pakistan banking sector ko regulate karta hai, commercial banks, microfinance banks, aur overall monetary system samet, bank capital adequacy, liquidity, deposit safety, aur wide monetary aur financial stability jaisay ilaqon par focus karte hue, kyun ke banks awaam ki deposits rakhte hain aur unki tabahi ke system-wide natayij ho sakte hain jinhe gehri, musalsal prudential supervision chahiye. Securities and Exchange Commission of Pakistan (SECP), iske mukable, capital markets activities ko regulate karta hai, Pakistan Stock Exchange, mutual funds, insurance companies, aur corporate sector governance samet, fair trading practices, listed companies ke liye disclosure requirements, investors ko fraud aur market manipulation se bachana, aur companies ko theek corporate governance standards ka palan karne ko yaqeeni banana jaisay ilaqon par focus karte hue. Yeh taqseem har regulator ko gehri, khaas mahaarat aur apne sector ke mutabiq tayar karda regulatory frameworks banane deti hai, ek aam generalist idara koshish karne ke bajaye ke woh deposit-taking banks ke mukable stock exchanges, mutual funds, aur insurance companies ki nigrani mein shamil bohat mukhtalif technical aur risk soochon mein mahir ho. State Bank aur SECP ke darmiyan coordination hoti hai, khaas taur par un masail par jo dono domains ko cross karte hain (jaisay banks jo capital markets mein bhi kaam karti hain), lekin monetary/banking oversight aur capital markets oversight ke darmiyan bunyadi taqseem ek globally aam regulatory structure ko zahir karti hai, Pakistan ke liye kuch khaas nahi.",
+    answer: "Pakistan, like most countries, divides financial regulation between specialized bodies because banking and capital markets involve sufficiently different risks, activities, and oversight expertise that a single, undifferentiated regulator would struggle to effectively monitor both with the depth each requires. The State Bank of Pakistan regulates the banking sector, including commercial banks, microfinance banks, and the overall monetary system, focusing on areas like bank capital adequacy, liquidity, deposit safety, and broader monetary and financial stability, since banks hold the public's deposits and their failure can have system-wide consequences requiring close, continuous prudential supervision. The Securities and Exchange Commission of Pakistan (SECP), by contrast, regulates capital markets activities, including mutual funds, insurance companies, and corporate sector governance, focusing on areas like fair trading practices, disclosure requirements for listed companies, protecting investors from fraud and market manipulation, and ensuring companies follow proper corporate governance standards. This division allows each regulator to develop deep, specialized expertise and tailored regulatory frameworks suited to its specific sector, rather than a single generalist body trying to master the very different technical and risk considerations involved in supervising deposit-taking banks versus stock exchanges, mutual funds, and insurance companies. Coordination between the State Bank and SECP does happen, particularly on issues that cross both domains (like banks that also operate within capital markets), but the fundamental division between monetary/banking oversight and capital markets oversight reflects a globally common regulatory structure rather than something unique to Pakistan.",
+    answerRomanUrdu: "Pakistan, zyada tar mulkon ki tarah, financial regulation ko khaas idaron mein taqseem karta hai kyun ke banking aur capital markets itne mukhtalif khatraat, activities, aur nigrani ki mahaarat shamil karte hain ke ek hi, ghair-mumayyaz regulator dono ko har ek ki zaroorat ki gehrai se moassir taur par monitor karne mein mushkil mehsoos karega. State Bank of Pakistan banking sector ko regulate karta hai, commercial banks, microfinance banks, aur overall monetary system samet, bank capital adequacy, liquidity, deposit safety, aur wide monetary aur financial stability jaisay ilaqon par focus karte hue, kyun ke banks awaam ki deposits rakhte hain aur unki tabahi ke system-wide natayij ho sakte hain jinhe gehri, musalsal prudential supervision chahiye. Securities and Exchange Commission of Pakistan (SECP), iske mukable, capital markets activities ko regulate karta hai, mutual funds, insurance companies, aur corporate sector governance samet, fair trading practices, listed companies ke liye disclosure requirements, investors ko fraud aur market manipulation se bachana, aur companies ko theek corporate governance standards ka palan karne ko yaqeeni banana jaisay ilaqon par focus karte hue. Yeh taqseem har regulator ko gehri, khaas mahaarat aur apne sector ke mutabiq tayar karda regulatory frameworks banane deti hai, ek aam generalist idara koshish karne ke bajaye ke woh deposit-taking banks ke mukable stock exchanges, mutual funds, aur insurance companies ki nigrani mein shamil bohat mukhtalif technical aur risk soochon mein mahir ho. State Bank aur SECP ke darmiyan coordination hoti hai, khaas taur par un masail par jo dono domains ko cross karte hain (jaisay banks jo capital markets mein bhi kaam karti hain), lekin monetary/banking oversight aur capital markets oversight ke darmiyan bunyadi taqseem ek globally aam regulatory structure ko zahir karti hai, Pakistan ke liye kuch khaas nahi.",
   },
 
   {
@@ -8457,41 +7677,12 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
     answer: "KIBOR and the US Federal Funds Rate are conceptually similar in that both represent the cost of short-term borrowing between banks, but they differ in an important structural way: the Fed Funds Rate is a policy rate that the Federal Reserve directly targets and steers through its own operations, essentially the Fed's chosen rate for overnight bank-to-bank lending, while KIBOR is a market-determined benchmark that reflects broader bank lending conditions across slightly longer tenors (commonly 1-month, 3-month, 6-month) rather than being the State Bank's own directly-targeted policy instrument. Pakistan's actual policy rate, set by the Monetary Policy Committee, is conceptually more directly comparable to the Fed Funds Rate, since both represent the central bank's own chosen target rate, while KIBOR functions more like a downstream market rate that responds to and generally tracks the policy rate (plus a spread reflecting bank credit risk, liquidity conditions, and tenor) rather than being the policy instrument itself. This distinction matters practically because Pakistani loan contracts are typically priced off KIBOR rather than the policy rate directly, meaning the spread between the two — and how that spread behaves during periods of stress or changing market sentiment — adds a layer of complexity to how monetary policy changes actually flow through to what borrowers pay, a more market-mediated transmission process compared to economies where consumer and business loans might be priced more directly off the central bank's own targeted overnight rate.",
     answerRomanUrdu: "KIBOR aur US Federal Funds Rate concept ke lehaaz se isi tarah ke hain ke dono banks ke darmiyan short-term borrowing ka kharch zahir karte hain, lekin yeh ek ahem structural tareeke se mukhtalif hain: Fed Funds Rate ek policy rate hai jise Federal Reserve seedha apne operations se target aur control karta hai, asal mein Fed ka chuna gaya rate overnight bank-to-bank lending ke liye, jabke KIBOR ek market-determined benchmark hai jo thori lambi tenors (aam taur par 1-mahine, 3-mahine, 6-mahine) mein wide bank lending halaat zahir karta hai, State Bank ka apna seedha-target kiya gaya policy instrument hone ke bajaye. Pakistan ka asal policy rate, Monetary Policy Committee se tay shuda, concept ke lehaaz se Fed Funds Rate se zyada seedha milta hai, kyun ke dono central bank ke apne chune gaye target rate ko zahir karte hain, jabke KIBOR zyada ek downstream market rate ki tarah kaam karta hai jo policy rate ka jawab deta hai aur usay aam taur par track karta hai (plus bank credit risk, liquidity halaat, aur tenor zahir karne wala spread), khud policy instrument hone ke bajaye. Yeh farq amli taur par ahem hai kyun ke Pakistani loan contracts aam taur par KIBOR par qeemat-band hotay hain, policy rate par seedha nahi, matlab dono ke darmiyan spread — aur woh spread dabao ya badalti market jazbaat ke daur mein kaisa rawayya rakhta hai — monetary policy ki tabdeeliyan asal mein qarz lene walon ke kharch tak kis tarah pohanchti hain, us mein ek layer ki pechidgi shamil karta hai, ek zyada market-mediated transmission amal un economies ke mukable jahan consumer aur business loans shayad central bank ke apne target kiye gaye overnight rate par zyada seedha qeemat-band hon.",
   },
-
-  {
-    id: "nq-stock-006",
-    aliases: ["why does a rising stock market not always benefit ordinary pakistanis", "if i don't own any stocks does a psx rally actually help me at all", "who really benefits when the stock market goes up in pakistan"],
-    category: "Stock Market",
-    answer: "A rising stock market primarily benefits the relatively small share of Pakistanis who directly or indirectly own equities, which historically has been a modest slice of the population given limited retail investor participation, meaning the wealth gains from a rally are concentrated rather than broadly distributed across society. Direct beneficiaries include individual investors with brokerage accounts, business owners and major shareholders of listed companies whose net worth rises with their company's share price, and to a lesser extent, anyone with money in a pension fund, provident fund, or mutual fund that holds equities, since those vehicles' returns benefit indirectly from a rising market even if the individual saver never personally trades stocks. For the much larger share of the population without any equity exposure, a rising stock market has at most an indirect effect: a healthier stock market can reflect or contribute to broader business confidence and investment, potentially supporting job creation and economic activity over time, and a thriving capital market can make it somewhat easier and cheaper for companies to raise funds for expansion, which can indirectly support employment. However, these indirect benefits are diffuse, take time to materialize, and don't guarantee that someone outside the investing class feels any immediate improvement in their own financial situation, which is exactly why a strong PSX performance and genuine widespread economic wellbeing for ordinary citizens, while sometimes correlated, are far from the same thing.",
-    answerRomanUrdu: "Ek barhta hua stock market zyada tar un nisbatan kam Pakistanion ko faida deta hai jo seedha ya baraah-e-wasta equities ke malik hain, jo tareekhi taur par mehdood retail investor shumooliyat ki wajah se population ka ek moderate hissa raha hai, matlab rally se daulat ke faiday society mein wide taqseem hone ke bajaye mutamarkiz hotay hain. Seedha faida pane walon mein brokerage accounts wale individual investors, listed companies ke business malik aur bare shareholders jin ki net worth unki company ki share price ke saath barhti hai, aur kuch had tak, koi bhi jiska paisa pension fund, provident fund, ya mutual fund mein ho jo equities rakhe, shamil hain, kyun ke un vehicles ke returns barhti market se baraah-e-wasta faida lete hain chahe individual saver khud kabhi stocks trade na kare. Population ke us bohat bare hissay ke liye jis ke pas koi equity exposure nahi, ek barhta stock market zyada se zyada baraah-e-wasta asar rakhta hai: ek sehat-mand stock market wide business confidence aur investment ko zahir kar sakta hai ya us mein hisaa daal sakta hai, mumkin taur par waqt ke saath naukrian banane aur economic activity ki himayat karte hue, aur ek phalti-phoolti capital market companies ke liye expansion ke liye funds uthana kuch had tak asaan aur sasta bana sakti hai, jo baraah-e-wasta employment ki himayat kar sakti hai. Lekin yeh baraah-e-wasta faiday phaile hue hain, zahir hone mein waqt lete hain, aur yeh yaqeeni nahi karte ke investing class se bahar koi shaks apni khud ki financial halaat mein koi fauri behtari mehsoos kare, yehi theek waja hai ke ek zoardar PSX performance aur aam shehrion ke liye asal wide economic khush-haali, chahe kabhi mutaliq hon, ek jaisi cheez se kahin door hain.",
-  },
-  {
-    id: "nq-stock-007",
-    aliases: ["what actually happens to your money if a company you invested in goes bankrupt", "do shareholders get anything back when a listed company collapses", "where does my stock investment money go if the company fails"],
-    category: "Stock Market",
-    answer: "When a listed company goes bankrupt, shareholders sit at the very bottom of the priority order for whatever assets remain, meaning common stockholders typically receive little to nothing back, since the legal and financial structure of corporate bankruptcy prioritizes other claims first. Secured creditors (lenders holding specific collateral, like a bank with a lien on company property) get paid first from the proceeds of liquidating those specific assets, followed by unsecured creditors (suppliers owed money, bondholders, and other general creditors), followed by preferred shareholders if any exist, with common shareholders only receiving anything if assets remain after every other claim has been fully satisfied — a scenario that's relatively rare in an actual bankruptcy, since companies usually don't fail until their liabilities already exceed their assets. This is precisely why equity investing carries genuine risk of total loss in a way that, for example, holding a government bond doesn't carry to nearly the same degree: as a shareholder, you're a residual claimant on the company's value, benefiting disproportionately when the company does well but also absorbing losses first (after creditors) when it does poorly, all the way down to potentially losing your entire investment if the company becomes insolvent. This asymmetry — unlimited upside potential paired with the possibility of a complete loss — is the fundamental tradeoff embedded in owning shares rather than debt, and it's exactly why diversification across many different stocks, rather than concentrating savings in just one or two companies, is considered such a basic risk-management principle for equity investors.",
-    answerRomanUrdu: "Jab ek listed company bankrupt ho jati hai, to shareholders baqi rehne wale jo bhi assets hon unke priority order mein sab se neeche hotay hain, matlab aam stockholders aam taur par kuch ya bohat kam wapas paate hain, kyun ke corporate bankruptcy ka qanooni aur financial structure dusre claims ko pehle tarjeeh deta hai. Secured creditors (lenders jo khaas collateral rakhte hain, jaisay company property par lien wala bank) un khaas assets ko liquidate karne ki aamdani se pehle ada paate hain, phir unsecured creditors (suppliers jinhe paisa wajib ho, bondholders, aur dusre aam creditors), phir agar mojood hon to preferred shareholders, aam shareholders sirf tab kuch paate hain agar har dusre claim poora pure hone ke baad assets baqi rahein — ek soorat jo asal bankruptcy mein nisbatan rare hai, kyun ke companies aam taur par tab tak fail nahi hoti jab tak unki liabilities already unke assets se zyada na ho jayein. Yehi theek waja hai ke equity investing ek aise tareeke se mukammal nuqsan ka asal khatra rakhti hai jo, masalan, government bond rakhna utni had tak nahi rakhta: ek shareholder ke taur par, aap company ki qadar ke residual claimant hain, jab company achi karti hai to na-barabar faida lete hain lekin jab kharab karti hai to pehle (creditors ke baad) nuqsan bhi absorb karte hain, poori tarah taaqya apni poori investment khone tak agar company insolvent ho jaye. Yeh asymmetry — bila-hadood upside potential ek mukammal nuqsan ke imkan ke saath mila — woh bunyadi tradeoff hai jo shares rakhne mein, debt rakhne ke bajaye, shamil hai, aur yehi theek waja hai ke kayi mukhtalif stocks mein diversification, apni bachat ko sirf ek ya do companies mein mutamarkiz karne ke bajaye, equity investors ke liye ek bunyadi risk-management usool samjha jata hai.",
-  },
-  {
-    id: "nq-stock-008",
-    aliases: ["why does trading volume matter as much as the index level when reading market news", "is a rising index meaningful if very few shares are actually being traded", "why might a small rally on low trading volume be less trustworthy"],
-    category: "Stock Market",
-    answer: "Trading volume — how many shares actually changed hands during a given period — matters alongside the headline index level because it reveals how much genuine conviction and participation lies behind a price movement, helping distinguish a meaningful, broad-based market move from one driven by just a handful of trades. A significant index rally on heavy trading volume suggests widespread investor participation and conviction behind that move, since it took a large number of buy orders, often from many different market participants, to push prices up that much, lending the move more credibility as reflecting genuine, broad shifts in sentiment or fundamentals. The same percentage rally achieved on unusually thin trading volume is generally viewed with more skepticism, since it could reflect just a few large trades or a handful of active participants moving prices without much underlying conviction from the broader market, making the move more fragile and potentially more likely to reverse once slightly larger selling pressure appears. Volume is also a useful confirming or warning signal around trend changes: a rally that continues but on progressively declining volume can sometimes signal weakening underlying momentum even while prices are still technically rising, while a price decline on unusually heavy volume often suggests more serious, broadly-shared selling pressure than a similar decline on light volume. This is why experienced market participants and analysts routinely look at volume alongside price movement rather than judging market direction from the index level in isolation.",
-    answerRomanUrdu: "Trading volume — kitne shares asal mein kisi waqt mein haath badaltay hain — index level ke saath ahem hai kyun ke yeh zahir karta hai ke kisi price movement ke peechay kitna asal aitemaad aur shumooliyat hai, ek maani-khez, wide-based market move ko us se alag karne mein madad deta hai jo sirf chand trades se chala ho. Ek khasi index rally bhari trading volume par yeh zahir karti hai ke us move ke peechay wide investor shumooliyat aur aitemaad hai, kyun ke qeematein itna upar le jane ke liye bohat se buy orders chahiye thay, aksar bohat se mukhtalif market participants se, jo move ko zyada credibility deta hai jazbaat ya fundamentals mein asal, wide tabdeeliyon ko zahir karne ke taur par. Wohi percentage rally ghair-mamooli halki trading volume par hasil ki gayi, aam taur par zyada shak se dekhi jaati hai, kyun ke yeh sirf chand bare trades ya chand active participants ke qeematein hilane ko zahir kar sakti hai bina wide market se zyada underlying aitemaad ke, jo move ko zyada nazuk banata hai aur thora bara selling pressure aane par palatne ka zyada imkan rakhta hai. Volume rujhan ki tabdeeliyon ke gird ek mufeed confirm ya warning signal bhi hai: ek rally jo jaari rahe lekin progressively kam hoti volume par, kabhi underlying momentum ke kamzor hone ka signal de sakti hai chahe qeematein technically abhi bhi barh rahi hon, jabke ghair-mamooli bhari volume par ek price decline aksar light volume par isi tarah ki decline se zyada sangin, wide-share-shuda selling pressure zahir karti hai. Yehi waja hai ke tajurbakaar market participants aur analysts aam taur par price movement ke saath volume dekhte hain, sirf akele index level se market ki simat ka faisla karne ke bajaye.",
-  },
   {
     id: "nq-invest-005",
     aliases: ["why is diversification so important when investing", "isn't it better to put all your money into your best investment idea", "what does don't put all your eggs in one basket actually mean financially"],
     category: "Investment",
     answer: "Diversification — spreading investments across different assets, sectors, or geographies rather than concentrating everything in one place — is important because it reduces the damage any single bad outcome can do to your overall portfolio, without necessarily requiring you to sacrifice much expected return in exchange for that protection. If you put all your savings into a single stock and that company faces unexpected trouble — poor management decisions, a sector-wide downturn, or simply bad luck — you could lose a very large share of your wealth in one event. Spread that same money across twenty different companies in different sectors, and the failure of any single one has a much smaller impact on your overall portfolio, since the other nineteen investments aren't necessarily affected by whatever went wrong with that one company. This works because not all investments move in perfect lockstep with each other — different companies, sectors, and asset classes respond differently to the same economic events, so when one investment underperforms, others in a diversified portfolio may hold steady or even perform well, smoothing out the overall portfolio's ups and downs. Diversification doesn't eliminate risk entirely — a severe enough economic crisis can still hurt most asset classes simultaneously — but it specifically protects against the kind of catastrophic, company-specific or sector-specific risk that concentrating all your money in one place exposes you to unnecessarily, which is why financial advisors near-universally recommend it as one of the most basic, reliable principles of sound investing, regardless of how confident you feel about any single investment idea.",
     answerRomanUrdu: "Diversification — investments ko mukhtalif assets, sectors, ya jaghon mein phailana, sab kuch ek jagah mutamarkiz karne ke bajaye — ahem hai kyun ke yeh kisi bhi ek kharab natije se aapke overall portfolio ko hone wale nuqsan ko kam karta hai, zaroori nahi ke us hifazat ke badle aapko zyada expected return qurban karna pare. Agar aap apni sari bachat ek hi stock mein dal dein aur woh company achanak mushkil mein pad jaye — kharab management ke faislay, ek wide sector slowdown, ya sirf bad-naseebi — to aap ek hi waqia mein apni daulat ka bohat bara hissa kho sakte hain. Wohi paisa bees mukhtalif companies mein, mukhtalif sectors mein, phailaiyein, aur kisi ek company ki tabahi ka aapke overall portfolio par kahin chota asar hoga, kyun ke baqi unees investments zaroori nahi ke us company mein kya ghalat hua us se mutasir hon. Yeh kaam karta hai kyun ke sab investments aapas mein theek-theek qadam-ba-qadam nahi chaltin — mukhtalif companies, sectors, aur asset classes isi economic waqiyaat par mukhtalif reaction karti hain, is liye jab ek investment kamzor perform kare, to diversified portfolio mein dusre mustaqil reh sakte hain ya acha bhi perform kar sakte hain, overall portfolio ki upar-neeche ko hamwaar karte hue. Diversification khatra poori tarah khatam nahi karta — ek kaafi sangin economic crisis abhi bhi zyada tar asset classes ko isi waqt nuqsan pohancha sakta hai — lekin yeh khaas taur par us qisam ke tabahkun, company-khaas ya sector-khaas khatre se bachata hai jis ke samne sara paisa ek jagah mutamarkiz karna aapko bila-wajah khol deta hai, yehi waja hai ke financial advisors taqreeban aalmi taur par isay theek investing ke sab se bunyadi, mustanad usoolon mein se ek samajh kar tajweez karte hain, aap kisi ek investment khayal ke baray mein kitne hi confident mehsoos karein.",
-  },
-  {
-    id: "nq-invest-006",
-    aliases: ["why is it risky to invest money you might need soon in the stock market", "should i invest my emergency fund in equities for higher returns", "what's the danger of putting short term savings into volatile investments"],
-    category: "Investment",
-    answer: "Investing money you might need in the near future — within the next year or two, for example — in volatile assets like stocks carries genuine risk because there's no guarantee the market will be at a favourable price exactly when you need to withdraw your funds, potentially forcing you to sell at a loss precisely when you can least afford it. Stock markets, including PSX, can and do experience sharp downturns that may take months or years to recover from, and if your emergency fund, a planned tuition payment, or money needed for an upcoming major expense is tied up in equities during one of those downturns, you may have no choice but to sell at a depressed price to access the cash you need, locking in a loss that you would have avoided entirely had that money simply been sitting in a more stable, accessible savings instrument. This is why financial advisors generally recommend matching the type of investment to the specific time horizon and purpose of the money: funds needed within a short window should generally sit in safe, highly liquid instruments like a savings account or short-term Treasury Bills, where the near-certainty of getting your money back when needed matters more than chasing higher returns, while money genuinely not needed for many years can comfortably absorb the short-term volatility of equities in exchange for their typically higher long-term return potential. Conflating these two very different purposes — treating money you'll need soon the same way you'd treat money meant to grow over decades — is one of the more common and avoidable mistakes individual investors make.",
-    answerRomanUrdu: "Woh paisa jo aapko qareebi mustaqbil mein chahiye ho sakta hai — masalan agle ek ya do saal mein — stocks jaisay ghair-mustaqil assets mein invest karna asal khatra rakhta hai kyun ke is ki koi guarantee nahi ke market theek us waqt acchi qeemat par hogi jab aapko apna paisa nikalna ho, mumkin taur par aapko nuqsan par bechne par majboor karte hue theek us waqt jab aap us nuqsan ko sab se kam afford kar sakte hain. Stock markets, PSX samet, tez girawat ka samna kar sakte hain aur karti hain jin se behtar honay mein mahine ya saal lag sakte hain, aur agar aapka emergency fund, planned tuition payment, ya aane wale bare kharch ke liye chahiye paisa un girawat ke daur mein equities mein band ho, to aapke pas shayad koi chaara na ho sivaye dabey hue qeemat par bechne ke taa ke aapko chahiye cash mil sake, ek nuqsan lock karte hue jis se aap poori tarah bach sakte thay agar woh paisa sirf ek zyada mustaqil, qaabil-e-rasai savings instrument mein baitha hota. Yehi waja hai ke financial advisors aam taur par investment ki qisam ko paisay ke khaas time horizon aur maqsad ke saath milane ki tajweez karte hain: ek chote arsay mein chahiye funds aam taur par mehfooz, bohat liquid instruments jaisay savings account ya short-term Treasury Bills mein rehne chahiye, jahan zaroorat parne par apna paisa wapas milne ka qareeb-qareeb yaqeen zyada returns ke peechay bhagne se zyada ahem hai, jabke woh paisa jo waqai kayi saal tak nahi chahiye, woh aasani se equities ki short-term halchal ko qabool kar sakta hai unki aam taur par zyada lambi-muddat return potential ke badle. In do bohat mukhtalif maqasid ko gaddmadd karna — qareebi-muddat chahiye paisay ko us paisay ki tarah samajhna jo dahaiyon mein barhna maqsad ho — individual investors ki ek aam aur bachne-laaiq ghalti hai.",
   },
   {
     id: "nq-growth-007",
@@ -8648,8 +7839,8 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
     id: "nq-invest-007",
     aliases: ["why might dollar cost averaging suit pakistani retail investors especially well given rupee volatility", "does investing a fixed amount regularly make more sense in a volatile market like pakistan's", "why would spreading out investment purchases over time help in a market prone to swings"],
     category: "Investment",
-    answer: "Dollar cost averaging — investing a fixed amount at regular intervals regardless of the current price, rather than investing a lump sum all at once — can be particularly well-suited to Pakistani retail investors given how volatile both PSX stock prices and the broader macroeconomic backdrop (inflation, interest rates, currency movements) tend to be compared to more stable developed markets. Because Pakistani asset prices can swing significantly within fairly short periods due to political news, currency pressure, or shifting inflation and interest rate expectations, an investor who puts a large lump sum into the market at a single point risks unlucky timing — investing right before a sharp downturn — in a way that's genuinely more consequential in a higher-volatility market than in a calmer one. By spreading purchases across many months or years, an investor automatically buys more shares when prices are temporarily depressed and fewer when prices are elevated, smoothing out the average purchase price over time and reducing the psychological and financial risk of having made one large, badly-timed investment decision. This approach also suits the reality of how many ordinary Pakistani savers actually accumulate investable money in the first place — through regular monthly income rather than a single large windfall — making dollar cost averaging not just a risk-management technique but often simply the practical, natural way many retail investors build their portfolios over time, consistent with how mutual fund systematic investment plans are commonly structured and marketed in Pakistan specifically because they align with this regular-saving pattern.",
-    answerRomanUrdu: "Dollar cost averaging — ek fix raqam ko mukarrara waqfon par invest karna, maujooda qeemat se mustaqil, ek hi waqt mein lump sum invest karne ke bajaye — Pakistani retail investors ke liye khaas taur par munasib ho sakti hai yeh dekhte hue ke PSX stock prices aur wide macroeconomic mahol (inflation, interest rates, currency ki halchal) zyada taraqqi-yafta, mustaqil markets ke mukable kitne ghair-mustaqil hotay hain. Kyun ke Pakistani asset prices siyasi khabron, currency dabao, ya badalti inflation aur interest rate expectations ki wajah se kaafi chote arsay mein khasa hil sakti hain, ek investor jo ek bari lump sum ek hi nuqte par market mein lagaye, woh na-khush-naseeb timing ka khatra rakhta hai — ek zor ki girawat se theek pehle invest karna — ek aise tareeke se jo zyada-volatility market mein zyada thandi market se waqai zyada maani-khez hai. Kayi maheenon ya saalon mein khareedariyan phaila kar, investor khud-ba-khud zyada shares khareedta hai jab qeematein waqti taur par dabi hon aur kam jab qeematein zyada hon, waqt ke saath average khareed qeemat ko hamwaar karte hue aur ek bare, ghalat-waqt par liye gaye investment faisle ka nafsiyati aur financial khatra kam karte hue. Yeh tareeqa is haqeeqat se bhi milta hai ke bohat se aam Pakistani savers asal mein invest-laaiq paisa kaise jama karte hain — regular mahina-warana income se, ek hi bari achanak amad se nahi — dollar cost averaging ko sirf ek risk-management technique nahi balke aksar sirf woh amli, fitri tareeqa banate hue jisse bohat se retail investors waqt ke saath apna portfolio banate hain, ek tareeqa jo Pakistan mein khaas taur par mutual fund systematic investment plans ke tarteeb aur marketing se mutaliq hai kyun ke yeh is regular-bachat pattern se milta hai.",
+    answer: "Dollar cost averaging — investing a fixed amount at regular intervals regardless of the current price, rather than investing a lump sum all at once — can be particularly well-suited to Pakistani retail investors given how volatile the broader macroeconomic backdrop (inflation, interest rates, currency movements) tends to be compared to more stable developed markets. Because Pakistani asset prices can swing significantly within fairly short periods due to political news, currency pressure, or shifting inflation and interest rate expectations, an investor who puts a large lump sum into the market at a single point risks unlucky timing — investing right before a sharp downturn — in a way that's genuinely more consequential in a higher-volatility market than in a calmer one. By spreading purchases across many months or years, an investor automatically buys more shares when prices are temporarily depressed and fewer when prices are elevated, smoothing out the average purchase price over time and reducing the psychological and financial risk of having made one large, badly-timed investment decision. This approach also suits the reality of how many ordinary Pakistani savers actually accumulate investable money in the first place — through regular monthly income rather than a single large windfall — making dollar cost averaging not just a risk-management technique but often simply the practical, natural way many retail investors build their portfolios over time, consistent with how mutual fund systematic investment plans are commonly structured and marketed in Pakistan specifically because they align with this regular-saving pattern.",
+    answerRomanUrdu: "Dollar cost averaging — ek fix raqam ko mukarrara waqfon par invest karna, maujooda qeemat se mustaqil, ek hi waqt mein lump sum invest karne ke bajaye — Pakistani retail investors ke liye khaas taur par munasib ho sakti hai yeh dekhte hue ke wide macroeconomic mahol (inflation, interest rates, currency ki halchal) zyada taraqqi-yafta, mustaqil markets ke mukable kitne ghair-mustaqil hotay hain. Kyun ke Pakistani asset prices siyasi khabron, currency dabao, ya badalti inflation aur interest rate expectations ki wajah se kaafi chote arsay mein khasa hil sakti hain, ek investor jo ek bari lump sum ek hi nuqte par market mein lagaye, woh na-khush-naseeb timing ka khatra rakhta hai — ek zor ki girawat se theek pehle invest karna — ek aise tareeke se jo zyada-volatility market mein zyada thandi market se waqai zyada maani-khez hai. Kayi maheenon ya saalon mein khareedariyan phaila kar, investor khud-ba-khud zyada shares khareedta hai jab qeematein waqti taur par dabi hon aur kam jab qeematein zyada hon, waqt ke saath average khareed qeemat ko hamwaar karte hue aur ek bare, ghalat-waqt par liye gaye investment faisle ka nafsiyati aur financial khatra kam karte hue. Yeh tareeqa is haqeeqat se bhi milta hai ke bohat se aam Pakistani savers asal mein invest-laaiq paisa kaise jama karte hain — regular mahina-warana income se, ek hi bari achanak amad se nahi — dollar cost averaging ko sirf ek risk-management technique nahi balke aksar sirf woh amli, fitri tareeqa banate hue jisse bohat se retail investors waqt ke saath apna portfolio banate hain, ek tareeqa jo Pakistan mein khaas taur par mutual fund systematic investment plans ke tarteeb aur marketing se mutaliq hai kyun ke yeh is regular-bachat pattern se milta hai.",
   },
   {
     id: "nq-invest-008",
@@ -8759,20 +7950,6 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
     answer: "The State Bank of Pakistan faces a genuinely harder monetary policy challenge than central banks in economies like the US or UK because those developed-market central banks generally benefit from decades of consistently low, stable inflation that has built deep public and market trust, meaning inflation expectations there tend to stay 'anchored' near the central bank's target even during temporary shocks, doing much of the inflation-fighting work automatically. When businesses and workers in a country with well-anchored expectations see a temporary inflation spike, they generally assume the central bank will bring it back down and don't significantly adjust their long-term wage and pricing behaviour, which helps the temporary shock fade without spiraling into persistent inflation. Pakistan, by contrast, has experienced repeated episodes of high, volatile inflation and periodic policy inconsistency over its economic history, meaning inflation expectations are far less firmly anchored — when prices spike, businesses and workers are more likely to assume further increases are coming and adjust their own pricing and wage demands accordingly, which can turn a temporary shock into more persistent, harder-to-reverse inflation through the kind of self-fulfilling expectations dynamic discussed elsewhere. This means the State Bank often needs to use larger, more decisive interest rate moves to achieve the same inflation-control effect that a more credible central bank could achieve with smaller adjustments, since Pakistan's monetary policy has to do more of the credibility-building work itself through actual demonstrated rate action, rather than benefiting from decades of accumulated trust doing some of that work automatically the way it does for central banks with longer track records of price stability.",
     answerRomanUrdu: "State Bank of Pakistan ko US ya UK jaisi economies ke central banks se waqai zyada mushkil monetary policy chunoti ka samna hai kyun ke woh taraqqi-yafta-market central banks aam taur par dahaiyon ki musalsal kam, mustaqil inflation se faida lete hain jisne gehra public aur market bharosa banaya hai, matlab wahan inflation expectations central bank ke target ke qareeb 'anchored' rehne ka rujhan rakhti hain waqti shocks ke dauran bhi, inflation se larne ka bohat sa kaam khud-kaar taur par karte hue. Jab achi tarah anchored expectations wale mulk mein businesses aur workers ek waqti inflation spike dekhte hain, woh aam taur par maante hain ke central bank usay wapas neeche le aayega aur apna lambi-muddat wage aur pricing rawayya khasa adjust nahi karte, jo waqti shock ko musalsal inflation mein spiral hone se bina khatam hone mein madad deta hai. Pakistan, iske mukable, ne apni economic tareekh mein zyada, ghair-mustaqil inflation aur waqtan fawqtan policy be-tarteebi ke baar baar daur dekhe hain, matlab inflation expectations kahin kam mazboot taur par anchored hain — jab qeematein spike karein, businesses aur workers zyada imkan rakhte hain ke aur izafe aane wale hain aur apni qeemat aur wage maangon ko us mutabiq adjust karte hain, jo waqti shock ko zyada musalsal, mushkil-se-palatne-laaiq inflation mein badal sakta hai us self-fulfilling expectations amal ke zariye jo kahin aur discuss hua. Iska matlab hai ke State Bank ko aksar bare, zyada faisal-kun interest rate moves istemal karne parte hain wohi inflation-control asar hasil karne ke liye jo ek zyada credible central bank chote adjustments se hasil kar sakta hai, kyun ke Pakistan ki monetary policy ko khud credibility-banane ka zyada kaam karna parta hai asal dikhaye gaye rate action ke zariye, dahaiyon ke jama shuda bharosay se faida lene ke bajaye jo khud-kaar taur par yeh kaam karta hai un central banks ke liye jin ka price stability ka lamba record hai.",
   },
-  {
-    id: "nq-stock-009",
-    aliases: ["why does psx see so much price movement specifically around budget announcements", "do listed companies' stock prices react immediately to new tax measures in the budget", "why is budget day considered such a high stakes trading day on the stock exchange"],
-    category: "Stock Market",
-    answer: "PSX often experiences significant price volatility on and immediately after federal budget announcement day because the budget directly determines tax rates, duties, and regulatory changes that can materially affect specific listed companies' and entire sectors' future profitability, giving investors concrete new information to immediately price into share values. A budget measure introducing or changing taxes on specific sectors — say, an increased tax on cement, banking sector windfall taxes, or changes to capital gains tax on stock market transactions themselves — can cause share prices in directly affected sectors to move sharply within minutes of the announcement, as investors rapidly reassess those companies' expected future earnings in light of the new tax burden or relief. Beyond sector-specific measures, the budget's overall fiscal stance — whether it signals a tighter or looser fiscal policy, how it addresses the deficit, and whether it aligns with or deviates from IMF program commitments — shapes broader investor sentiment about macroeconomic stability, currency outlook, and interest rate trajectory, all of which feed into overall market sentiment beyond just sector-specific tax changes. This combination of immediate, sector-specific impacts and broader macroeconomic signal-reading makes budget day one of the most closely watched and actively traded days on the PSX calendar each year, with brokerages and analysts often publishing rapid sector-by-sector assessments within hours of the budget speech specifically to help investors process the implications faster than they could by reading through the full budget documents themselves.",
-    answerRomanUrdu: "PSX par federal budget announcement ke din aur foran baad khasi price volatility hoti hai kyun ke budget tax rates, duties, aur regulatory tabdeeliyan seedha tay karta hai jo khaas listed companies aur poori sectors ki mustaqbil ki kamayi ko maani-khez taur par mutasir kar sakti hain, investors ko foran share values mein shamil karne ke liye asal nayi maloomat deti hai. Ek budget measure jo khaas sectors par tax shamil ya badle — masalan, cement par barha hua tax, banking sector ke windfall taxes, ya khud stock market transactions par capital gains tax mein tabdeeliyan — seedha mutasir sectors mein share prices ko announcement ke kuch minutes mein zor se hila sakta hai, jaise investors un companies ki ummeed shuda mustaqbil ki earnings ko naye tax bojh ya rahat ki roshni mein tezi se dobara parakhte hain. Sector-khaas measures se aage, budget ka overall fiscal stance — kya yeh tight ya loose fiscal policy ka signal deta hai, yeh deficit ko kaise handle karta hai, aur kya yeh IMF program commitments se milta hai ya hatata hai — wide investor jazbaat ko macroeconomic stability, currency outlook, aur interest rate trajectory ke baray mein shakal deta hai, yeh sab sirf sector-khaas tax tabdeeliyon se aage overall market jazbaat mein shamil hotay hain. Yeh fauri, sector-khaas asraat aur wide macroeconomic signal-reading ka mila jula amal budget day ko har saal PSX calendar par sab se ghaur se dekhe jaane wale aur active taur par trade hone wale dinon mein se ek banata hai, brokerages aur analysts aksar budget speech ke kuch ghanton mein tez sector-dar-sector assessments publish karte hain khaas taur par investors ko in natayij ko khud poore budget documents parhne se tez process karne mein madad ke liye.",
-  },
-  {
-    id: "nq-stock-010",
-    aliases: ["why might foreign portfolio investment in psx be considered more volatile than foreign direct investment", "is money invested in stocks less stable than money invested in building a factory", "why do economists distinguish hot money from more committed foreign investment"],
-    category: "Stock Market",
-    answer: "Foreign portfolio investment (FPI) — foreign money invested in PSX-listed stocks or government bonds — is generally considered far more volatile and prone to rapid reversal than foreign direct investment (FDI), where a foreign company invests in building or acquiring physical operations like a factory or business. The fundamental difference lies in liquidity and commitment: a foreign investor holding Pakistani stocks or Treasury Bills can typically sell that position and move their money out of the country within days or even hours if sentiment sours, simply by executing a sale through the exchange or secondary market, making portfolio investment what's sometimes informally called 'hot money' because of how quickly it can flow in and out in response to changing perceptions of risk or return. FDI, by contrast, is inherently illiquid and much harder to reverse quickly — a foreign company that has built a factory, hired staff, and established supply chains in Pakistan can't simply liquidate that investment and leave within days even if it wanted to, meaning FDI tends to represent a much more durable, long-term commitment to the country regardless of short-term sentiment shifts. This distinction matters enormously for financial stability: a country relying heavily on portfolio inflows to fund its current account deficit is more exposed to sudden capital flight if global risk appetite shifts or domestic conditions worsen, potentially triggering a rapid currency and reserve crisis, while a similar reliance on FDI provides a more stable, harder-to-reverse source of financing, which is part of why policymakers and the IMF generally view a financing mix weighted more toward FDI as healthier and more sustainable than one dominated by portfolio inflows, even though portfolio investment can sometimes be easier and faster to attract in the short term.",
-    answerRomanUrdu: "Foreign portfolio investment (FPI) — PSX-listed stocks ya government bonds mein foreign paisa — aam taur par foreign direct investment (FDI) se kahin zyada ghair-mustaqil aur jaldi palat sakne wala samjha jata hai, jahan ek foreign company physical operations banane ya khareedne mein invest karti hai jaisay factory ya business. Bunyadi farq liquidity aur commitment mein hai: ek foreign investor jo Pakistani stocks ya Treasury Bills rakhta hai, woh aam taur par us position ko bech kar apna paisa kuch dinon ya ghanton mein bhi mulk se bahar le ja sakta hai agar jazbaat kharab ho jaayein, sirf exchange ya secondary market ke zariye ek sale execute kar ke, jo portfolio investment ko woh ghair-rasmi taur par kabhi 'hot money' kaha jata hai banata hai is liye kyun ke yeh kitni jaldi khatre ya return ki badalti soch ke jawab mein aata aur jata hai. FDI, iske mukable, fitri taur par illiquid hai aur jaldi palatna kahin zyada mushkil hai — ek foreign company jisne Pakistan mein factory banayi ho, staff hire kiya ho, aur supply chains qaim ki hon, woh us investment ko foran liquidate kar ke kuch dinon mein nahi ja sakti chahe woh chahe, matlab FDI ek kahin zyada dair-pa, lambi-muddat commitment ko zahir karti hai mulk ke saath short-term jazbaat ki tabdeeliyon se mustaqil. Yeh farq financial stability ke liye bohat ahem hai: ek mulk jo apne current account deficit ko finance karne ke liye portfolio inflows par bohat zyada inhisar karta hai, woh achanak capital flight ke samne zyada khula hota hai agar global risk appetite badal jaye ya domestic halaat kharab ho jaayein, mumkin taur par ek tez currency aur reserve crisis ko hawa dete hue, jabke FDI par isi tarah ka inhisar ek zyada mustaqil, palatna mushkil financing zariya deta hai, yehi ek waja hai ke policymakers aur IMF aam taur par ek financing mix ko FDI ki taraf zyada wazan-daar zyada sehat-mand aur sustainable samajhte hain us se jis mein portfolio inflows hawi hon, chahe portfolio investment kabhi short term mein khainchna asaan aur tez ho sakta hai.",
-  },
 
   {
     id: "nq-ca-008",
@@ -8837,20 +8014,6 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
     category: "Foreign Reserves",
     answer: "Foreign reserves can decline even in weeks without any major scheduled debt repayment because reserves are continuously affected by the State Bank's ongoing, day-to-day market operations and the broader flow of foreign currency in and out of the country, not just by large, headline-grabbing debt events. The State Bank may sell Dollars into the interbank market on any given day to help smooth excessive Rupee volatility, as discussed elsewhere, which directly draws down reserves even without any debt maturity involved. Routine government and private sector import payments, ongoing smaller debt service obligations (interest payments on various loans, not just principal repayments on large headline debts), and valuation effects from holding reserves partly in currencies other than the Dollar or in gold (where price movements in those other assets affect the Dollar-denominated reserve figure even without any transaction occurring) can all cause reserves to fluctuate gradually from week to week. This is why financial analysts looking at weekly reserve figures generally try to understand the underlying drivers of any given week's change rather than assuming every reserve decline reflects a single identifiable large payment, since reserves are better understood as the net result of dozens of ongoing inflows and outflows happening continuously, only some of which are large, scheduled, and easily identifiable events like a Eurobond maturity or an IMF disbursement, with many others being smaller, routine, and less individually newsworthy but collectively still meaningful to the overall reserve trajectory.",
     answerRomanUrdu: "Foreign reserves un hafton mein bhi gir sakti hain jin mein koi bara scheduled debt repayment wajib na ho, kyun ke reserves musalsal State Bank ke jaari, rozmarra ke market operations aur mulk mein aane jane wali foreign currency ke wide flow se mutasir hoti hain, sirf bare, headline-banane wale debt waqiyaat se nahi. State Bank kisi bhi din interbank market mein Dollars bech sakta hai had se zyada Rupee halchal ko hamwaar karne mein madad ke liye, jaisa kahin aur discuss hua, jo seedha reserves ko kam karta hai bina kisi debt maturity ke shamil hue. Routine government aur private sector import payments, jaari chote debt service obligations (mukhtalif loans par interest payments, sirf bare headline debts par principal repayments nahi), aur kuch had tak Dollar se bahar currencies ya gold mein reserves rakhne se valuation asraat (jahan un dusray assets mein price ki halchal Dollar-denominated reserve figure ko mutasir karti hai bina kisi transaction ke hue) sab reserves ko hafta-dar-hafta dheere dheere hila sakte hain. Yehi waja hai ke weekly reserve figures dekhne wale financial analysts aam taur par kisi diye gaye hafte ki tabdeeli ki underlying wajohaat samajhne ki koshish karte hain, yeh maan kar nahi ke har reserve girawat kisi ek pehchani jaane wali bari payment ko zahir karti hai, kyun ke reserves ko musalsal ho rahe dahaiyon inflows aur outflows ka net natija samajhna behtar hai, jin mein se sirf kuch bare, scheduled, aur aasani se pehchani jaane wali waqiyaat hain jaisay Eurobond maturity ya IMF disbursement, bohat se dusre chote, routine, aur individually kam-khabar-banane wale hain lekin mila kar overall reserve trajectory ke liye phir bhi maani-khez hain.",
-  },
-  {
-    id: "nq-finmkt-011",
-    aliases: ["what is a market maker and why does pakistan's market need them", "who actually ensures there's always a buyer or seller available for a stock", "does someone make sure stocks can always be traded even if regular investors aren't actively buying or selling"],
-    category: "Financial Markets",
-    answer: "A market maker is a firm or trader that commits to continuously quoting both a buy price and a sell price for a particular security, standing ready to trade at those prices regardless of whether other investors happen to want to transact at that exact moment, which provides essential liquidity that keeps markets functioning smoothly even when natural buyer and seller interest doesn't perfectly align in real time. Without market makers, a less actively traded stock might have long stretches where no buyer and seller happen to want to trade at the same time, making it difficult for anyone needing to buy or sell quickly to find a counterparty, potentially causing wide, unpredictable price swings simply due to a temporary mismatch in who wants to trade at any given moment. Market makers profit from the spread between the price at which they buy (bid) and the price at which they sell (ask), essentially earning a small margin for providing this continuous liquidity service, while also taking on the risk of holding inventory of a security that could lose value before they're able to offload it. In less liquid markets like segments of PSX, where trading volume for many smaller or less popular stocks can be thin, market-making activity (whether through formal designated market maker arrangements or simply active proprietary trading desks willing to provide liquidity) plays a particularly important role in keeping those securities tradable, reducing the kind of extreme price volatility and wide bid-ask spreads that can otherwise develop in thinly traded markets lacking sufficient natural trading activity.",
-    answerRomanUrdu: "Market maker ek firm ya trader hai jo kisi khaas security ke liye musalsal ek buy price aur ek sell price quote karne ka commitment rakhta hai, un qeematon par trade karne ke liye tayar rehte hue chahe dusre investors theek us lamhe transact karna chahte hon ya nahi, jo zaroori liquidity deta hai jo markets ko aasani se chalte rehne deti hai chahe qudrati khareedar aur bechne wale ki dilchaspi real time mein theek mil na rahi ho. Market makers ke baghair, ek kam-active taur par trade hone wala stock lambay arsay tak khareedar aur bechne wala ek hi waqt trade karna chahte hue na pa sakta, kisi ke liye jaldi khareedna ya bechna mushkil banate hue ek counterparty dhoondna, mumkin taur par bare, na-andazay-laaiq price swings paida karte hue sirf kisi waqt mein kaun trade karna chahta hai ke waqti farq ki wajah se. Market makers spread se munafa kamate hain jis qeemat par woh khareedte hain (bid) aur jis qeemat par bechte hain (ask) ke darmiyan, asal mein is musalsal liquidity service ke liye ek chota margin kamate hue, jabke woh ek security ki inventory rakhne ka khatra bhi uthate hain jo unke usay nikalne se pehle apni qadar kho sakti hai. Kam liquid markets mein jaisay PSX ke kuch segments, jahan bohat se chote ya kam-mash'hoor stocks ke liye trading volume halka ho sakta hai, market-making activity (chahe formal designated market maker intezamaat ke zariye ya sirf active proprietary trading desks jo liquidity dene ke liye tayar hon) un securities ko trade-laaiq rakhne mein khaas ahem kirdaar nibhati hai, woh had se zyada price volatility aur wide bid-ask spreads kam karte hue jo warna kam-trade hone wale markets mein kaafi qudrati trading activity na hone ki wajah se ban sakte hain.",
-  },
-  {
-    id: "nq-finmkt-012",
-    aliases: ["why doesn't important after hours news always get reflected in price until the market opens", "if big news breaks at night does the stock price already account for it the next morning", "what happens to a stock's opening price after major overnight news"],
-    category: "Financial Markets",
-    answer: "When significant news breaks while a market like PSX is closed — overnight, over a weekend, or during a holiday — the price doesn't actually adjust in real time the way it would during active trading hours, since there's no continuous trading happening to process that information into a new price; instead, the market essentially has to 'catch up' all at once when trading resumes, often producing a sharp price gap between the previous closing price and the new opening price that reflects the market's collective reassessment based on the overnight news. This is why a stock's opening price the next trading session can differ significantly from where it closed previously, especially after major news like an unexpected political development, a surprise policy announcement, or significant company-specific news that emerged while the market was shut, since all the pent-up reaction from investors who would have traded on that news immediately, had the market been open, gets concentrated into the opening moments of the next session instead. This dynamic creates particular risk for investors holding positions through a closed period when significant news is anticipated or possible, since there's no way to react to or trade on breaking news until the market physically reopens, unlike markets that operate with extended or 24-hour trading sessions where price discovery can happen more continuously. This overnight gap risk is one of several practical reasons some investors choose to reduce position sizes or use protective strategies ahead of known events, like elections or major policy announcements, expected to occur while the market is closed.",
-    answerRomanUrdu: "Jab koi ahem khabar tab aati hai jab PSX jaisi market band ho — raat ko, weekend par, ya kisi chuti ke dauran — qeemat asal mein real time mein adjust nahi hoti jaisa active trading hours mein hoti, kyun ke woh maloomat ko nayi qeemat mein process karne ke liye koi musalsal trading nahi chal rahi hoti; iske bajaye, market ko asal mein trading dobara shuru hone par ek hi baar mein 'catch up' karna parta hai, aksar pichli closing price aur nayi opening price ke darmiyan ek tez price gap paida karte hue jo overnight khabar par mabni market ke jama shuda dobara andaze ko zahir karta hai. Yehi waja hai ke ek stock ki aglee trading session ki opening price pichli closing se khasi mukhtalif ho sakti hai, khaas taur par bari khabar jaisay ek ghair-mutawaqqa siyasi taraqqi, surprise policy announcement, ya khasi company-khaas khabar ke baad jo market band hone ke dauran zahir hui, kyun ke un investors ka sara jama shuda reaction jo us khabar par foran trade karte agar market khuli hoti, woh aglee session ke opening lamhon mein mutamarkiz ho jata hai. Yeh amal khaas khatra paida karta hai un investors ke liye jo positions rakhte hain ek band daur ke dauran jab khasi khabar ki ummeed ya imkan ho, kyun ke breaking news par reaction karne ya trade karne ka koi tareeqa nahi jab tak market physically dobara na khule, un markets ke ulat jo extended ya 24-hour trading sessions ke saath chalti hain jahan price discovery zyada musalsal ho sakti hai. Yeh overnight gap risk kuch wajohaat mein se ek hai jin ki wajah se kuch investors maloom waqiyaat se pehle, jaisay elections ya bari policy announcements, jo market band hone ke dauran hone ki ummeed ho, position sizes kam karna ya hifazat ki strategies istemal karna chuntay hain.",
   },
   {
     id: "nq-money-009",
@@ -8931,14 +8094,6 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
     answer: "Speculation or credible reports about a likely upcoming IMF agreement can move the Rupee exchange rate even before any deal is formally signed, because currency markets are forward-looking and traders try to price in expected future developments rather than waiting for them to actually happen. If credible news suggests Pakistan is close to securing an IMF program, market participants anticipate the positive effects that program would likely bring — improved investor confidence, the catalytic unlocking of other bilateral and multilateral financing, and reduced near-term default or crisis risk — and may begin adjusting their currency positions in anticipation, potentially causing the Rupee to strengthen somewhat or stabilize even before the program is officially finalized. Conversely, if talks appear to be stalling, breaking down, or facing serious disagreement, that negative signal can cause the Rupee to weaken in anticipation of the financing and credibility benefits not materializing, or materializing later than hoped, even though nothing has technically changed in Pakistan's actual current reserves or trade position at that exact moment. This forward-looking pricing behavior means that currency markets often appear to react to news and rumors rather than to concrete, completed events, which can feel disconcerting to observers expecting the exchange rate to only move once something is officially confirmed, but it reflects normal, rational market behavior where traders try to act on the best available information about likely future outcomes rather than waiting passively for formal confirmation that would, by the time it arrives, already be widely anticipated and therefore less informative to act on.",
     answerRomanUrdu: "Ek mumkin aane wale IMF agreement ke baray mein speculation ya mustanad reports Rupee exchange rate ko hila sakti hain kisi deal ke rasmi taur par sign hone se pehle hi, kyun ke currency markets aagay dekhne wali hoti hain aur traders ummeed shuda mustaqbil ki taraqqi ko qeemat mein shamil karne ki koshish karte hain, unke asal mein hone ka intezar karne ke bajaye. Agar mustanad khabar batati hai ke Pakistan ek IMF program hasil karne ke qareeb hai, market participants un positive asraat ki ummeed karte hain jo woh program shayad layega — behtar investor confidence, dusri bilateral aur multilateral financing ka catalytic khulna, aur kam qareebi-muddat default ya crisis risk — aur shayad ummeed mein apni currency positions adjust karna shuru kar dein, mumkin taur par Rupee ko kuch mazboot ya mustaqil banate hue program rasmi taur par finalize hone se pehle hi. Iske ulat, agar baat-cheet rukti, tooti, ya sangin ikhtilaf ka samna karti nazar aaye, to woh negative signal Rupee ko us ummeed mein kamzor kar sakta hai ke financing aur credibility ke faiday zahir nahi honge, ya ummeed se der se honge, chahe Pakistan ki asal maujooda reserves ya trade position mein us theek lamhe par technically kuch nahi badla. Yeh aagay-dekhne wali pricing rawayya matlab hai ke currency markets aksar khabron aur shaaeyat par reaction karti nazar aati hain, theek, mukammal waqiyaat par nahi, jo un observers ke liye pareshan-kun mehsoos ho sakta hai jo exchange rate ko sirf kisi cheez ke rasmi taur par confirm hone par hilne ki ummeed karte hain, lekin yeh normal, samajhdaar market rawayya zahir karta hai jahan traders mumkin mustaqbil ke natayij ke baray mein behtareen mojood maloomat par amal karne ki koshish karte hain, rasmi tasdeeq ka mahaul mein intezar karne ke bajaye jo, jab tak aaye, already wide taur par ummeed-shuda ho aur is liye us par amal karne ke liye kam maloomat-afza ho.",
   },
-
-  {
-    id: "nq-invest-009",
-    aliases: ["why might investing in a mutual fund be better for a first time investor than picking individual stocks", "should a beginner start with mutual funds instead of buying individual psx stocks", "why do financial advisors often recommend funds over individual stock picking for new investors"],
-    category: "Investment",
-    answer: "Mutual funds are often recommended over individual stock-picking for first-time investors because they provide instant diversification and professional management, addressing two of the biggest challenges a beginner faces without requiring deep market knowledge or constant monitoring. A new investor with a modest amount of money to invest typically can't afford to buy meaningful stakes in enough different companies to be properly diversified on their own — buying just two or three individual stocks leaves an investor heavily exposed to those specific companies' fortunes — while a single mutual fund investment, even a small one, instantly provides exposure to dozens of underlying securities the fund holds, spreading risk the way discussed elsewhere regarding diversification's importance. Mutual funds are also actively managed by professional fund managers who research companies, monitor portfolios, and make buy-and-sell decisions full-time, a level of ongoing analysis a first-time investor balancing other responsibilities typically can't replicate on their own, especially while still learning how to evaluate individual companies and interpret market-moving news and data. This doesn't mean individual stock-picking is never appropriate — many experienced investors do build individual stock portfolios over time as their knowledge and confidence grow — but starting with mutual funds lets a beginner gain market exposure and begin earning the benefits of investing and compounding immediately, while building the financial knowledge and experience that might eventually support more direct, individual stock investing later on, rather than risking a poorly-informed, overly concentrated bet on just one or two companies right from the start.",
-    answerRomanUrdu: "Mutual funds aksar pehli baar invest karne walay logon ke liye individual stock-picking se behtar tajweez kiye jaate hain kyun ke yeh foran diversification aur professional management dete hain, do sab se bare chunotiyon ko hal karte hue jin ka samna ek beginner ko bina gehri market jankari ya musalsal nigrani ke karna parta. Ek naya investor jis ke pas invest karne ke liye moderate paisa ho, woh aam taur par kaafi mukhtalif companies mein maani-khez hissay khareedne ki taqat nahi rakhta apne khud ko theek tarah diversify karne ke liye — sirf do ya teen individual stocks khareedna investor ko un khaas companies ke naseeb ke samne khasa khol deta hai — jabke ek mutual fund investment, chahe chota ho, foran fund ki rakhi hui dahaiyon underlying securities mein exposure deta hai, khatre ko phailate hue jaisa kahin aur diversification ki ahmiyat ke baray mein discuss hua. Mutual funds professional fund managers ke zariye active taur par manage bhi hotay hain jo companies par research karte hain, portfolios ki nigrani karte hain, aur full-time khareedne-bechne ke faislay karte hain, ek level ki musalsal tajzia jo ek pehli baar invest karne wala shaks dusri zimmedariyan balance karte hue aam taur par khud reproduce nahi kar sakta, khaas taur par jab abhi woh seekh raha ho ke individual companies ko kaise parakhe aur market-hilane wali khabren aur data ko kaise samjhe. Iska matlab yeh nahi ke individual stock-picking kabhi munasib nahi — bohat se tajurbakaar investors waqt ke saath khud individual stock portfolios banate hain jaise unka ilm aur aitemaad barhta hai — lekin mutual funds se shuru karna ek beginner ko market exposure hasil karne aur investing aur compounding ke faiday foran kamana shuru karne deta hai, woh financial ilm aur tajurba banate hue jo aakhir mein zyada seedhi, individual stock investing ki himayat kar sake baad mein, sirf ek ya do companies par shuru se hi ek kam-maloomat, had se zyada mutamarkiz bet lagane ka khatra lene ke bajaye.",
-  },
   {
     id: "nq-invest-010",
     aliases: ["why does risk tolerance differ so much between a young investor and someone near retirement", "why can a 25 year old afford to take more investment risk than a 60 year old", "does age actually matter when deciding how aggressively to invest"],
@@ -8988,13 +8143,6 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
     category: "Remittances",
     answer: "A slowdown in Gulf construction activity tends to affect remittances from certain Pakistani provinces and districts more severely than others because, as discussed elsewhere regarding the geographic concentration of migration patterns, specific regions historically sent disproportionately large numbers of workers into Gulf construction and related labour-intensive sectors, meaning those same regions face a concentrated exposure to any slowdown in that specific industry. If large-scale Gulf infrastructure or construction projects slow down due to lower oil revenue, shifting government priorities, or project completion cycles ending without enough new projects launching to replace them, the resulting job losses or reduced overtime and bonus opportunities disproportionately affect workers from the specific source regions that have historically supplied that labour, rather than being evenly felt across all of Pakistan's provinces and districts. This means national-level remittance statistics can mask significant underlying regional variation: an aggregate small decline in national remittances might represent a genuinely severe, concentrated economic shock for specific construction-worker-sending districts, even while other regions whose overseas workers are concentrated in different sectors (like domestic services, healthcare, or other industries less exposed to the construction slowdown) see little change in their own remittance inflows. This regional concentration of sector-specific exposure is part of why local economic conditions in heavy-remittance-sending areas can sometimes diverge meaningfully from the broader national economic narrative, depending on what's happening in the very specific overseas industries those particular communities' migrant workers are concentrated in.",
     answerRomanUrdu: "Gulf construction activity mein slowdown Pakistan ke kuch provinces aur districts se remittances ko dusron se zyada sangin taur par mutasir karta hai, kyun ke, jaisa kahin aur migration patterns ki geographic concentration ke baray mein discuss hua, khaas ilaqon ne tareekhi taur par Gulf construction aur mutaliq labour-intensive sectors mein na-barabar zyada tadaad mein workers bheje, matlab wohi ilaqe is khaas industry mein kisi slowdown ke ek mutamarkiz exposure ka samna karte hain. Agar bare-scale Gulf infrastructure ya construction projects kam oil revenue, badalti government tarjihaat, ya naye projects ke kaafi launch hone ke baghair project completion cycles khatam hone ki wajah se dheeme ho jaayein, natija mein hone wali naukrian khona ya kam overtime aur bonus mauqe un khaas source regions ke workers ko na-barabar mutasir karte hain jinhone tareekhi taur par yeh labour supply ki, Pakistan ke sab provinces aur districts mein barabar mehsoos hone ke bajaye. Iska matlab hai ke qaumi-level remittance statistics khasi underlying regional ikhtilaf chupa sakti hain: qaumi remittances mein ek aggregate chota girawat khaas construction-worker-bhejne wale districts ke liye ek waqai sangin, mutamarkiz economic shock zahir kar sakta hai, jabke dusre ilaqe jin ke overseas workers mukhtalif sectors mein mutamarkiz hain (jaisay domestic services, healthcare, ya dusri industries jo construction slowdown se kam khuli hon) apni remittance inflows mein kam tabdeeli dekhte hain. Sector-khaas exposure ki yeh regional concentration ek waja hai ke zyada-remittance-bhejne walay ilaqon mein local economic halaat kabhi wide qaumi economic narrative se maani-khez taur par alag ho sakte hain, depending on us khaas overseas industries mein kya ho raha hai jin mein in khaas communities ke migrant workers mutamarkiz hain.",
-  },
-  {
-    id: "nq-stock-011",
-    aliases: ["why does the kse-100 index only include certain companies and not every single company listed on psx", "how are companies actually selected for the kse-100 index", "what determines whether a company makes it into the benchmark index"],
-    category: "Stock Market",
-    answer: "The KSE-100 index includes only a curated selection of around 100 companies rather than every company listed on PSX, because a benchmark index is specifically designed to provide a representative, meaningful snapshot of overall market performance, and including every single listed company, including very small, thinly-traded, or illiquid ones, would dilute that representativeness and make the index less useful and harder to track or replicate through investment products. Companies are generally selected and periodically reviewed based on criteria like market capitalization (favouring larger, more economically significant companies), trading liquidity (ensuring the included companies are actively traded enough that the index reflects real-time price discovery rather than stale, rarely-updated prices), and free-float considerations (the portion of shares actually available for public trading rather than locked up in controlling shareholders' hands), with the specific company composition reviewed and adjusted periodically as companies grow, shrink, get acquired, or as new companies become large and liquid enough to warrant inclusion. This selective methodology means the KSE-100's movement reflects the performance of Pakistan's largest, most actively traded companies specifically, which collectively represent a substantial majority of total market capitalization despite being a small fraction of the total number of listed companies, making it a reasonably representative proxy for overall market sentiment and performance even though it technically excludes most smaller, less liquid listed companies whose individual movements have comparatively little weight in the broader market's overall direction anyway.",
-    answerRomanUrdu: "KSE-100 index PSX par listed har company ke bajaye sirf taqreeban 100 companies ka ek chuna gaya intikhab shamil karta hai, kyun ke ek benchmark index khaas taur par overall market performance ka ek numayanda, maani-khez snapshot dene ke liye banaya gaya hai, aur har ek listed company shamil karna, bohat chooti, halki-trade, ya illiquid companies samet, us numayandagi ko halka kar deta aur index ko kam mufeed aur track ya investment products ke zariye reproduce karna mushkil banata. Companies aam taur par market capitalization (bari, zyada economically maani-khez companies ko tarjeeh dete hue), trading liquidity (yeh yaqeeni karte hue ke shamil companies kaafi active taur par trade hoti hain ke index real-time price discovery zahir kare, purani, kam-update hone wali qeematein nahi), aur free-float ki soochon (woh hissa shares ka jo asal mein public trading ke liye mojood hai, controlling shareholders ke haath mein band na ho) ki bina par chuni aur waqtan fawqtan dobara parkhi jaati hain, khaas company composition ko waqtan fawqtan dekha aur adjust kiya jata hai jaise companies barhti, simati, khareedi jaati hain, ya jaise nayi companies itni bari aur liquid ho jaayein ke unhe shamil karna munasib lage. Yeh selective methodology matlab hai ke KSE-100 ki halchal khaas taur par Pakistan ki sab se bari, sab se active taur par trade hone wali companies ki performance zahir karti hai, jo mila kar total market capitalization ka khasa hissa zahir karti hain chahe woh total listed companies ki tadaad ka chota hissa hon, isay overall market jazbaat aur performance ke liye ek munasib numayanda proxy banate hue chahe yeh technically zyada tar chote, kam liquid listed companies ko bahar rakhta hai jin ki individual halchal wide market ki overall simat mein nisbatan kam wazan rakhti hai waise bhi.",
   },
 
   {
@@ -9250,13 +8398,6 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
     answer: "Income earned by Pakistanis working remotely as freelancers for foreign clients, paid through platforms like Upwork, Fiverr, or direct international bank transfers, is technically classified in balance-of-payments accounting as a services export rather than as a remittance, even though it shares some surface similarities with traditional remittances in that it represents foreign currency earned by a Pakistani's labour and brought into the country. The distinction matters because remittances specifically refer to transfers between individuals, typically a worker abroad sending money to family at home, while freelance earnings represent payment for an actual service rendered (writing, design, programming, virtual assistance, and similar work) to a foreign client, which fits the definition of a services export — Pakistan exporting a service in exchange for foreign currency — much like the IT outsourcing exports discussed elsewhere, just at an individual freelancer level rather than through a registered company. This classification distinction has practical implications for how this growing income source gets tracked and reported: as remote freelance work has grown substantially in Pakistan in recent years, capturing this income accurately in official statistics has become more important, but also more challenging, since payments often flow through informal channels, foreign payment platforms not always fully integrated with Pakistan's formal banking and statistical reporting systems, or get held in foreign currency rather than promptly converted and documented, meaning Pakistan's official services export figures likely still understate the true scale of this rapidly growing freelance economy, similar to broader informal economy measurement challenges discussed elsewhere.",
     answerRomanUrdu: "Pakistanion ki income jo woh remotely foreign clients ke liye freelancers ke taur par kamate hain, platforms jaisay Upwork, Fiverr, ya seedha international bank transfers ke zariye ada ki jaati hai, technically balance-of-payments accounting mein ek services export ke taur par classify hoti hai, remittance ke taur par nahi, chahe yeh traditional remittances se kuch upri taur par milti hai is maani mein ke yeh ek Pakistani ki mehnat se kamayi gayi foreign currency zahir karti hai jo mulk mein laayi jaati hai. Yeh farq ahem hai kyun ke remittances khaas taur par afraad ke darmiyan transfers ko zahir karti hain, aam taur par bahar kaam karne wala worker ghar khandan ko paisa bhejta hai, jabke freelance earnings ek asal di gayi service (likhna, design, programming, virtual assistance, aur isi tarah ka kaam) ke liye ek foreign client ko payment zahir karti hain, jo services export ki taarif se milti hai — Pakistan ka foreign currency ke badle ek service export karna — kahin aur discuss ki gayi IT outsourcing exports ki tarah hi, sirf individual freelancer level par, registered company ke zariye nahi. Yeh classification farq is barhti income zariye ko track aur report karne ka amli ahmiyat rakhta hai: jaise remote freelance kaam Pakistan mein recent saalon mein khasa barha hai, is income ko official statistics mein theek tareeke se pakarna zyada ahem ho gaya hai, lekin zyada mushkil bhi, kyun ke payments aksar informal channels se chalti hain, foreign payment platforms hamesha Pakistan ke formal banking aur statistical reporting systems se poori tarah integrated nahi hote, ya foreign currency mein rakhi jaati hain foran tabdeel aur documented hone ke bajaye, matlab Pakistan ke official services export figures shayad ab bhi is tezi se barhti freelance economy ke asal size ko kam dikhate hain, kahin aur discuss ki gayi wide informal economy measurement chunotiyon ki tarah.",
   },
-  {
-    id: "nq-stock-012",
-    aliases: ["why might a stock's removal from the kse-100 index itself cause its price to drop", "does getting kicked out of the benchmark index actually hurt a company's share price", "why does index inclusion or exclusion matter beyond just tracking purposes"],
-    category: "Stock Market",
-    answer: "A stock's removal from the KSE-100 index can cause its share price to drop, somewhat independent of anything fundamentally changing about the company's actual business, because index membership itself drives a certain amount of investment demand that has little to do with company-specific analysis. Many institutional investors, mutual funds, and index-tracking investment products are mandated or strongly inclined to hold positions reflecting the benchmark index's composition, meaning when a stock is included in the KSE-100, these index-related buyers create a baseline level of demand for that stock simply because it's in the index, regardless of whether they've done independent research suggesting the company is attractive on its own merits. When a stock gets removed from the index — typically because it no longer meets criteria like minimum market capitalization or trading liquidity — index-tracking funds and investors with index-related mandates are likely to sell their holdings to align with the new index composition, creating a wave of selling pressure tied purely to the index change itself rather than to any new negative information about the company's underlying business or prospects. This phenomenon, sometimes called the 'index effect,' illustrates that stock prices aren't purely a reflection of fundamental company analysis at all times — they're also influenced by mechanical, rules-based investment flows tied to benchmark membership, meaning company management and investors alike pay close attention to a stock's index status as something with real, independent price implications beyond what the company's actual underlying business performance might suggest on its own.",
-    answerRomanUrdu: "Ek stock ka KSE-100 index se hatna uski share price ko gira sakta hai, company ke asal business mein bunyadi taur par kuch badle baghair, kyun ke index membership khud ek mikdar mein investment demand chalata hai jis ka company-khaas tajzia se kam taluq hai. Bohat se institutional investors, mutual funds, aur index-tracking investment products benchmark index ki composition zahir karne wali positions rakhne ke pabandh hain ya khasi rujhan rakhte hain, matlab jab koi stock KSE-100 mein shamil ho, yeh index-mutaliq khareedar us stock ke liye demand ka ek baseline level banate hain sirf is liye kyun ke yeh index mein hai, chahe unhone independent research ki ho ya nahi jo zahir kare ke company apne taur par attractive hai. Jab koi stock index se hata diya jaye — aam taur par kyun ke yeh ab minimum market capitalization ya trading liquidity jaisi shartein poori nahi karta — index-tracking funds aur index-mutaliq mandates wale investors apni holdings bechne ka imkan rakhte hain nayi index composition ke saath milane ke liye, ek selling pressure ki lehar paida karte hue jo sirf index ki tabdeeli se judi hoti hai, company ke underlying business ya imkanat ke baray mein kisi nayi negative maloomat se nahi. Yeh waqia, jise kabhi 'index effect' kaha jata hai, zahir karta hai ke stock prices har waqt sirf fundamental company tajzia ko zahir nahi karti — woh mechanical, rules-based investment flows se bhi mutasir hoti hain jo benchmark membership se judi hain, matlab company management aur investors dono kisi stock ki index status ko asal, mustaqil price ahmiyat wali cheez ke taur par dekhte hain, sirf company ki asal underlying business performance jo zahir kare us se aage.",
-  },
 
   {
     id: "nq-monpol-010",
@@ -9471,14 +8612,6 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
     answer: "Some Pakistani businesses maintain foreign currency accounts, typically Dollar-denominated, even while operating largely or entirely within the domestic market, mainly to manage currency risk on specific transactions or obligations that are themselves Dollar-denominated, such as imported raw material payments, foreign loan repayments, or royalty and licensing fees owed to foreign partners. A business that regularly needs to make Dollar payments for imported inputs can hold a Dollar account to receive and hold foreign currency (perhaps from export sales, if it has any, or through periodic Rupee-to-Dollar conversion) specifically earmarked for those upcoming Dollar obligations, avoiding the need to convert Rupees to Dollars at potentially unfavourable rates each time a payment is due, and instead converting when rates are more favourable or simply holding sufficient Dollar balance to meet known upcoming needs without repeated conversion transaction costs. This practice also provides a natural hedge against Rupee depreciation for businesses with significant Dollar-denominated costs: if the Rupee weakens, a business holding Dollar reserves doesn't need to find additional Rupees to cover the same Dollar obligation, since the Dollars are already set aside regardless of how the exchange rate subsequently moves. Pakistani regulations governing foreign currency accounts, including specific rules around what types of businesses and transactions qualify for holding such accounts and any limits on amounts, are designed to allow this kind of legitimate currency risk management for businesses with genuine foreign currency exposure while maintaining appropriate oversight, reflecting a recognition that even domestically-focused businesses can have legitimate, ongoing needs to manage exposure to currency movements given how integrated many supply chains are with imported inputs.",
     answerRomanUrdu: "Kuch Pakistani businesses foreign currency accounts rakhti hain, aam taur par Dollar-denominated, chahe woh zyada tar ya poori tarah domestic market mein kaam karti hon, zyada tar khaas transactions ya obligations par currency risk manage karne ke liye jo khud Dollar-denominated hon, jaisay imported raw material payments, foreign loan repayments, ya foreign partners ko wajib royalty aur licensing fees. Ek business jisay imported inputs ke liye baar baar Dollar payments karni hon, woh ek Dollar account rakh sakta hai foreign currency lene aur rakhne ke liye (shayad export sales se, agar koi hon, ya waqtan fawqtan Rupee-to-Dollar conversion se) khaas taur par un aane wale Dollar obligations ke liye mukarrara, har baar payment wajib hone par mumkin na-munasib rates par Rupee Dollar mein tabdeel karne ki zaroorat se bachte hue, iske bajaye jab rates zyada munasib hon to tabdeel karte hue ya sirf kaafi Dollar balance rakhte hue jo bina baar baar conversion transaction costs ke maloom aane wali zaroorat poori kar sake. Yeh amal un businesses ke liye Rupee depreciation ke khilaf ek qudrati hedge bhi deta hai jin ke khasi Dollar-denominated kharchay hon: agar Rupee kamzor ho, ek business jo Dollar reserves rakhta ho, usay isi Dollar obligation ko poora karne ke liye izafi Rupay dhoondne ki zaroorat nahi, kyun ke Dollars already alag rakhe gaye hain, exchange rate baad mein kuch bhi kare. Foreign currency accounts ko control karne wali Pakistani regulations, khaas qawaid samet ke kaunsi qisam ki businesses aur transactions aise accounts rakhne ke qabil hain aur raqam par koi hadood, asal foreign currency exposure rakhne wali businesses ke liye is qisam ki qaanooni currency risk management ki ijazat dene ke liye banayi gayi hain, munasib nigrani qaim rakhte hue, yeh tasleem karte hue ke domestically-focused businesses ko bhi currency ki halchal se exposure manage karne ki qaanooni, jaari zaroorat ho sakti hai yeh dekhte hue ke bohat si supply chains imported inputs ke saath kitni integrated hain.",
   },
-
-  {
-    id: "nq-invest-012",
-    aliases: ["why might pakistani investors face different capital gains tax treatment for short term versus long term stock holdings", "does how long i hold a stock in pakistan affect how much tax i pay on the profit", "why does holding period matter for capital gains tax on psx shares"],
-    category: "Investment",
-    answer: "Pakistan's capital gains tax treatment for stock market investments has historically distinguished between holding periods, generally applying a higher effective tax rate to gains on shares held for shorter periods and progressively lower rates (or exemptions, depending on the specific tax regime in effect at a given time) for shares held longer, a structure designed to encourage longer-term investment over short-term speculative trading. The underlying policy rationale reflects a common view among policymakers that short-term trading driven by quick price movements contributes less to genuine capital formation and stable, productive investment in the economy compared to longer-term holdings, where investors are more likely betting on a company's underlying business fundamentals and growth prospects rather than short-term price fluctuations, justifying differential tax treatment that rewards patience and genuine investment over rapid speculative trading. This holding-period-based tax structure means that an investor's actual after-tax return on an otherwise identical stock market gain can differ meaningfully depending purely on how long they held the position, making the tax implications of timing a sale an important practical consideration alongside the purely investment-related question of whether it's a good time to sell. Because Pakistan's specific capital gains tax rates, holding period thresholds, and exemptions have been adjusted multiple times across different budgets and tax years, investors generally need to check the currently applicable rules for their specific situation rather than assuming a fixed, unchanging tax treatment, since this is one of the more frequently revised areas of Pakistan's tax code, often featuring in annual budget announcements discussed elsewhere.",
-    answerRomanUrdu: "Pakistan ka capital gains tax treatment stock market investments ke liye tareekhi taur par holding periods mein farq karta raha hai, aam taur par chote arsay ke liye rakhe gaye shares ke munafa par zyada moassir tax rate lagata hai aur progressively kam rates (ya exemptions, us waqt lagu khaas tax regime par mabni) lambay arsay ke liye rakhe gaye shares par, ek structure jo lambi-muddat investment ko short-term speculative trading se zyada hosla dene ke liye banaya gaya hai. Underlying policy mantiq ek aam soch zahir karta hai policymakers ke darmiyan ke tez price movements se chalti short-term trading economy mein asal capital formation aur mustaqil, productive investment mein kam hissa daalti hai un lambi-muddat holdings ke mukable, jahan investors zyada imkan rakhte hain ke woh company ke underlying business fundamentals aur growth imkanat par bet laga rahe hon, short-term price ki halchal par nahi, mukhtalif tax treatment ko justify karte hue jo sabar aur asal investment ko tez speculative trading se zyada faida de. Yeh holding-period-based tax structure matlab hai ke investor ka asal after-tax return ek warna yaksaan stock market gain par sirf is par mabni khasa mukhtalif ho sakta hai ke usne position kitna arsa rakhi, kisi sale ki timing ke tax natayij ko ek ahem amli soch banate hue khaali investment-mutaliq sawal ke saath ke kya yeh bechne ka acha waqt hai. Kyun ke Pakistan ke khaas capital gains tax rates, holding period thresholds, aur exemptions mukhtalif budgets aur tax years mein kayi baar adjust hue hain, investors ko aam taur par apni khaas soorat ke liye maujooda lagu qawaid check karna chahiye, ek fix, na-badle tax treatment maan kar chalne ke bajaye, kyun ke yeh Pakistan ke tax code ke un zyada baar baar revise hone wale hisson mein se ek hai, aksar saalana budget announcements mein nazar aata hai jo kahin aur discuss hue.",
-  },
   {
     id: "nq-spi-013",
     aliases: ["why might government subsidized items create distortions in how spi reflects true market prices", "does spi accurately capture prices when some items are subsidized by the government", "how do energy subsidies affect the accuracy of spi as a market price indicator"],
@@ -9670,14 +8803,6 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
     category: "Banking System",
     answer: "Banks operating Islamic banking windows or divisions alongside their main conventional banking operations face unique oversight and operational challenges centered on maintaining genuine, verifiable separation between the two business lines, since mixing Sharia-compliant Islamic banking funds and operations with conventional interest-based banking would undermine the religious integrity that customers using the Islamic window are specifically seeking. Regulatory frameworks governing these mixed-model banks typically require separate accounting, separate fund pools (so that deposits placed in the Islamic window are genuinely invested only in Sharia-compliant assets and activities, not commingled with the conventional bank's broader interest-based lending), and often a separate Sharia advisory or supervisory board specifically overseeing the Islamic banking division's compliance, distinct from the bank's general conventional banking governance. This separation requirement creates additional operational complexity and cost for banks choosing this mixed model compared to either a fully conventional bank or a fully dedicated Islamic bank, since maintaining genuinely segregated systems, reporting, and compliance oversight for two parallel banking philosophies within one institution requires more sophisticated internal controls than running either model alone. Despite this added complexity, the Islamic banking window model has remained popular among many Pakistani banks specifically because it allows them to capture growing Islamic banking demand, discussed elsewhere, without abandoning their existing conventional customer base and infrastructure, representing a pragmatic middle path between full conversion to Islamic banking and missing out on this growing market segment entirely, even though it requires the bank to manage the genuine operational and compliance complexity of running what are, in practice, two distinct banking businesses under one corporate roof.",
     answerRomanUrdu: "Banks jo apni asal conventional banking operations ke saath Islamic banking windows ya divisions chalati hain, unhe unique oversight aur operational chunotiyon ka samna hai jo dono business lines ke darmiyan asal, verify-laaiq alag rakhne par markaz hai, kyun ke Sharia-compliant Islamic banking funds aur operations ko conventional interest-based banking ke saath mila dena us mazhabi imandaari ko kamzor karega jo Islamic window istemal karne wale customers khaas taur par chahte hain. In mixed-model banks ko control karne wale regulatory frameworks aam taur par alag accounting, alag fund pools (taa ke Islamic window mein rakhi gayi deposits asal mein sirf Sharia-compliant assets aur activities mein invest hon, bank ki wide interest-based lending mein mila kar nahi) maangtay hain, aur aksar ek alag Sharia advisory ya supervisory board jo khaas taur par Islamic banking division ki compliance ki nigrani kare, bank ki general conventional banking governance se alag. Yeh separation requirement un banks ke liye izafi operational pechidgi aur kharch paida karti hai jo yeh mixed model chuntay hain, ek poori tarah conventional bank ya ek poori tarah dedicated Islamic bank ke mukable, kyun ke ek idaray ke andar do mutawazi banking philosophies ke liye asal taur par alag systems, reporting, aur compliance oversight qaim rakhna kisi ek model ko akele chalane se zyada mahir andaroni controls maangta hai. Is izafi pechidgi ke bawajood, Islamic banking window model bohat si Pakistani banks mein mash'hoor raha hai khaas taur par is liye kyun ke yeh unhe barhti Islamic banking demand pakarne deta hai, jo kahin aur discuss hui, apni maujooda conventional customer base aur infrastructure chore baghair, mukammal Islamic banking mein tabdeeli aur is barhte market segment ko poori tarah khone ke darmiyan ek amli darmiyani raasta zahir karte hue, chahe isay bank se asal operational aur compliance pechidgi manage karne ki zaroorat hoti hai jo amli taur par, ek corporate chhat ke neeche do alag banking businesses chalane ki hai.",
-  },
-
-  {
-    id: "nq-stock-013",
-    aliases: ["why does psx's market capitalization to gdp ratio matter as a benchmark for stock market development", "is pakistan's stock market considered small or large relative to international standards", "what does a low market cap to gdp ratio say about a country's financial development"],
-    category: "Stock Market",
-    answer: "The ratio of a stock market's total capitalization to the country's GDP serves as a widely used benchmark for gauging how developed and deep a country's capital market is relative to its overall economy, and Pakistan's ratio has historically been on the lower side compared to many emerging and developed markets, reinforcing points discussed elsewhere about PSX's size relative to Pakistan's broader economy. A higher market-cap-to-GDP ratio generally indicates that a larger share of the economy's productive activity is organized through publicly listed, tradeable companies rather than private, unlisted, or informal businesses, suggesting a more mature capital market that channels a meaningful share of national savings into productive investment through formal equity markets. Pakistan's comparatively low ratio reflects several of the factors discussed elsewhere — limited retail investor participation, a large informal economy operating outside listed corporate structures, and many family-owned businesses that have no need or desire to list publicly — meaning this single ratio serves as a useful, internationally comparable summary statistic capturing multiple underlying structural characteristics of Pakistan's economy and financial system at once. Policymakers and capital market regulators sometimes cite improving this ratio as a long-term development goal, recognizing that a deeper, larger stock market relative to the economy would mean more companies accessing growth capital through public markets, more household savings flowing into productive investment, and a financial system less narrowly dependent on bank lending alone, though achieving meaningful improvement requires addressing the same underlying participation, trust, and informal-economy challenges that explain the current low ratio rather than being something that can be directly targeted through capital market policy alone.",
-    answerRomanUrdu: "Stock market ki total capitalization ka mulk ke GDP se ratio ek wide istemal hone wala benchmark hai yeh parakhne ke liye ke mulk ka capital market apni overall economy ke mukable kitna taraqqi-yafta aur gehra hai, aur Pakistan ka ratio tareekhi taur par bohat se emerging aur developed markets ke mukable kam raha hai, kahin aur discuss kiye gaye PSX ke Pakistan ki wide economy ke mukable size ke nuqaat ko mazboot karte hue. Ek zyada market-cap-to-GDP ratio aam taur par zahir karta hai ke economy ki productive activity ka bara hissa publicly listed, trade-laaiq companies ke zariye tarteeb-shuda hai, private, unlisted, ya informal businesses ke bajaye, ek zyada paka capital market ko zahir karte hue jo qaumi savings ka maani-khez hissa formal equity markets ke zariye productive investment mein le jata hai. Pakistan ka nisbatan kam ratio kahin aur discuss kiye gaye kayi wajohaat zahir karta hai — mehdood retail investor shumooliyat, ek bara informal economy jo listed corporate structures se bahar kaam karti hai, aur bohat si khandani malikiat wali businesses jin ko publicly list hone ki zaroorat ya khwahish nahi — matlab yeh akela ratio Pakistan ki economy aur financial system ke kayi underlying structural khasiyaat ko ek hi waqt mein pakarne wala mufeed, internationally comparable summary statistic ka kaam karta hai. Policymakers aur capital market regulators kabhi is ratio ko behtar karna ek lambi-muddat development hadaf ke taur par zikr karte hain, yeh tasleem karte hue ke economy ke mukable ek gehra, bara stock market matlab hoga ke zyada companies public markets ke zariye growth capital tak rasai pa rahi hain, ghar ki zyada savings productive investment mein ja rahi hain, aur financial system sirf bank lending par tang taur par mehdood nahi, chahe maani-khez behtari hasil karne ke liye unhi underlying shumooliyat, bharosa, aur informal-economy chunotiyon ko theek karna parta hai jo maujooda kam ratio samjhati hain, sirf capital market policy se khaas target ki ja sakne wali cheez nahi.",
   },
   {
     id: "nq-invest-013",
@@ -9975,13 +9100,6 @@ const NATURAL_QA_ENTRIES: KnowledgeEntry[] = [
     category: "KIBOR",
     answer: "Before KIBOR was introduced in Pakistan in the late 1990s, banks typically priced loans using their own individually administered benchmark rates, often called prime lending rates, which each bank set somewhat independently based on its own cost of funds and commercial judgment, rather than referencing a single, market-wide, transparent benchmark shared across the entire banking system. This earlier system created less transparency and less consistency across the market, since the relationship between any individual bank's lending rate and broader money market conditions wasn't always clear or directly comparable across different banks, making it harder for borrowers to assess whether their loan terms were reasonably priced relative to genuine market conditions and harder for the State Bank to gauge how effectively its own policy rate signals were actually flowing through to the rates borrowers experienced across the system. The introduction of KIBOR provided a standardized, market-determined reference rate that all banks could reference when pricing floating-rate loans, creating much greater transparency and consistency, since a borrower could now compare loan offers across different banks using the same underlying benchmark plus each bank's specific spread, rather than trying to compare entirely separate, bank-specific prime rates with potentially different methodologies behind each one. This standardization also made monetary policy transmission, discussed extensively elsewhere, considerably more traceable and predictable, since a single, well-defined benchmark rate responding to market conditions and policy changes gave the State Bank and market analysts alike a much clearer picture of how policy rate changes were flowing through to actual lending rates across the financial system, representing a genuine structural improvement in Pakistan's financial market infrastructure compared to the more fragmented, bank-specific pricing system that preceded it.",
     answerRomanUrdu: "1990s ke aakhir mein KIBOR ke Pakistan mein introduce hone se pehle, banks aam taur par apne individually administered benchmark rates istemal karte hue loans qeemat-band karti thi, aksar prime lending rates kehlate thay, jo har bank kuch mustaqil taur par apne funds ke kharch aur commercial judgment ki bina par tay karti thi, ek hi, market-wide, saaf benchmark ka hawala dene ke bajaye jo poori banking system mein share ho. Yeh purana system kam transparency aur kam mustaqil milta-julta market banata tha, kyun ke kisi bhi individual bank ke lending rate aur wide money market halaat ke darmiyan taluq hamesha saaf ya mukhtalif banks mein seedha comparable nahi tha, qarz lene walon ke liye yeh parakhna mushkil banate hue ke unke loan terms asal market halaat ke mukable munasib qeemat-band hain ya nahi aur State Bank ke liye yeh andaza lagana mushkil banate hue ke uske apne policy rate signals system bhar mein qarz lene walon ke asal experienced rates tak kitni moassir tareeke se pohanch rahe hain. KIBOR ki shumooliyat ne ek standardized, market-determined reference rate diya jise sab banks floating-rate loans qeemat-band karte waqt hawala de sakti thi, kahin zyada transparency aur mustaqil milta-jul-ta banate hue, kyun ke ek qarz lene wala ab mukhtalif banks ke loan offers compare kar sakta tha isi underlying benchmark plus har bank ke khaas spread ka istemal karte hue, poori tarah alag, bank-khaas prime rates compare karne ki koshish karne ke bajaye jin ke peechay mumkin taur par mukhtalif methodologies hon. Yeh standardization monetary policy transmission ko bhi, jo kahin aur khasi tafseel se discuss hua, khasa zyada track-laaiq aur andazay-laaiq banata hai, kyun ke ek hi, achi tarah tay shuda benchmark rate jo market halaat aur policy tabdeeliyon par reaction kare, State Bank aur market analysts dono ko ek kahin saaf tasveer deta hai ke policy rate tabdeeliyan financial system bhar mein asal lending rates tak kis tarah pohanch rahi hain, Pakistan ke financial market infrastructure mein ek asal structural behtari zahir karte hue us se zyada bikhray hue, bank-khaas pricing system ke mukable jo isse pehle tha.",
-  },
-  {
-    id: "nq-stock-014",
-    aliases: ["why does the free float adjustment factor in index calculation matter for accurately representing tradeable shares", "what is the free float adjustment and why doesn't the index just use total shares outstanding", "why does kse-100 weight companies by free float rather than total market value"],
-    category: "Stock Market",
-    answer: "The free float adjustment factor used in calculating the KSE-100 and similar indices adjusts each company's weighting based specifically on the proportion of its shares actually available for public trading, excluding shares held by founding families, the government, or other strategic, long-term holders who aren't realistically going to trade those shares on the open market, rather than weighting companies by their full total market capitalization regardless of how much of that is genuinely tradeable. This adjustment matters because a company with a large total market value but where founding family or government holders control, say, 70% of shares, has only a relatively small actual float available for ordinary investors to buy and sell, meaning its trading volume, liquidity, and the practical ability of investors to actually transact in that stock at scale is much more limited than its full market capitalization alone would suggest. Using free-float-adjusted weighting rather than full market capitalization weighting makes the index more representative of what investors can genuinely access and trade, and is particularly important for any investment products, like index funds, designed to replicate the index's performance, since a fund replicating a non-free-float-adjusted index might struggle to actually acquire the necessary shares of companies with very limited public float to match the index's stated weighting, encountering liquidity constraints the free-float-adjusted methodology specifically helps avoid. This methodology is a globally common practice among major stock indices, not unique to PSX, reflecting a broader recognition that an index meant to represent investable, tradeable market exposure should weight companies based on what's genuinely available to trade rather than their full, including non-tradeable, total market value.",
-    answerRomanUrdu: "KSE-100 aur isi tarah ke indices ko calculate karne mein istemal hone wala free float adjustment factor har company ke wazan ko khaas taur par us proportion ki bina par adjust karta hai jo uske shares public trading ke liye asal mein mojood hain, founding families, government, ya dusre strategic, lambi-muddat holders ke pas rakhe gaye shares ko alag karte hue jo haqeeqatan open market mein woh shares trade nahi karne wale, companies ko unke poore total market capitalization se wazan dene ke bajaye chahe woh kitna bhi genuinely trade-laaiq ho. Yeh adjustment ahem hai kyun ke ek company jis ki total market value bari ho lekin jahan founding family ya government holders, masalan, 70% shares control karein, uska asal float jo aam investors ke khareedne aur bechne ke liye mojood hai, woh nisbatan chota hai, matlab uski trading volume, liquidity, aur investors ki us stock mein scale par asal transact karne ki amli taqat uski poori market capitalization se kahin zyada mehdood hai. Free-float-adjusted weighting istemal karna, poori market capitalization weighting ke bajaye, index ko zyada numayanda banata hai jo investors asal mein access aur trade kar sakte hain, aur khaas taur par kisi bhi investment products, jaisay index funds, ke liye ahem hai jo index ki performance reproduce karne ke liye banaye gaye hon, kyun ke ek fund jo non-free-float-adjusted index reproduce kare, woh shayad un companies ke zaroori shares asal mein hasil karne mein mushkil mehsoos kare jin ka public float bohat mehdood ho index ki batayi gayi weighting milane ke liye, liquidity constraints ka samna karte hue jise free-float-adjusted methodology khaas taur par bachane mein madad deti hai. Yeh methodology bare stock indices ke darmiyan ek globally aam amal hai, sirf PSX ke liye khaas nahi, ek wide tasleem zahir karte hue ke ek index jo investable, trade-laaiq market exposure zahir karna chahti hai, usay companies ko us bunyad par wazan dena chahiye jo asal mein trade ke laaiq mojood hai, unki poori, non-tradeable samet, total market value se nahi.",
   },
   {
     id: "nq-invest-014",

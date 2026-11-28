@@ -107,7 +107,7 @@ src/
         ├── news.ts               # GNews + BBC/Dawn/Tribune RSS aggregator → NewsItem[]
         ├── sbp.ts                # SBP EasyData: 20 indicators → SbpIndicatorResult (kpi + trend + meta)
         ├── worldBank.ts          # World Bank: GDP growth rate (annual)
-        └── yfinance.ts           # Yahoo Finance v8: Gold, Silver, WTI, Brent, NatGas, DXY, US10Y, PAK ETF
+        └── yfinance.ts           # Yahoo Finance v8: Gold, Silver, WTI, Brent, NatGas, DXY, US10Y
 ```
 
 ### Data Flow (from APIs to UI)
@@ -146,8 +146,6 @@ page.tsx (Server Component)
     ├── <RiskIntelligenceSection ...>        ← Recession % + Sovereign Default % + AI explanation + model badge
     ├── <KpiGrid items={secondaryKpis}>      ← 8 monetary/external indicators
     ├── <KpiGrid items={globalMarketsKpis}> ← Gold, Silver, Brent, WTI, NatGas, DXY, US10Y, Fed Funds
-    ├── <KpiGrid items={[pakEtfKpi]}>        ← PAK ETF (conditional on freshness)
-    ├── KSE-100 unavailability notice + TradingView link
     ├── T-Bill 3M trend chart
     ├── <KpiGrid items={realEconomyKpis}>   ← Exports, Imports, FDI, REER, LSM, Private Credit, Fiscal Balance
     ├── <DashboardSection> blocks (GDP, Inflation, Core, Monetary Policy, Reserves, FX, Remittances, External)
@@ -237,7 +235,6 @@ All external fetches use `next: { revalidate: N }` — Next.js caches responses 
 - **URL**: `https://query1.finance.yahoo.com/v8/finance/chart/{symbol}`
 - **Auth**: None (keyless, uses User-Agent spoofing)
 - **Symbols**: `GC=F` (Gold), `SI=F` (Silver), `CL=F` (WTI), `BZ=F` (Brent), `NG=F` (Nat Gas), `DX-Y.NYB` (DXY), `^TNX` (US10Y), `PAK` (Pakistan ETF)
-- **PAK ETF**: Returns `null` if data is >30 days old (indicates delisting)
 - **Role**: Primary for Oil/NatGas/Metals; secondary fallback for everything else
 
 ### Yahoo Finance — Live FX (`src/lib/data/fxRates.ts`)
@@ -251,7 +248,7 @@ All external fetches use `next: { revalidate: N }` — Next.js caches responses 
 
 ### News Sources (`src/lib/data/news.ts`)
 GNews was removed (2026-06) — its free tier prohibited commercial use, carried a 12h data delay, and `GNEWS_API_KEY` was never even configured in this deployment (silently zero articles, nothing in logs to reveal it). Current sources, all free and keyless:
-- **Google News RSS** — 6 topic-targeted queries (Pakistan/SBP/PSX, IMF, Fed, Oil/OPEC, China/CPEC, Middle East), `news.google.com/rss/search`
+- **Google News RSS** — 6 topic-targeted queries (Pakistan/SBP/rupee, IMF, Fed, Oil/OPEC, China/CPEC, Middle East), `news.google.com/rss/search`
 - **BBC Business**, **Dawn Business**, **Express Tribune Business** — direct outlet RSS feeds
 - **PBS Official Releases** (added 2026-06-29) — direct polling of Pakistan Bureau of Statistics' own WordPress REST API (`https://www.pbs.gov.pk/wp-json/wp/v2/posts`), the same endpoint `spi.ts` already uses for SPI specifically, here unfiltered to surface every official release (Foreign Trade Statistics, LSM, Inflation Report, etc.). Given a flat relevance score of 10 and "Pakistan Economy" category directly — bypasses the keyword-based `scoreRelevance()` heuristic, which gates most categories on an explicit "Pakistan" keyword that terse statistical-bulletin titles never contain despite being maximally relevant. Highest source-reliability score on the dashboard (10, `relevanceEngine.ts`) since it's a primary source, not journalism about one.
 - **Evaluated and rejected**: SBP's own RSS feeds (Cloudflare bot-protected, 403 regardless of caller) and the Ministry of Finance's press-releases page (legacy static HTML, no API/RSS, no stable structure to scrape reliably) — see Section 8.
@@ -454,7 +451,7 @@ SBP Reserves is deliberately *not* a separate factor — it's Import Cover's own
 ## 6. Completed Features
 
 ### Data & Analytics
-- **35 live indicators** across 8 categories: GDP (annual), CPI/Core/WPI inflation, Policy Rate, SBP Reserves, USD/PKR, Remittances, Current Account, Trade Balance, M2 Money Supply, T-Bill & PIB yields, Exports, Imports, FDI, REER, LSM, Private Credit Growth, Fiscal Balance, 8 Global Markets (Gold, Silver, Brent, WTI, Nat Gas, DXY, US10Y, Fed Funds), 4 Live FX rates, PAK ETF
+- **35 live indicators** across 8 categories: GDP (annual), CPI/Core/WPI inflation, Policy Rate, SBP Reserves, USD/PKR, Remittances, Current Account, Trade Balance, M2 Money Supply, T-Bill & PIB yields, Exports, Imports, FDI, REER, LSM, Private Credit Growth, Fiscal Balance, 8 Global Markets (Gold, Silver, Brent, WTI, Nat Gas, DXY, US10Y, Fed Funds), 4 Live FX rates
 - **24-month trend sparklines** for CPI, Core Inflation, Policy Rate, SBP Reserves, USD/PKR, Remittances, Trade Balance, T-Bill 3M yield
 - **Data Quality badge** (`<DataQualityBadge>`, replaces the old inline freshness badge 2026-06-29): every KPI shows one of 5 states — Verified/Delayed/Cached/Fallback/Unavailable — colored dot, source name, latest date, frequency. See Section 5b.
 - **Data Sources audit modal**: floating modal listing all KPIs with source/series ID/date/freshness
@@ -477,11 +474,8 @@ SBP Reserves is deliberately *not* a separate factor — it's Import Cover's own
 - **AI News Intelligence**: up to 24 economy-relevant news cards (matches the display cap exactly, Section 5), each with Bullish/Neutral/Bearish sentiment, Low/Moderate/High risk, impact score (-10 to +10), and one-sentence reason — one batched call across providers with health-aware failover (Section 5).
 - **System Health diagnostics** (`/admin/system-health`, gated, not public): live status of every external data source, AI provider health/cooldown state, Weekly Intelligence Engine status, and configured cron schedules.
 
-### KSE-100 / Financial Markets
-- PAK ETF (NYSE: PAK) as a free KSE-100 proxy via Yahoo Finance — shown when data is fresh
-- T-Bill 3M yield trend chart under Financial Markets section
-- Explanation notice for why live KSE-100 index is unavailable (PSX commercial data license)
-- Link to TradingView for users who want a chart
+### Out of scope: the stock market
+- PEIC does not cover the stock market: no stock-market page, index, proxy instrument (the US-listed Pakistan ETF was removed), stock-market news, search shortcut or Decision Lab equity asset. The assistant answers stock-market questions with a fixed scope message. Removed 28 Nov 2026 (`docs/stock-market-feature-removal-report.md`); the regression test `src/lib/stockMarketRemoval.test.ts` keeps it that way.
 
 ---
 
@@ -524,8 +518,6 @@ Keys are read **only** on the server side via `process.env.XXX`. Never pass them
 
 ### Active Bugs / Limitations
 
-1. **PAK ETF liquidity risk**: `getPakEtfKpi()` treats Yahoo Finance data >30 days old as a fetch failure (the fund may be delisted), falling through to the persisted/static fallback rather than showing a stale quote as current. The Global X MSCI Pakistan ETF (NYSE: PAK) has had liquidity concerns — if it delists fully, this symbol permanently rides on its fallback snapshot.
-
 2. **SBP Fiscal Balance is annual, 1-year lag**: `TS_GP_PF_SPF_Y.SPF370000` is an annual series with ~12-month publication lag. The displayed value may be from the prior fiscal year. Expected — annual series with that series key.
 
 3. **US10Y and Fed Funds freshness shows "Delayed" near the threshold edge**: FRED publishes with ~2-business-day lag; the freshness system marks these Delayed past 3 days. Correct behavior, not a bug.
@@ -561,7 +553,7 @@ Keys are read **only** on the server side via `process.env.XXX`. Never pass them
 - Added Twelve Data for Gold, Silver, DXY
 - Added Yahoo Finance as universal fallback layer (`yfinance.ts`)
 - Added ExchangeRate-API for live PKR cross-rates
-- Added PAK ETF (NYSE: PAK) as KSE-100 proxy
+- Added PAK ETF (NYSE: PAK) as KSE-100 proxy (removed 28 Nov 2026, `docs/stock-market-feature-removal-report.md`)
 
 ### Real Economy & Fiscal (Phase 4b)
 - Extended SBP EasyData with 8 more series: Exports, Imports, FDI, REER, LSM, Private Credit Growth, Fiscal Balance
@@ -605,7 +597,6 @@ Keys are read **only** on the server side via `process.env.XXX`. Never pass them
 - [x] Extend the Data Quality badge to the standalone SEO landing pages (completed 2026-06-30, Final Production Hardening) — 17 of 21 now show it; the remaining 4 (SPI/food-inflation/external-debt-derived) have no underlying `Kpi`-shaped object to attach it to
 
 ### New Data / Features
-- [ ] **KSE-100 live index**: Either negotiate a PSX data license (`marketdatarequest@psx.com.pk`) or find an alternative free source. TradingView widget was attempted but PSX blocks the `PSX:KSE100` symbol embed for unlicensed domains.
 - [ ] **FBR Tax Collection**: No API exists; FBR publishes monthly via PDF. Options: manual monthly update to `sbpFallbackData.ts`, or scrape the PDF.
 - [ ] **External Debt**: SBP "Pakistan's Debt Profile" category — series key not yet confirmed. Add to `sbp.ts` once the series code is found.
 - [ ] **Inflation trend chart**: Add a multi-series chart overlaying CPI + Core + WPI on one chart (currently separate sparklines)
@@ -657,7 +648,7 @@ This is a Next.js 16.2.9 (Turbopack, App Router) dashboard tracking Pakistan's m
 - All return `{ ...result, modelUsed: string, modelDisplayName: string }` (shown as badge in UI)
 - OpenRouter endpoint: `https://openrouter.ai/api/v1/chat/completions`
 
-**Data sources**: SBP EasyData (20 series), World Bank (GDP), FRED (US10Y/FedFunds/Oil), Twelve Data (Gold/Silver/DXY), Yahoo Finance (fallback + PAK ETF), ExchangeRate-API (live PKR FX), BBC/Dawn/Tribune RSS (news), GNews API (news, optional)
+**Data sources**: SBP EasyData (20 series), World Bank (GDP), FRED (US10Y/FedFunds/Oil), Twelve Data (Gold/Silver/DXY), Yahoo Finance (fallback), ExchangeRate-API (live PKR FX), BBC/Dawn/Tribune RSS (news), GNews API (news, optional)
 
 **ISR caching**: `next: { revalidate: N }` on every `fetch()` call. Monthly data = 24h, intraday = 1h, news = 2h.
 

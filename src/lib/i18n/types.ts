@@ -41,7 +41,7 @@ export interface Translations {
     rankings: string; indicators: string; settings: string;
     groupExplore: string; groupTrack: string; groupMore: string;
     quickActions: string; search: string;
-    logoName: string; logoSubtitle: string; liveData: string; psxLabel: string;
+    logoName: string; logoSubtitle: string; liveData: string;
     memberBadge: string; memberSince: string; premiumAccess: string;
     executiveSummary: string; macroeconomy: string; tools: string;
     bonds: string; yieldCurve: string; commodities: string; researchLibrary: string;
@@ -109,7 +109,7 @@ export interface Translations {
     currentAccount: string; tradeBalance: string; exports: string; imports: string;
     remittances: string; moneySupply: string; privateCredit: string; bankReserves: string;
     lsm: string; reer: string; fdi: string; fiscalBalance: string;
-    tbill3m: string; pib3y: string; psxEtf: string;
+    tbill3m: string; pib3y: string;
     gold: string; silver: string; brentCrude: string; wtiCrude: string; naturalGas: string;
     externalDebt: string;
     learnMore: string; sourceNote: string;
@@ -239,7 +239,6 @@ export interface Translations {
     agriculture: string; industry: string; services: string;
     sourcesLabel: string; noOverlapDetailed: string; unavailableError: string;
     incompatibleFrequency: string; differentUnitsNote: string;
-    perfKseNote: string;
   };
 
   auth: {
@@ -276,7 +275,7 @@ export interface Translations {
     monetaryDecisions: string; workerRemittances: string; largeLSM: string;
     consumerPrices: string; tradeBalance: string;
     currentAccount: string; foreignReserves: string; gdpGrowthData: string;
-    fiscalData: string; kseData: string; spiData: string; wpiData: string; fdiData: string;
+    fiscalData: string; spiData: string; wpiData: string; fdiData: string;
     audienceText: string;
     errInvalidEmail: string; errTooMany: string; errAlreadyConfirmed: string;
     errBlocked: string; errServer: string; tryAgainIn: string;
@@ -294,7 +293,7 @@ export interface Translations {
   modal: {
     close: string;
     logoutTitle: string; logoutDesc: string; cancel: string; loggingOut: string; logout: string;
-    psxTitle: string; psxDesc: string; psxSubDesc: string; gotIt: string; comingSoon: string;
+    gotIt: string; comingSoon: string;
     dsTitle: string; dsSubtitle: string; dsLegend: string;
     dsVerified: string; dsDelayed: string; dsCached: string; dsFallback: string; dsUnavailable: string;
     dsColIndicator: string; dsColSource: string; dsColMethod: string; dsColId: string;
@@ -486,8 +485,8 @@ export interface Translations {
     // Power, Asset Allocation Explorer and Investment Scenario Simulator
     // all reference the same asset set, so names live once here.
     assetGold: string; assetUsd: string; assetSavingsAccount: string; assetMoneyMarketFund: string;
-    assetTreasuryBills: string; assetPib: string; assetPsxIndex: string; assetProperty: string;
-    assetCash: string; assetEquities: string; assetGovtSecurities: string; assetForeignCurrency: string;
+    assetTreasuryBills: string; assetPib: string; assetProperty: string;
+    assetCash: string; assetGovtSecurities: string; assetForeignCurrency: string;
     estimateBadge: string;
     customInflationLabel: string; placeholderInflationRate: string;
     // The shared "Current / Customize" control (WhatIfToggle, InflationRateField): every customizable value says what it is.
@@ -735,7 +734,7 @@ export interface Translations {
     eyebrow: string; title: string; subtitle: string; cta: string;
     scenarioLabel: string;
     scenarioBaseline: string; scenarioHigherInflation: string; scenarioLowerInflation: string;
-    scenarioMarketCrash: string; scenarioInterestRateIncrease: string; scenarioCurrencyDepreciation: string;
+    scenarioInterestRateIncrease: string; scenarioCurrencyDepreciation: string;
     portfolioValueLabel: string; inflationLabel: string;
     resultsTitle: string; portfolioImpactLabel: string; realReturnLabel: string; purchasingPowerLabel: string;
     chartTitle: string;

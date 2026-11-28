@@ -124,16 +124,3 @@ export const fallbackFedFundsKpi: Kpi = {
   marketType: US_TREASURY,
 };
 
-export const fallbackPakEtfKpi: Kpi = {
-  title: "Pakistan ETF (NYSE: PAK)",
-  value: "16.79",
-  unit: "$",
-  change: "offline — last known Jun 16",
-  trend: "neutral",
-  glow: "blue",
-  source: "Yahoo Finance",
-  seriesId: "PAK",
-  latestDate: "2026-06-16",
-  frequency: "Hourly",
-  marketType: GLOBAL_MARKET,
-};

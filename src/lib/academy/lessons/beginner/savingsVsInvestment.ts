@@ -35,7 +35,7 @@ export const savingsVsInvestmentLesson: Lesson = {
 
 **Investment (puts money to productive use):**
 - Starting or expanding a business
-- Buying stocks (PSX listed companies)
+- Buying shares in listed companies
 - Mutual funds
 - Buying equipment that produces more goods
 - Education and skills (human capital investment)
@@ -51,7 +51,7 @@ export const savingsVsInvestmentLesson: Lesson = {
 
 **سرمایہ کاری (پیسے کو نتیجہ خیز استعمال میں لاتی ہے):**
 - کاروبار شروع یا توسیع کرنا
-- حصص خریدنا (PSX)
+- حصص خریدنا
 - تعلیم اور مہارات (انسانی سرمایہ سرمایہ کاری)
 
 **بچت اور سرمایہ کاری کا تعلق:** ہر بچایا ہوا روپیہ سرمایہ کاری کے لیے دستیاب ہے۔ پاکستان کا مالی خسارہ قومی بچت کم کرتا ہے۔`,
@@ -63,7 +63,7 @@ export const savingsVsInvestmentLesson: Lesson = {
 
 **Sarmaaya kaari (paise ko nateeja khaiz istemal mein laati hai):**
 - Karobar shuru ya tawsee karna
-- Hissas khareedna (PSX)
+- Hissas khareedna
 - Taaleem aur mahaaraten (insaani sarmaaya kaari)
 
 **Bachat aur sarmaaya kaari ka taluq:** Har bachaya hua rupaya sarmaaya kaari ke liye dastyaab hai. Pakistan ka maali khisaara qoumi bachat kam karta hai.`,
@@ -71,7 +71,7 @@ export const savingsVsInvestmentLesson: Lesson = {
     misconceptions: {
       en: `**Myth 1: Saving in a bank is always safe.** In Pakistan, bank deposit rates have often been below inflation — meaning the real purchasing power of your savings falls even while the nominal amount grows. Inflation eats your savings.
 
-**Myth 2: Investment is only for the rich.** Mutual fund SIPs in Pakistan allow starting with as little as Rs 1,000/month. PSX allows small share purchases. Small business investment can start with household savings.
+**Myth 2: Investment is only for the rich.** Mutual fund SIPs in Pakistan allow starting with as little as Rs 1,000/month. Small business investment can start with household savings.
 
 **Myth 3: Real estate is always the best investment.** Property is illiquid (hard to sell quickly), carries transaction costs (registration, capital gains tax), and is location-dependent. In many Pakistani cities, property prices have not kept up with inflation after adjusting for costs.`,
       ur: `**غلط فہمی 1: بینک میں بچت ہمیشہ محفوظ ہے۔** پاکستان میں بینک ڈپازٹ شرحیں اکثر مہنگائی سے کم رہی ہیں — آپ کی بچت کی حقیقی قوت خرید گرتی ہے۔
@@ -96,9 +96,9 @@ export const savingsVsInvestmentLesson: Lesson = {
       rm: "Singapore ka moajiza juzwi tor par laazmi bachat ki kahaani hai. CPF kaarkinon aur aajiron ko ujrat ka 20-37% laazmi bachat khaaton mein jama karne ki zaroorat hai. Singapore ki qoumi bachat ki shar GDP ka 45% se zyada hai.",
     },
     summary: {
-      en: "• Saving = not spending all income; Investment = deploying money to earn more\n• Pakistan's savings rate (~13-15% of GDP) is dangerously low for an emerging economy\n• Low savings → insufficient domestic investment funding → external borrowing → debt\n• Inflation in Pakistan has often made bank savings deliver negative real returns\n• Options beyond banks: NSCs, mutual funds, PSX stocks, small business\n• The savings-investment gap is a structural cause of Pakistan's recurring crises",
-      ur: "• بچت = تمام آمدنی خرچ نہ کرنا؛ سرمایہ کاری = زیادہ کمانے کے لیے پیسے لگانا\n• پاکستان کی بچت کی شرح (~13-15% GDP) ابھرتی معیشت کے لیے بہت کم\n• کم بچت → ناکافی گھریلو سرمایہ کاری → بیرونی قرض → قرض\n• اختیارات: NSCs، میوچوئل فنڈ، PSX، چھوٹا کاروبار\n• بچت-سرمایہ کاری کا خلاء پاکستان کے دائمی بحران کی ڈھانچائی وجہ ہے",
-      rm: "• Bachat = tamam aamdani kharch na karna; Sarmaaya kaari = zyada kamane ke liye paise lagana\n• Pakistan ki bachat ki shar (~13-15% GDP) ubharti muaashat ke liye bahut kam\n• Kam bachat → nakaafi ghareluu sarmaaya kaari → baeruni qarz → qarz\n• Ikhtiyaraat: NSCs, mutual fund, PSX, chhota karobar\n• Bachat-sarmaaya kaari ka khalaao Pakistan ke daaimi bohran ki dhaanchaai wajah hai",
+      en: "• Saving = not spending all income; Investment = deploying money to earn more\n• Pakistan's savings rate (~13-15% of GDP) is dangerously low for an emerging economy\n• Low savings → insufficient domestic investment funding → external borrowing → debt\n• Inflation in Pakistan has often made bank savings deliver negative real returns\n• Options beyond banks: NSCs, mutual funds, listed shares, small business\n• The savings-investment gap is a structural cause of Pakistan's recurring crises",
+      ur: "• بچت = تمام آمدنی خرچ نہ کرنا؛ سرمایہ کاری = زیادہ کمانے کے لیے پیسے لگانا\n• پاکستان کی بچت کی شرح (~13-15% GDP) ابھرتی معیشت کے لیے بہت کم\n• کم بچت → ناکافی گھریلو سرمایہ کاری → بیرونی قرض → قرض\n• اختیارات: NSCs، میوچوئل فنڈ، حصص، چھوٹا کاروبار\n• بچت-سرمایہ کاری کا خلاء پاکستان کے دائمی بحران کی ڈھانچائی وجہ ہے",
+      rm: "• Bachat = tamam aamdani kharch na karna; Sarmaaya kaari = zyada kamane ke liye paise lagana\n• Pakistan ki bachat ki shar (~13-15% GDP) ubharti muaashat ke liye bahut kam\n• Kam bachat → nakaafi ghareluu sarmaaya kaari → baeruni qarz → qarz\n• Ikhtiyaraat: NSCs, mutual fund, hissas, chhota karobar\n• Bachat-sarmaaya kaari ka khalaao Pakistan ke daaimi bohran ki dhaanchaai wajah hai",
     },
   },
   quiz: [

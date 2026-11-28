@@ -11,7 +11,7 @@ import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
 // the rest of the title (starting with the long SITE_NAME) gets cut off.
 const TITLE = `PEIC — ${SITE_NAME} | Pakistan's Economy, In Numbers You Can Act On`;
 const DESCRIPTION =
-  "Inflation, reserves, the rupee, PSX and federal and provincial budgets — tracked from source data, with the analysis that comes after it. Free to use.";
+  "Inflation, reserves, the rupee, interest rates and federal and provincial budgets — tracked from source data, with the analysis that comes after it. Free to use.";
 
 export const metadata: Metadata = {
   title: TITLE,

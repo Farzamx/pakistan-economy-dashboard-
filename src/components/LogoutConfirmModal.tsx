@@ -2,7 +2,7 @@
 
 // Confirmation step shown before SidebarAuthCard.tsx/MobileNav.tsx actually
 // sign the user out — same AnimatePresence/backdrop/panel shape as
-// GuestAccessModal.tsx/PsxComingSoonModal.tsx/SettingsModal.tsx, so it feels
+// GuestAccessModal.tsx/SettingsModal.tsx, so it feels
 // native rather than a one-off. Doesn't touch the sign-out logic itself:
 // `onConfirm` is just whichever existing handleSignOut the caller already
 // had — this only adds a `loading` flag the caller sets while that existing

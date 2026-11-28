@@ -4,7 +4,6 @@
 // Pure classifier logic — IO only in the imported domain constants.
 
 import {
-  PSX_DOMAINS,
   SECP_DOMAINS,
   SBP_DOMAINS,
   PBS_DOMAINS,
@@ -24,7 +23,6 @@ export interface RouterResult {
   needsSearch: boolean;
   searchQuery: string | null;
   focusDomains?: string[];   // search these first (searchTavilyFocused)
-  isLiveMarket?: boolean;    // true for PSX / KSE100 live price queries
   label: string;
 }
 
@@ -69,22 +67,6 @@ const CONCEPT_PATTERNS: RegExp[] = [
   /^could you explain /i,
 ];
 
-// PSX / KSE100 stock market signals
-const PSX_SIGNALS: string[] = [
-  "psx", "kse100", "kse-100", "kse 100",
-  "pakistan stock exchange", "karachi stock",
-  "stock market today", "market today", "equity market today",
-  "listed company", "listed stock",
-  "gainers today", "losers today", "top gainers", "top losers",
-  "market summary", "index today", "index level",
-  "psx announcement", "psx data", "psx trading",
-  // common PSX-listed tickers / companies users ask about
-  "hubc", "ogdc", "ppl ", " ppl", "luck ", " luck", "engro",
-  "mpl ", " mpl", "psmc", "ubl ", " ubl", "hbl ", " hbl",
-  "mcb ", " mcb", "nbp ", " nbp",
-  "trading at", "share price", "stock price", "current price of",
-];
-
 // SECP regulatory signals
 const SECP_SIGNALS: string[] = [
   "secp", "securities and exchange commission",
@@ -119,7 +101,6 @@ const INSTITUTION_SIGNALS: string[] = [
   "finance minister said", "finance ministry announced", "finance ministry",
   "mofep", "ministry of finance",
   "pbs data release", "pbs report",
-  "psx announcement", "pakistan stock exchange",
 ];
 
 // SBP-specific focus signals (subset of INSTITUTION_SIGNALS, used for domain targeting)
@@ -144,7 +125,7 @@ const MARKET_MOVEMENT_SIGNALS: string[] = [
   "why is the dollar", "dollar today", "dxy today", "dollar index",
   "gold falling", "gold rising", "gold today", "why is gold", "gold is at",
   "why are emerging markets", "em markets today", "emerging market selloff",
-  "why are markets", "market selloff", "market rally", "stocks today",
+  "why are markets", "market selloff", "market rally",
   "commodity prices today", "commodities today",
   "yen weakening", "yen strengthening", "euro weakening",
 ];
@@ -181,7 +162,6 @@ function matchesAny(q: string, patterns: RegExp[]): boolean {
 // Determines which official domain group to focus on based on query content.
 // Returns undefined for general queries (use full domain list).
 function determineFocusDomains(q: string): string[] | undefined {
-  if (hasAny(q, PSX_SIGNALS)) return PSX_DOMAINS;
   if (hasAny(q, SECP_SIGNALS)) return SECP_DOMAINS;
   if (hasAny(q, PBS_SIGNALS)) return PBS_DOMAINS;
   if (hasAny(q, SBP_FOCUS_SIGNALS)) return SBP_DOMAINS;
@@ -194,7 +174,6 @@ function determineFocusDomains(q: string): string[] | undefined {
 export function classifyQuery(message: string): RouterResult {
   const q = normalize(message);
 
-  const hasPSXSignal = hasAny(q, PSX_SIGNALS);
   const hasSECPSignal = hasAny(q, SECP_SIGNALS);
   const hasPBSSignal = hasAny(q, PBS_SIGNALS);
 
@@ -206,22 +185,9 @@ export function classifyQuery(message: string): RouterResult {
   const hasHybridSignal = hasAny(q, HYBRID_SIGNALS);
   const hasPakistanContext = q.includes("pakistan");
 
-  // ── 1. PSX / KSE100: stock market and listed company queries ────────────
-  // Route to market_news with PSX-focused domains. These queries need live
-  // web search — the dashboard does not carry KSE100 data.
-  if (hasPSXSignal) {
-    return {
-      category: "market_news",
-      needsDashboard: false,
-      needsSearch: true,
-      searchQuery: buildSearchQuery(message, "market_news", "PSX"),
-      focusDomains: PSX_DOMAINS,
-      isLiveMarket: true,
-      label: "PSX Market Data",
-    };
-  }
+  // Stock-market questions never reach this classifier: the assistant answers them with a fixed scope message first (src/lib/stockMarketScope.ts).
 
-  // ── 2. SECP: regulatory / circular queries ───────────────────────────────
+  // ── 1. SECP: regulatory / circular queries ───────────────────────────────
   if (hasSECPSignal) {
     return {
       category: "current_events",
@@ -233,7 +199,7 @@ export function classifyQuery(message: string): RouterResult {
     };
   }
 
-  // ── 3. PBS-specific data release queries ─────────────────────────────────
+  // ── 2. PBS-specific data release queries ─────────────────────────────────
   // Distinct from "what is CPI inflation?" (dashboard) — these ask about
   // a specific new release from PBS.
   if (hasPBSSignal) {
@@ -247,7 +213,7 @@ export function classifyQuery(message: string): RouterResult {
     };
   }
 
-  // ── 4. Hybrid: explicit comparison or cross-source analysis ─────────────
+  // ── 3. Hybrid: explicit comparison or cross-source analysis ─────────────
   if (
     hasHybridSignal ||
     (hasDashboardTerm && hasInstitution) ||
@@ -264,7 +230,7 @@ export function classifyQuery(message: string): RouterResult {
     };
   }
 
-  // ── 5. Market news: global price move ───────────────────────────────────
+  // ── 4. Market news: global price move ───────────────────────────────────
   if (hasMarketMove) {
     return {
       category: "market_news",
@@ -275,7 +241,7 @@ export function classifyQuery(message: string): RouterResult {
     };
   }
 
-  // ── 6. Current events: institution news or time-gated query ────────────
+  // ── 5. Current events: institution news or time-gated query ────────────
   if (hasInstitution || (hasTimeSignal && !hasDashboardTerm)) {
     return {
       category: "current_events",
@@ -287,7 +253,7 @@ export function classifyQuery(message: string): RouterResult {
     };
   }
 
-  // ── 7. Dashboard: specific live indicator question ──────────────────────
+  // ── 6. Dashboard: specific live indicator question ──────────────────────
   if (hasDashboardTerm) {
     return {
       category: "dashboard",
@@ -298,7 +264,7 @@ export function classifyQuery(message: string): RouterResult {
     };
   }
 
-  // ── 8. Concept: definitional / explanatory question ─────────────────────
+  // ── 7. Concept: definitional / explanatory question ─────────────────────
   if (isConceptPattern) {
     return {
       category: "concept",
@@ -309,7 +275,7 @@ export function classifyQuery(message: string): RouterResult {
     };
   }
 
-  // ── 9. Default ──────────────────────────────────────────────────────────
+  // ── 8. Default ──────────────────────────────────────────────────────────
   if (hasPakistanContext) {
     return {
       category: "dashboard",
@@ -334,7 +300,6 @@ export function classifyQuery(message: string): RouterResult {
 function buildSearchQuery(
   message: string,
   category: QueryCategory,
-  hint?: string,
 ): string {
   let q = message.trim();
 
@@ -345,10 +310,7 @@ function buildSearchQuery(
   );
   q = q.replace(/\?+$/, "").trim();
 
-  // For PSX queries, prepend "Pakistan stock market" for better Tavily results
-  if (hint === "PSX" && !q.toLowerCase().includes("pakistan")) {
-    q = `Pakistan stock market ${q}`;
-  } else if (
+  if (
     category !== "market_news" &&
     !q.toLowerCase().includes("pakistan") &&
     !isGlobalQuery(q)

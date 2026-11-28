@@ -41,7 +41,7 @@ export const EVENT_CATEGORIES: Record<EventCategory, CategoryMeta> = {
   },
   "Financial Markets": {
     label: "Financial Markets",
-    description: "PSX/KSE-100 reviews, holiday calendar, and other market-facing data points.",
+    description: "Market-facing releases that are not monetary policy decisions. PEIC lists no stock-market events.",
     color: "cyan",
     hex: "#22d3ee",
   },
@@ -97,7 +97,7 @@ export const IMPORTANCE_LEVELS: Record<ImportanceLevel, ImportanceMeta> = {
 export const IMPORTANCE_LEVEL_LIST: ImportanceLevel[] = ["High", "Medium", "Low"];
 
 export const MARKET_IMPACT_TOOLTIP =
-  "Market Impact estimates the potential effect of this release on PSX, investor sentiment, bond yields, and the Pakistani Rupee.";
+  "Market Impact estimates the potential effect of this release on bond yields, interest-rate expectations and the Pakistani Rupee.";
 
 /** Border/bg/text utility classes for a category badge — Tailwind needs literal class strings, so this can't be templated from CategoryMeta.color at runtime. */
 export const CATEGORY_BADGE_CLASS: Record<CategoryMeta["color"], string> = {
@@ -126,8 +126,8 @@ export const EVENT_STATUS_META: Record<EventStatus, StatusMeta> = {
 /**
  * Automation-coverage badge (production-hardening audit, 2026-07-18):
  * economic_event_series.automation_tier was already fetched from the DB but
- * never rendered anywhere, so a manually-entered series (e.g. Federal Budget,
- * PSX Holiday Calendar) looked identical to a fully automated one (e.g. CPI).
+ * never rendered anywhere, so a manually-entered series (e.g. Federal Budget)
+ * looked identical to a fully automated one (e.g. CPI).
  * "automated" renders no badge at all (the expected, majority case — adding
  * a badge there would just be noise). "semi_automated"/"manual" render a
  * visible amber badge so users never assume a release is machine-verified

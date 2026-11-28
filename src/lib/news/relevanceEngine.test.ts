@@ -55,7 +55,6 @@ describe("Pakistan-specific economic headlines keep their classification", () =>
     "SBP reserves rise $39m to $21.6bn",
     "State Bank of Pakistan holds policy rate at 12 percent",
     "Pakistan budget FY27 targets tax revenue growth",
-    "PSX extends rally, reclaims 175,000 mark",
     "FBR vows to solve exporters' blacklisting issues",
     "Pakistani rupee gains against the dollar in interbank trading",
     "PKR steadies as remittances rise",
@@ -63,6 +62,20 @@ describe("Pakistan-specific economic headlines keep their classification", () =>
     "Finance Minister Aurangzeb outlines reform plan",
   ])("%s", (title) => {
     expect(scoreRelevance(title)).toEqual(PAKISTAN);
+  });
+});
+
+// Stock-market removal (28 Nov 2026; docs/stock-market-feature-removal-report.md): PEIC carries no stock-market news. These headlines used to
+// score as economic news (PSX 10, Wall Street 5); they now score 0 and are dropped before ranking (isStockMarketHeadline, src/lib/data/news.ts).
+describe("stock-market headlines are not economic news", () => {
+  it.each(["PSX extends rally, reclaims 175,000 mark", "KSE-100 gains 1,200 points", "Wall Street closes higher on tech rally", "Karachi Stock Exchange closes lower"])("%s", async (title) => {
+    const { isStockMarketHeadline } = await import("@/lib/stockMarketScope");
+    expect(scoreRelevance(title).relevanceScore).toBe(0);
+    expect(isStockMarketHeadline(title)).toBe(true);
+  });
+  it("economic headlines are not mistaken for stock-market news", async () => {
+    const { isStockMarketHeadline } = await import("@/lib/stockMarketScope");
+    for (const title of ["SBP reserves rise $39m to $21.6bn", "Pakistan's debt stock rises to Rs78tr", "Gold hits record high as dollar weakens", "Market Impact of CPI release"]) expect(isStockMarketHeadline(title), title).toBe(false);
   });
 });
 
@@ -200,7 +213,6 @@ describe("the change is bounded: headlines it must not touch are identical", () 
     ["Pakistan’s foreign exchange reserves climb to record high of more than $26bn amid Gulf war", 10, "Pakistan Economy"],
     ["Official rates of beef and mutton increased by Rs50-100 per kg in Karachi", 10, "Pakistan Economy"],
     ["ADB urges Pakistan to maintain policy continuity, accelerate economic reforms", 10, "Pakistan Economy"],
-    ["PSX extends rally, reclaims 175,000 mark", 10, "Pakistan Economy"],
     ["FBR vows to solve exporters' blacklisting issues", 10, "Pakistan Economy"],
     ["Pakistan’s external debt nearly doubles in a decade to $135b", 10, "Pakistan Economy"],
     ["IMF country head urges Pakistan to broaden tax base, pursue reforms", 10, "Pakistan Economy"],
@@ -211,7 +223,6 @@ describe("the change is bounded: headlines it must not touch are identical", () 
     ["China unveils new stimulus as economy slows", 8, "Geopolitics"],
     ["Gold hits record high as dollar weakens", 0, "Markets"],
     ["Global recession fears grow as unemployment rises", 5, "Global Macro"],
-    ["Wall Street closes higher on tech rally", 5, "Global Macro"],
     ["Inflation in the eurozone cools to 2.1 percent", 5, "Global Macro"],
     ["US exports to Canada fall as tariffs bite", 8, "Geopolitics"],
     ["Electricity tariff hike approved for Karachi consumers", 10, "Pakistan Economy"],

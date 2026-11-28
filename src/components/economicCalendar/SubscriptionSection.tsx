@@ -17,8 +17,8 @@ import { useLanguage } from "@/components/LanguageProvider";
 // 0015_subscribe_rate_limiting.sql).
 //
 // Only events genuinely tracked by this calendar after the Rolling
-// Calendar refactor are listed below — no PSX-sourced item is included
-// (KSE-100/PSX Holiday Calendar were both removed from the calendar
+// Calendar refactor are listed below — no stock-market item is included
+// (the stock-market series were both removed from the calendar
 // entirely), and "Other Official Government Sources" replaces a more
 // specific claim this dashboard can't currently back for every series.
 const TRACKED_EVENTS = [

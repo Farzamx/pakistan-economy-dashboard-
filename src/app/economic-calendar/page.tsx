@@ -10,7 +10,7 @@ import { T } from "@/components/T";
 const PAGE_URL = `${SITE_URL}/economic-calendar`;
 const TITLE = "Pakistan Economic Calendar — SBP Meetings, CPI & Key Release Dates";
 const DESCRIPTION =
-  "Pakistan-only economic calendar — SBP monetary policy meeting dates, CPI/core/SPI inflation, FX reserves, trade balance, current account, remittances, GDP, LSM, T-Bill/PIB auctions, government debt, and the federal budget, each rated by Market Impact on PSX, bond yields, and the Rupee.";
+  "Pakistan-only economic calendar — SBP monetary policy meeting dates, CPI/core/SPI inflation, FX reserves, trade balance, current account, remittances, GDP, LSM, T-Bill/PIB auctions, government debt, and the federal budget, each rated by Market Impact on bond yields and the Rupee.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -24,7 +24,7 @@ const FAQ = [
   {
     question: "What is the Pakistan Economic Calendar?",
     answer:
-      "A Pakistan-only calendar of economic events that materially move PSX, the Rupee, and Pakistani bond yields — SBP monetary policy meetings and reports, CPI/core/SPI inflation, FX reserves, trade balance, current account, remittances, GDP, LSM, and T-Bill/PIB auctions. It deliberately excludes generic international calendars (FOMC, OPEC, ECB, etc.) and routine, low-impact items — only events with a direct, material effect on Pakistani markets are listed.",
+      "A Pakistan-only calendar of economic events that materially move the Rupee and Pakistani bond yields — SBP monetary policy meetings and reports, CPI/core/SPI inflation, FX reserves, trade balance, current account, remittances, GDP, LSM, and T-Bill/PIB auctions. It deliberately excludes generic international calendars (FOMC, OPEC, ECB, etc.) and routine, low-impact items — only events with a direct, material effect on Pakistani markets are listed.",
   },
   {
     question: "When is the next SBP meeting date?",
@@ -39,7 +39,7 @@ const FAQ = [
   {
     question: "What does Market Impact mean on this calendar?",
     answer:
-      "Market Impact estimates the potential effect of a release on PSX, investor sentiment, bond yields, and the Pakistani Rupee — High Market Impact covers SBP MPC decisions, CPI, and GDP; Medium covers trade balance, current account, remittances, FX reserves, and T-Bill/PIB auctions; Low covers SPI.",
+      "Market Impact estimates the potential effect of a release on bond yields, interest-rate expectations and the Pakistani Rupee — High Market Impact covers SBP MPC decisions, CPI, and GDP; Medium covers trade balance, current account, remittances, FX reserves, and T-Bill/PIB auctions; Low covers SPI.",
   },
   {
     question: "Does this calendar update itself automatically?",

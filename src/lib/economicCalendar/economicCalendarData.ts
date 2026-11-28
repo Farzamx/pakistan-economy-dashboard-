@@ -220,7 +220,7 @@ export function generateWeeklyOutlook(events: EconomicEvent[], today: Date): str
   const week = getThisWeekEvents(events, today);
   const high = week.filter((e) => e.importance === "High");
   if (high.length === 0) {
-    return "This week contains no High Market Impact releases — a comparatively quiet week for PSX, the Rupee, and bond yields, with only routine weekly and monthly updates on the calendar.";
+    return "This week contains no High Market Impact releases — a comparatively quiet week for the Rupee and bond yields, with only routine weekly and monthly updates on the calendar.";
   }
 
   const categories = Array.from(new Set(high.map((e) => e.category)));

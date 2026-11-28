@@ -1,10 +1,8 @@
 // "If PKR 100,000 had been invested on [date], what would it be worth today?"
 // Limited to assets with a real historical data source in this project:
 // Gold (Yahoo Finance), USD/PKR (SBP), and 3-month T-Bills (SBP yield
-// series, compounded). KSE-100 is deliberately excluded — there is no real
-// historical series for it in this project, and simulating one from the
-// PAK ETF proxy and presenting it as "Pakistan stock market return" would
-// misrepresent a different asset as the index itself.
+// series, compounded). PEIC carries no stock-market data, so no stock index
+// is offered.
 
 export interface AssetTimelinePoint {
   key: string; // "YYYY-MM"

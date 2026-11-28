@@ -3,10 +3,10 @@
 // closed, or because something is actually wrong?"
 //
 // Deliberately scoped to the markets this dashboard actually depends on
-// (forex, CME/ICE-style commodity & index futures, US-listed equities, the
-// US Treasury market) at DAY granularity — not a full multi-exchange
+// (forex, CME/ICE-style commodity and dollar-index futures, the US Treasury
+// market) at DAY granularity — not a full multi-exchange
 // intraday-hours engine, and not a complete regional holiday calendar
-// (no Eid, no PSX-specific closures — see the comment on HOLIDAYS below).
+// (no Eid closures — see the comment on HOLIDAYS below).
 //
 // All checks are UTC-based, matching how the underlying providers (Yahoo
 // Finance, FRED) timestamp their data — see yfinance.ts's regularMarketTime

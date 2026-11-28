@@ -224,17 +224,16 @@ export interface MarketCell {
   href?: string;
 }
 
-export function MarketsStrip({ id, cells, allHref }: { id: string; cells: MarketCell[]; allHref: string }) {
+export function MarketsStrip({ id, cells }: { id: string; cells: MarketCell[] }) {
   return (
     <section id={id} aria-labelledby={`${id}-heading`} className={CARD}>
-      <div className="flex items-center justify-between gap-3 border-b border-pe-border px-4 py-2.5 lg:px-5">
+      <div className="flex min-h-11 items-center border-b border-pe-border px-4 py-2.5 lg:px-5">
         <h2 id={`${id}-heading`} className="text-[16px] font-semibold text-pe-text">Markets</h2>
-        <Link href={allHref} className="-my-2 inline-flex min-h-11 items-center text-[14px] font-medium text-pe-accent hover:underline">All markets →</Link>
       </div>
       {cells.length === 0 ? (
         <p className={EMPTY}>Market data is unavailable right now.</p>
       ) : (
-        <ul className="grid grid-cols-1 divide-y divide-pe-border lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+        <ul className="grid grid-cols-1 divide-y divide-pe-border lg:grid-cols-4 lg:divide-x lg:divide-y-0">
           {cells.map((cell) => {
             const body = (
               <>

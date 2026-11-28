@@ -131,7 +131,7 @@ export function buildRealReturnSeries(beginValue: number, nominalReturnPct: numb
  * Annualized volatility (standard deviation of period-over-period %
  * changes, scaled by √periodsPerYear) from a raw historical price/level
  * series — the "Risk" figure the Asset Comparison Lab shows for assets
- * with a real price history (gold, USD/PKR, PSX proxy), left undefined
+ * with a real price history (gold, USD/PKR), left undefined
  * for quoted-rate assets (T-Bills, PIBs, Policy Rate) where a return
  * distribution isn't meaningful in the same way.
  */
@@ -232,7 +232,8 @@ export function calculateDiversificationScore(weightsPct: number[]): number {
 // rather than reimplementing scenario math a second time.
 // ---------------------------------------------------------------------
 
-export type ScenarioAssetId = "cash" | "gold" | "equities" | "govtSecurities" | "foreignCurrency";
+/** The four allocation buckets. There is no equities bucket: PEIC carries no stock-market data (docs/stock-market-feature-removal-report.md). */
+export type ScenarioAssetId = "cash" | "gold" | "govtSecurities" | "foreignCurrency";
 
 export interface ScenarioDefinitionInput {
   inflationDeltaPp: number;
@@ -265,20 +266,18 @@ export function runInvestmentScenario(baseAllocations: PortfolioAllocationEntry[
 // addressed would otherwise resurface here.
 // ---------------------------------------------------------------------
 
-/** Symmetric, illustrative correlation assumptions between the 5 Asset Allocation Explorer buckets — documented, fixed values, not derived from any live data source. */
+/** Symmetric, illustrative correlation assumptions between the 4 Asset Allocation Explorer buckets — documented, fixed values, not derived from any live data source. */
 export const ASSET_CORRELATIONS: Record<ScenarioAssetId, Partial<Record<ScenarioAssetId, number>>> = {
-  cash: { cash: 1, gold: 0.05, equities: -0.1, govtSecurities: 0.3, foreignCurrency: 0.1 },
-  gold: { cash: 0.05, gold: 1, equities: -0.2, govtSecurities: 0.1, foreignCurrency: 0.3 },
-  equities: { cash: -0.1, gold: -0.2, equities: 1, govtSecurities: -0.1, foreignCurrency: 0.2 },
-  govtSecurities: { cash: 0.3, gold: 0.1, equities: -0.1, govtSecurities: 1, foreignCurrency: 0.15 },
-  foreignCurrency: { cash: 0.1, gold: 0.3, equities: 0.2, govtSecurities: 0.15, foreignCurrency: 1 },
+  cash: { cash: 1, gold: 0.05, govtSecurities: 0.3, foreignCurrency: 0.1 },
+  gold: { cash: 0.05, gold: 1, govtSecurities: 0.1, foreignCurrency: 0.3 },
+  govtSecurities: { cash: 0.3, gold: 0.1, govtSecurities: 1, foreignCurrency: 0.15 },
+  foreignCurrency: { cash: 0.1, gold: 0.3, govtSecurities: 0.15, foreignCurrency: 1 },
 };
 
 /** Illustrative fallback annualized volatility (%) per bucket, used only when no real price-history volatility is available (e.g. quoted-rate assets) — same "documented assumption, not live data" caveat as ASSET_CORRELATIONS. */
 export const ASSET_VOLATILITY_FALLBACK_PCT: Record<ScenarioAssetId, number> = {
   cash: 2,
   gold: 15,
-  equities: 25,
   govtSecurities: 5,
   foreignCurrency: 8,
 };
@@ -311,12 +310,12 @@ export type RiskTolerance = "conservative" | "moderate" | "aggressive";
 export function getRecommendedAllocation(riskTolerance: RiskTolerance): Record<ScenarioAssetId, number> {
   switch (riskTolerance) {
     case "conservative":
-      return { cash: 40, gold: 15, equities: 10, govtSecurities: 30, foreignCurrency: 5 };
+      return { cash: 45, gold: 15, govtSecurities: 35, foreignCurrency: 5 };
     case "aggressive":
-      return { cash: 10, gold: 15, equities: 45, govtSecurities: 15, foreignCurrency: 15 };
+      return { cash: 15, gold: 30, govtSecurities: 25, foreignCurrency: 30 };
     case "moderate":
     default:
-      return { cash: 20, gold: 20, equities: 25, govtSecurities: 25, foreignCurrency: 10 };
+      return { cash: 25, gold: 25, govtSecurities: 35, foreignCurrency: 15 };
   }
 }
 

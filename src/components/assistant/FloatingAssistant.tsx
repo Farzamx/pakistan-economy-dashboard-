@@ -328,7 +328,7 @@ export default function FloatingAssistant({ context }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   // True while a modal/drawer has locked body scroll (every overlay in this
-  // app — SettingsModal, GuestAccessModal, PsxComingSoonModal,
+  // app — SettingsModal, GuestAccessModal,
   // LogoutConfirmModal, DataSourcesModal, MobileNav's own drawer — sets
   // document.body.style.overflow = "hidden" while open, the one convention
   // already shared across every current and future overlay). The assistant

@@ -27,7 +27,6 @@ export const SOURCE_CHAINS: Record<string, SourceChain> = {
   "EUR / PKR": { primary: "Yahoo Finance", secondary: null, fallback: "Static Snapshot" },
   "GBP / PKR": { primary: "Yahoo Finance", secondary: null, fallback: "Static Snapshot" },
   "SAR / PKR": { primary: "Yahoo Finance", secondary: null, fallback: "Static Snapshot" },
-  "Pakistan ETF (NYSE: PAK)": { primary: "Yahoo Finance", secondary: null, fallback: "Static Snapshot" },
 };
 
 export type ActiveTier = "primary" | "secondary" | "fallback" | "unknown";

@@ -376,15 +376,6 @@ const RAW: RawEntry[] = [
     uHow: ["SBP + Bank reserves = Total system ka FX buffer", "Zyada behtar hai", "SBP ka monthly data weekly press releases se 4–6 hafte peeche hota hai"],
   },
   {
-    key: "Pakistan ETF (NYSE: PAK)",
-    what: "A US-listed fund that tracked Pakistan's top listed companies — a proxy for foreign investor sentiment.",
-    why: "Capital flows into/out of this fund showed international risk appetite for Pakistan. Delisted since mid-2025.",
-    how: ["Rising = Positive foreign sentiment", "Falling = Foreign investors reducing exposure", "Data may be stale if fund is suspended"],
-    uWhat: "Ek US-listed fund jo Pakistan ki top listed companies ko track karta tha — foreign investors ke sentiment ka proxy.",
-    uWhy: "Is fund mein capital ka aana-jaana Pakistan ke liye international risk appetite dikhata tha. Mid-2025 se delisted hai.",
-    uHow: ["Barhna = Foreign sentiment positive", "Girna = Foreign investors apna exposure kam kar rahe hain", "Agar fund suspend hai to data purana ho sakta hai"],
-  },
-  {
     key: "Bullish",
     what: "AI tag for news articles likely to have positive economic effects — inflation falling, reserves rising, IMF funds arriving.",
     why: "A cluster of bullish headlines often signals improving conditions before hard data confirms it.",

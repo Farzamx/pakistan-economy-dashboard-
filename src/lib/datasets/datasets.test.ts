@@ -69,7 +69,9 @@ describe("registry coverage", () => {
       expect(x.reason.length).toBeGreaterThan(20);
     }
     const text = EXCLUDED_DATASETS.map((x) => `${x.name} ${x.reason}`).join(" ").toLowerCase();
-    for (const quoteOnly of ["gold", "kse-100", "cross-rate"]) expect(text, quoteOnly).toContain(quoteOnly);
+    for (const quoteOnly of ["gold", "cross-rate"]) expect(text, quoteOnly).toContain(quoteOnly);
+    // PEIC has no stock-market data, so there is no stock-market dataset to exclude either (docs/stock-market-feature-removal-report.md).
+    for (const removed of ["kse", "psx", "etf", "stock"]) expect(text, removed).not.toContain(removed);
   });
 
   it("gives every excluded series one short reason for the page, with the full reason kept behind a disclosure", () => {

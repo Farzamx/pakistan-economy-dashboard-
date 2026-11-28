@@ -10,7 +10,7 @@ import type { SourceStatus } from "@/lib/dataQuality";
 //
 // Source: Yahoo Finance (query1.finance.yahoo.com/v8/finance/chart), via the
 // same fetchYfQuote() this dashboard already uses for gold/silver/oil/DXY/
-// 10Y/PAK ETF (see src/lib/data/yfinance.ts) — no new dependency, no API
+// 10Y (see src/lib/data/yfinance.ts) — no new dependency, no API
 // key, same proven infra.
 //
 // MIGRATION HISTORY — second-stage source audit, 2026-06-22: the previous

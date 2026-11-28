@@ -18,7 +18,7 @@ export const TERMINOLOGY: Record<string, TermEntry> = {
 
   "market-impact": {
     title: "Market Impact",
-    what: "Market Impact estimates the potential effect of this release on PSX, investor sentiment, bond yields, and the Pakistani Rupee.",
+    what: "Market Impact estimates the potential effect of this release on bond yields, interest-rate expectations and the Pakistani Rupee.",
     why: "Not every economic release moves markets the same way — an SBP rate decision or CPI print routinely shifts equity and bond prices, while a weekly market review rarely does.",
     how: [
       "High = SBP MPC, CPI, GDP, Federal Budget, major debt releases",
@@ -415,17 +415,6 @@ export const TERMINOLOGY: Record<string, TermEntry> = {
       "SBP + Bank reserves = Total system FX buffer",
       "Higher is better",
       "SBP monthly data lags weekly press releases by 4–6 weeks",
-    ],
-  },
-
-  "Pakistan ETF (NYSE: PAK)": {
-    title: "Pakistan ETF (NYSE: PAK)",
-    what: "A US-listed fund that tracked Pakistan's top listed companies — a proxy for foreign investor sentiment.",
-    why: "Capital flows into/out of this fund showed international risk appetite for Pakistan. Delisted since mid-2025.",
-    how: [
-      "Rising = Positive foreign sentiment",
-      "Falling = Foreign investors reducing exposure",
-      "Data may be stale if fund is suspended",
     ],
   },
 

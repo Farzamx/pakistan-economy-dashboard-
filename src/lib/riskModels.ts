@@ -80,7 +80,7 @@ export interface RecessionModelInputs {
   importCoverMonths: number;        // total reserves / monthly imports
   currentAccountMonthlyB: number;   // current account balance B USD (negative = deficit)
   usdPkrYoyChangePct: number;       // USD/PKR YoY change % (positive = PKR depreciation)
-  privateCreditGrowthPct: number;   // private sector credit growth YoY % (replaces PAK ETF day %)
+  privateCreditGrowthPct: number;   // private sector credit growth YoY %
   lsmMomPoints: number;             // LSM index MoM change in index points
 }
 

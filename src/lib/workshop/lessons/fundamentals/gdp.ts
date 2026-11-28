@@ -121,7 +121,7 @@ Bangladesh Pakistan se qareeb tar misaal hai — usi tarah ki taareekh, usi tara
     whyTraders: {
       en: `GDP data moves markets in specific, predictable ways:
 
-**Equity markets:** Strong GDP growth signals better corporate earnings ahead. A GDP surprise above consensus tends to push KSE-100 higher, especially for consumer, financial, and industrial names. Negative growth (contraction) signals earnings headwinds.
+**Equity markets:** Strong GDP growth signals better corporate earnings ahead. A GDP surprise above consensus tends to push share prices higher, especially for consumer, financial, and industrial names. Negative growth (contraction) signals earnings headwinds.
 
 **Currency:** Sustained strong growth attracts foreign investment, supporting the PKR. Weak growth combined with a large current account deficit puts downward pressure on the rupee.
 

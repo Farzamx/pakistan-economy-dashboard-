@@ -36,6 +36,7 @@ import {
   type EconomicProfile,
   type HouseholdAllocationShape,
 } from "@/lib/supabase/economicProfile";
+import { withoutRemovedAssets } from "@/lib/decisionSupportLab/removedAssets";
 
 export type { EconomicProfile, FilerStatus, Province, IncomeType, HousingStatus, RiskTolerance, Goal, GoalType, GoalPriority, GoalStatus, HouseholdAllocationShape } from "@/lib/supabase/economicProfile";
 export { DEFAULT_ECONOMIC_PROFILE };
@@ -84,7 +85,8 @@ function readLocalStorageProfile(): EconomicProfile {
   const raw = window.localStorage.getItem(STORAGE_KEY);
   if (!raw) return DEFAULT_ECONOMIC_PROFILE;
   try {
-    return { ...DEFAULT_ECONOMIC_PROFILE, ...JSON.parse(raw) };
+    const stored = { ...DEFAULT_ECONOMIC_PROFILE, ...JSON.parse(raw) } as EconomicProfile;
+    return { ...stored, investmentAllocation: withoutRemovedAssets(stored.investmentAllocation) };
   } catch {
     return DEFAULT_ECONOMIC_PROFILE;
   }

@@ -33,6 +33,7 @@
 
 import { dedupeByClustering } from "@/lib/news/dedupe";
 import { getSourceReliability, scoreRelevance, type NewsCategory } from "@/lib/news/relevanceEngine";
+import { isStockMarketHeadline } from "@/lib/stockMarketScope";
 
 export interface NewsItem {
   title: string;
@@ -287,7 +288,7 @@ async function fetchPbsOfficialReleases(revalidateSeconds: number, max = 8): Pro
 // specifically, China, Middle East) — see header note for why Google News
 // RSS replaces GNews entirely rather than running alongside it.
 const GOOGLE_NEWS_QUERIES: { query: string; revalidate: number }[] = [
-  { query: "Pakistan economy SBP OR rupee OR PSX", revalidate: REVALIDATE_BREAKING },
+  { query: "Pakistan economy SBP OR rupee", revalidate: REVALIDATE_BREAKING },
   { query: "IMF Pakistan OR IMF bailout OR IMF programme", revalidate: REVALIDATE_BREAKING },
   { query: "Federal Reserve interest rate OR FOMC", revalidate: REVALIDATE_BREAKING },
   { query: "oil price OPEC Brent WTI", revalidate: REVALIDATE_GENERAL },
@@ -307,7 +308,8 @@ export async function getNews(): Promise<NewsItem[]> {
     fetchPbsOfficialReleases(REVALIDATE_BREAKING, 8),
   ]);
 
-  const all = [...googleNewsResults.flat(), ...bbcRss, ...dawnRss, ...tribuneRss, ...pbsReleases];
+  // PEIC carries no stock-market news (docs/stock-market-feature-removal-report.md): share-trading headlines are dropped before ranking.
+  const all = [...googleNewsResults.flat(), ...bbcRss, ...dawnRss, ...tribuneRss, ...pbsReleases].filter((item) => !isStockMarketHeadline(item.title));
 
   if (all.length === 0) {
     console.error("[News] All sources returned zero articles — check network access and source availability.");

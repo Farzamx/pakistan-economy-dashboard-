@@ -50,9 +50,9 @@ export const CATEGORY_META: CategoryMeta[] = [
       rm: "Sarmaya Mandiyan",
     },
     description: {
-      en: "KSE-100, T-Bills, PIBs, and how Pakistan's financial markets work",
-      ur: "KSE-100، T-Bills، PIBs، اور پاکستان کی مالیاتی منڈیاں کیسے کام کرتی ہیں",
-      rm: "KSE-100, T-Bills, PIBs, aur Pakistan ki maaliyaati mandiyan kaise kaam karti hain",
+      en: "T-Bills, PIBs, and how Pakistan's money and bond markets work",
+      ur: "T-Bills، PIBs، اور پاکستان کی زر اور بانڈ منڈیاں کیسے کام کرتی ہیں",
+      rm: "T-Bills, PIBs, aur Pakistan ki zar aur bond mandiyan kaise kaam karti hain",
     },
     icon: "📈",
     color: "emerald",

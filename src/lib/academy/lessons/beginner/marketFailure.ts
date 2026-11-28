@@ -41,7 +41,7 @@ export const marketFailureLesson: Lesson = {
 **3. Information asymmetry:** One party to a transaction has more information than the other.
 - Used car market: seller knows the car's history, buyer doesn't → lemons problem (bad cars drive out good ones)
 - Medical insurance: insurance company doesn't know your true health risk → adverse selection (sicker people buy more insurance, making it unaffordable)
-- **Pakistan example:** PSX (stock market) regulation by SECP prevents insider trading — companies' management knows information that public investors don't, creating unfair advantage. Disclosure rules force information sharing.
+- **Pakistan example:** securities regulation by SECP prevents insider trading — companies' management knows information that public investors don't, creating unfair advantage. Disclosure rules force information sharing.
 
 **4. Monopoly/market power:** When a single firm dominates and charges prices above competitive levels, reducing output and welfare.
 - Natural monopolies (electricity grid, gas pipelines) — efficient to have one network but need regulation to prevent exploitation
@@ -58,7 +58,7 @@ export const marketFailureLesson: Lesson = {
 
 **3. معلوماتی عدم توازن:** لین دین کے ایک فریق کے پاس دوسرے سے زیادہ معلومات ہیں۔
 - استعمال شدہ کار بازار: بیچنے والا گاڑی کی تاریخ جانتا ہے، خریدار نہیں
-- **پاکستان مثال:** PSX ضابطہ اندرونی تجارت کو روکتا ہے
+- **پاکستان مثال:** SECP کا ضابطہ اندرونی تجارت کو روکتا ہے
 
 **4. اجارہ داری/بازار کی طاقت:** جب ایک کمپنی حاوی ہو اور مسابقتی سطح سے اوپر قیمتیں وصول کرے۔`,
       rm: `**Baazaar ki naakamyi ki chaar ahem aqsaam:**
@@ -73,7 +73,7 @@ export const marketFailureLesson: Lesson = {
 
 **3. Maaluumaati adam-tawaazun:** Len-den ke ek fariq ke paas doosre se zyada maaluumaat hain.
 - Istemal shuda gaar baazaar: bechne wala gaadi ki taareekh jaanta hai, khareedaar nahin
-- **Pakistan misaal:** PSX zaabita androoni tijaarat ko rokta hai
+- **Pakistan misaal:** SECP ka zaabita androoni tijaarat ko rokta hai
 
 **4. Ijaara daari/baazaar ki taaqat:** Jab ek company haawi ho aur muqaablatee satah se uupar qeematen wasool kare.`,
     },

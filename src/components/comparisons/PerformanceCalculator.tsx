@@ -107,10 +107,6 @@ export default function PerformanceCalculator({ timeline }: PerformanceCalculato
           ))}
         </div>
       )}
-
-      <p className="text-[12px] text-[var(--text-muted)]">
-        {t("comparisons.perfKseNote")}
-      </p>
     </div>
   );
 }

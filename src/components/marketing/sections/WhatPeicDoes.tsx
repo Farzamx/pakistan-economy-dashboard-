@@ -4,7 +4,7 @@ const ITEMS = [
   {
     eyebrow: "Track",
     title: "Live indicators",
-    body: "Inflation, reserves, the rupee, PSX and more — tracked from source data and updated on the schedule each one actually publishes on.",
+    body: "Inflation, reserves, the rupee, interest rates and more — tracked from source data and updated on the schedule each one actually publishes on.",
   },
   {
     eyebrow: "Understand",

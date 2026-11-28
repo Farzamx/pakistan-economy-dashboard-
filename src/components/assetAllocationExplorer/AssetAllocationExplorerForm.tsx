@@ -48,7 +48,7 @@ export default function AssetAllocationExplorerForm({ buckets, onWeightChange }:
           />
         </div>
       ))}
-      <p className="text-xs text-white/35 light:text-slate-400">{t("assetComparisonLab.liveDataNote")}: {t("decisionSupportLab.assetGold")}, {t("decisionSupportLab.assetPib")}, {t("decisionSupportLab.assetPsxIndex")}.</p>
+      <p className="text-xs text-white/35 light:text-slate-400">{t("assetComparisonLab.liveDataNote")}: {t("decisionSupportLab.assetGold")}, {t("decisionSupportLab.assetPib")}.</p>
     </div>
   );
 }

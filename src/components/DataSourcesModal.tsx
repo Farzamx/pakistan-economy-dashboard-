@@ -67,7 +67,7 @@ export default function DataSourcesModal({ kpis, appearance = "default" }: Props
       </button>
 
       {/* Modal overlay — backdrop stays the same dim/blur in both themes,
-          matching SettingsModal and PsxComingSoonModal conventions. */}
+          matching SettingsModal conventions. */}
       {open && (
         <div
           ref={overlayRef}
