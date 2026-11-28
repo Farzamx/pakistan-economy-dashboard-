@@ -255,6 +255,21 @@ async function processJob(supabase: SupabaseClient, jobId: string, deadline: num
   return { jobId, economicEventId, seriesSlug: event.seriesSlug, emailsTotal: claimResult.emails_total ?? 0, sentThisPass, failedThisPass, completed };
 }
 
+/** The exact value that lets a non-production runtime send real subscriber e-mail (a deliberate, explicit opt-in; never set it by default). */
+export const NON_PRODUCTION_EMAIL_OVERRIDE = "I_UNDERSTAND_THIS_EMAILS_REAL_SUBSCRIBERS";
+
+/**
+ * Why subscriber e-mail must not be sent from this runtime, or null when sending is allowed. On 1 Jul 2026 a verification script released a test
+ * event through the Production database and real subscribers were e-mailed. This blocks only on POSITIVE evidence of a non-production runtime
+ * (a Vercel Preview or development deployment, `next dev`, or a test run), so a Production deployment is never affected.
+ */
+export function emailSendingBlockedReason(env: Record<string, string | undefined> = process.env): string | null {
+  if (env.PEIC_ALLOW_NON_PRODUCTION_EMAIL === NON_PRODUCTION_EMAIL_OVERRIDE) return null;
+  if (env.VERCEL_ENV === "preview" || env.VERCEL_ENV === "development") return `VERCEL_ENV=${env.VERCEL_ENV}`;
+  if (env.NODE_ENV === "development" || env.NODE_ENV === "test") return `NODE_ENV=${env.NODE_ENV}`;
+  return null;
+}
+
 /**
  * Entry point for both the inline call from sync-economic-calendar's cron
  * (fires right after detecting an automated release) and the dedicated
@@ -262,9 +277,16 @@ async function processJob(supabase: SupabaseClient, jobId: string, deadline: num
  * events and for resuming anything that didn't finish in one pass).
  */
 export async function processNotificationJobs(): Promise<JobProcessingSummary[]> {
+  const summaries: JobProcessingSummary[] = [];
+  // Never e-mail real subscribers from a development, test or Preview run (docs/production-testing-isolation-report.md). Checked BEFORE any job
+  // is listed or claimed, so a blocked run leaves every job queued for the Production worker.
+  const blocked = emailSendingBlockedReason();
+  if (blocked) {
+    console.warn(`[Notifications] Not processing notification jobs: subscriber e-mail is disabled in this runtime (${blocked}).`);
+    return summaries;
+  }
   const supabase = createPublicDataClient();
   const deadline = Date.now() + TIME_BUDGET_MS;
-  const summaries: JobProcessingSummary[] = [];
 
   const { data: jobs, error } = await supabase.rpc("get_pending_notification_jobs", {
     p_internal_secret: workerSecret(),

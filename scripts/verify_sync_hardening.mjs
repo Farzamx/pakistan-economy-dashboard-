@@ -121,6 +121,20 @@ if (!SUPABASE_URL || !ANON_KEY || !WORKER_SECRET) {
   process.exit(1);
 }
 
+// This script WRITES (sync_event_actual / reset_event_to_scheduled) and a released test event fires the notification trigger: on 1 Jul 2026 a run
+// against Production e-mailed real subscribers. It refuses Production unless explicitly opted in for this one run (scripts/lib/databaseTarget.mjs).
+// Note: migration 0057 makes reset_event_to_scheduled owner-only, so after 0057 this script's reset step cannot run through the API at all.
+{
+  const { announceTarget, refuseProductionTarget } = await import("./lib/databaseTarget.mjs");
+  announceTarget("verify_sync_hardening", SUPABASE_URL);
+  try {
+    refuseProductionTarget("verify_sync_hardening", SUPABASE_URL);
+  } catch (err) {
+    console.error(`\nAbort: ${err.message}`);
+    process.exit(2);
+  }
+}
+
 // ─── Section 1: Test fixtures exist ──────────────────────────────────────────
 section("1. Test fixture verification (read-only)");
 

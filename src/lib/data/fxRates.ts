@@ -216,10 +216,13 @@ const FX_PERSIST_KEYS: Record<keyof FxRateKpis, string> = {
   sarPkr: "sar-pkr",
 };
 
-function persistFxSnapshots(rates: FxRateKpis): void {
-  for (const [field, key] of Object.entries(FX_PERSIST_KEYS) as [keyof FxRateKpis, string][]) {
-    void savePersistedSnapshot(key, rates[field], rates[field].source ?? "Yahoo Finance");
-  }
+/** Persists all 4 pairs and resolves when every write has settled (a no-op outside the snapshot-writing job; never throws). */
+async function persistFxSnapshots(rates: FxRateKpis): Promise<void> {
+  await Promise.all(
+    (Object.entries(FX_PERSIST_KEYS) as [keyof FxRateKpis, string][]).map(([field, key]) =>
+      savePersistedSnapshot(key, rates[field], rates[field].source ?? "Yahoo Finance"),
+    ),
+  );
 }
 
 /** Reads all 4 persisted snapshots; returns null unless every one exists (a partial set would mix cross-pairs from different moments in time, which is worse than the single hardcoded snapshot). */
@@ -260,7 +263,7 @@ function withFxSourceStatus(rates: FxRateKpis, status: SourceStatus): FxRateKpis
 export async function getFxRates(noCache = false): Promise<FxRateKpis> {
   if (noCache) {
     const result = await fetchFromUpstream();
-    persistFxSnapshots(result);
+    await persistFxSnapshots(result);
     return withFxSourceStatus(result, "live");
   }
 
@@ -274,7 +277,7 @@ export async function getFxRates(noCache = false): Promise<FxRateKpis> {
     try {
       const result = await getFromL2();
       setCache(L1_CACHE_KEY, result);
-      persistFxSnapshots(result);
+      await persistFxSnapshots(result);
       return withFxSourceStatus(result, "live");
     } catch (err) {
       console.error(

@@ -19,35 +19,104 @@
 // inside withSnapshotWrites(), and the only caller of withSnapshotWrites() is the CRON_SECRET-authenticated /api/cron/global-markets-freshness job, which
 // already re-fetches every market symbol live once an hour. Rendering still READS the persisted snapshots as a fallback, exactly as before.
 
+//
+// WRITE PATH (M1, 28 Nov 2026; docs/m1-market-snapshot-code-remediation-report.md):
+//   * The RPC is write_market_fallback_snapshot (migration 0056a): it checks the internal worker secret (NULL-safe), allow-lists the 13 symbol keys
+//     and bounds the payload. The secret comes from NOTIFICATION_WORKER_SECRET on the server only (this module is server-only: node:async_hooks) and
+//     is never logged; if it is missing the write is skipped with a constant message. There is NO fallback to the old, unauthenticated
+//     upsert_market_fallback_snapshot.
+//   * Durability: every write started inside withSnapshotWrites() is tracked, and withSnapshotWrites() does not resolve until all of them have
+//     settled, so the job never returns (and a serverless instance is never frozen) with a write in flight.
+//   * Ordering: writes for the same symbol run one after another in call order (a per-symbol promise chain; a failed write does not block the
+//     next); different symbols run independently. A write whose observation date (Kpi.latestDate, "YYYY-MM-DD") is older than one already written
+//     for that symbol in the same job is skipped, so a stale cached value cannot overwrite a newer live one. The chains live only for one job.
+
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createPublicDataClient } from "@/lib/supabase/publicDataClient";
 import type { Kpi } from "@/data/kpiData";
 
-const snapshotWrites = new AsyncLocalStorage<true>();
+/** The secret-checked writer (migration 0056a). Its parameter names are part of the contract with the database. */
+export const SNAPSHOT_WRITE_RPC = "write_market_fallback_snapshot";
 
-/** Runs `fn` with snapshot writes enabled for everything it awaits. Only the authenticated scheduled job may call this. */
-export function withSnapshotWrites<T>(fn: () => Promise<T>): Promise<T> {
-  return snapshotWrites.run(true, fn);
+interface WriteContext {
+  /** Tail of the write chain per symbol (same-symbol writes run in call order). */
+  chains: Map<string, Promise<void>>;
+  /** Newest observation date already handed to the database per symbol in this job. */
+  newestDate: Map<string, string>;
+  /** Every write started in this job, so the job can wait for all of them. */
+  pending: Set<Promise<void>>;
+}
+
+const snapshotWrites = new AsyncLocalStorage<WriteContext>();
+
+/**
+ * Runs `fn` with snapshot writes enabled for everything it awaits, then waits for every write it started (including writes started without
+ * `await`) before resolving. Only the authenticated scheduled job may call this.
+ */
+export async function withSnapshotWrites<T>(fn: () => Promise<T>): Promise<T> {
+  const ctx: WriteContext = { chains: new Map(), newestDate: new Map(), pending: new Set() };
+  return snapshotWrites.run(ctx, async () => {
+    try {
+      return await fn();
+    } finally {
+      // A write can enqueue nothing further, but loop anyway until the set is empty so no late-started write is left behind.
+      while (ctx.pending.size > 0) await Promise.allSettled([...ctx.pending]);
+    }
+  });
 }
 
 /** True only inside withSnapshotWrites(): never during page rendering, builds or ISR revalidation. */
 export function snapshotWritesEnabled(): boolean {
-  return snapshotWrites.getStore() === true;
+  return snapshotWrites.getStore() !== undefined;
 }
 
-export async function savePersistedSnapshot(symbolKey: string, kpi: Kpi, source: string): Promise<void> {
-  if (!snapshotWritesEnabled()) return; // a render, build or revalidation: read-only
+const isDay = (d: unknown): d is string => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
+
+async function writeOnce(symbolKey: string, kpi: Kpi, source: string): Promise<void> {
+  const secret = process.env.NOTIFICATION_WORKER_SECRET;
+  if (!secret) {
+    console.error(`[MarketFallback] snapshot write skipped for ${symbolKey}: the worker secret is not configured`);
+    return;
+  }
   try {
     const supabase = createPublicDataClient();
-    const { error } = await supabase.rpc("upsert_market_fallback_snapshot", {
+    const { error } = await supabase.rpc(SNAPSHOT_WRITE_RPC, {
+      p_internal_secret: secret,
       p_symbol_key: symbolKey,
       p_kpi_json: kpi,
       p_source: source,
     });
-    if (error) console.error(`[MarketFallback] upsert failed for ${symbolKey}: ${error.message}`);
+    // error.message comes from the database (e.g. "unauthorized", "unknown market snapshot symbol"); it never contains the secret.
+    if (error) console.error(`[MarketFallback] snapshot write failed for ${symbolKey}: ${error.message}`);
   } catch (err) {
-    console.error(`[MarketFallback] upsert threw for ${symbolKey}: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[MarketFallback] snapshot write threw for ${symbolKey}: ${err instanceof Error ? err.message : String(err)}`);
   }
+}
+
+/**
+ * Persists one symbol's last good value. Outside withSnapshotWrites() it does nothing (read-only rendering). Inside, the write is queued behind
+ * any earlier write for the same symbol, is skipped if it is older than a value already written in this job, and never throws.
+ */
+export function savePersistedSnapshot(symbolKey: string, kpi: Kpi, source: string): Promise<void> {
+  const ctx = snapshotWrites.getStore();
+  if (!ctx) return Promise.resolve(); // a render, build or revalidation: read-only
+
+  const date = kpi.latestDate;
+  if (isDay(date)) {
+    const newest = ctx.newestDate.get(symbolKey);
+    if (newest && date < newest) {
+      console.warn(`[MarketFallback] skipped an older value for ${symbolKey} (${date} < ${newest})`);
+      return Promise.resolve();
+    }
+    ctx.newestDate.set(symbolKey, date);
+  }
+
+  const previous = ctx.chains.get(symbolKey) ?? Promise.resolve();
+  const write = previous.then(() => writeOnce(symbolKey, kpi, source)); // writeOnce never rejects, so a failure cannot poison the chain
+  ctx.chains.set(symbolKey, write);
+  ctx.pending.add(write);
+  void write.finally(() => ctx.pending.delete(write));
+  return write;
 }
 
 export interface PersistedSnapshot {
@@ -92,7 +161,7 @@ export async function resolveWithPersistedFallback(
   try {
     const kpi = await fetchLive();
     const live: Kpi = { ...kpi, sourceStatus: "live" };
-    void savePersistedSnapshot(symbolKey, live, kpi.source ?? "unknown");
+    await savePersistedSnapshot(symbolKey, live, kpi.source ?? "unknown"); // no-op outside the job; never throws
     return live;
   } catch {
     const persisted = await getPersistedSnapshot(symbolKey);
