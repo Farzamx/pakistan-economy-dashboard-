@@ -221,6 +221,7 @@ export default function AssetAllocationExplorerCalculator({ breakdown, liveData 
             <h3 className="text-sm font-semibold text-white light:text-slate-900">Recommended Allocation</h3>
             <p className="mt-1 text-xs text-white/50 light:text-slate-500">
               Based on your {profile.riskTolerance ?? "moderate (default)"} risk tolerance. Shown below as a customized allocation — never applied automatically.
+              {" "}An illustrative preset for comparison, not personal investment advice.
             </p>
           </div>
           <button type="button" onClick={handleStageRecommended} className="rounded-lg border border-neon-blue/40 px-3 py-1.5 text-xs font-semibold text-neon-blue transition-colors hover:bg-neon-blue/10">

@@ -18,8 +18,8 @@ Prepared 28 Nov 2026. **Nothing below has been executed on Production.** Each st
 | 0056a rollback | `supabase/proposed/0056a_market_snapshot_secret_writer_rollback.sql` | — |
 | 0056b | `supabase/proposed/0056b_revoke_legacy_market_snapshot_writer.sql` | `dee84e0e…` |
 | 0056b rollback (**re-opens the vulnerability**) | `supabase/proposed/0056b_revoke_legacy_market_snapshot_writer_rollback.sql` | — |
-| 0059 (remove `pak-etf` from the writer's allow-list; stock-market removal) | `supabase/proposed/0059_remove_pak_etf_snapshot_symbol.sql` | `89aa8748…` |
-| 0059 rollback | `supabase/proposed/0059_remove_pak_etf_snapshot_symbol_rollback.sql` | `3585771b…` |
+| 0059 (remove `pak-etf` from the writer's allow-list; stock-market removal) | `supabase/proposed/0059_remove_pak_etf_snapshot_symbol.sql` | `dec59375…` (29 Nov: adds the body-fingerprint precondition; the function body is unchanged) |
+| 0059 rollback | `supabase/proposed/0059_remove_pak_etf_snapshot_symbol_rollback.sql` | `aa405a6d…` |
 | 0057 | `supabase/migrations/0057_function_permission_hardening.sql` | `4fea4e0a…` |
 | 0057 rollback (Production) | `supabase/rollbacks/0057_function_permission_hardening_rollback_production.sql` | regenerate if step 1 shows any grant change |
 | checks | `supabase/rollout/production_precheck.sql`, `production_postcheck_0056a.sql`, `production_postcheck_0056b.sql`, `production_postcheck_0057.sql`, `production_postcheck_0059.sql` | read-only; validated against staging on 28 Nov |
@@ -56,7 +56,7 @@ Run `production_postcheck_0056a.sql`. Expect:
 **Only after step 3.** The branch writes through the new function; released without 0056a, snapshot writes fail (logged, non-fatal, but fallbacks stop refreshing).
 
 Prerequisites for this step:
-- **P0 = PASS** (see `docs/p0-post-s1-worker-verification.md`);
+- **P0 = PASS** (see `docs/p0-post-s1-worker-verification.md`). **Met on 29 Nov 2026 at about 09:55 UTC:** all four jobs succeeded; 0 `unauthorized` or `permission denied`; 0 failed function calls.
 - **The owner has decided on the GA4 setting.**
 
 ### 5. Observe the next natural `global-markets-freshness` run
@@ -76,6 +76,8 @@ Run `production_postcheck_0056b.sql`. Expect the old writer `anon=false`, `authe
 Watch the next natural freshness run again (as step 5).
 
 ### 8a. APPROVAL, then apply 0059 (stock-market removal)
+**Starting state required:** the writer's body must be exactly 0056a's (fingerprint `3da05402…`) or already 0059's (`ef08e219…`). Any other definition is refused and nothing changes (PGlite 32/32, including tamper cases).
+
 **Only after step 4** (the deployed code no longer writes `pak-etf`) and after 0056a. Verify the file hash, then apply it alone.
 
 What it does:

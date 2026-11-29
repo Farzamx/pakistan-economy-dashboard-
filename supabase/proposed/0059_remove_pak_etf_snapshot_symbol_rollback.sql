@@ -6,10 +6,17 @@
 begin;
 set local lock_timeout = '5s';
 
+-- Starting state: exactly 0059's body (or already 0056a's, for a re-run); anything else is refused (fingerprints as in 0059).
 do $$
+declare
+  h text;
 begin
   if to_regprocedure('public.write_market_fallback_snapshot(text, text, jsonb, text)') is null then
     raise exception '0059 rollback: write_market_fallback_snapshot does not exist — nothing to roll back';
+  end if;
+  select md5(replace(prosrc, E'\r', '')) into h from pg_proc where oid = 'public.write_market_fallback_snapshot(text, text, jsonb, text)'::regprocedure;
+  if h not in ('ef08e219eb2f0b15df797b8d8ab21c42', '3da05402c33de1101592a47b8c6051a2') then
+    raise exception '0059 rollback: write_market_fallback_snapshot has an unexpected definition (body md5 %) — investigate before rolling back', h;
   end if;
 end $$;
 
@@ -62,6 +69,10 @@ begin
      where p.oid = 'public.write_market_fallback_snapshot(text, text, jsonb, text)'::regprocedure
   ) then
     raise exception '0059 rollback: owner, SECURITY DEFINER, configuration or grants changed';
+  end if;
+  if (select md5(replace(prosrc, E'\r', '')) from pg_proc where oid = 'public.write_market_fallback_snapshot(text, text, jsonb, text)'::regprocedure)
+     <> '3da05402c33de1101592a47b8c6051a2' then
+    raise exception '0059 rollback: the restored body is not exactly 0056a''s definition';
   end if;
 end $$;
 

@@ -215,6 +215,8 @@ describe("F. data providers, stored data and the snapshot writer", () => {
       expect(Object.values(a).reduce((s, v) => s + v, 0), risk).toBe(100);
     }
     expect(SCENARIOS.map((s) => s.id)).not.toContain("marketCrash");
+    // The re-based presets are labelled as illustrative, not advice (release-readiness audit, 29 Nov 2026).
+    expect(read("src/components/assetAllocationExplorer/AssetAllocationExplorerCalculator.tsx")).toMatch(/An illustrative preset for comparison, not personal investment advice\./);
     expect(read("src/lib/decisionSupportLab/liveAssetData.ts")).not.toMatch(/\bpsx\b|"PAK"/);
     for (const f of ["src/components/assetComparisonLab/AssetComparisonLabCalculator.tsx", "src/components/portfolioPurchasingPower/PortfolioPurchasingPowerCalculator.tsx",
       "src/components/assetAllocationExplorer/AssetAllocationExplorerCalculator.tsx", "src/components/investmentScenarioSimulator/InvestmentScenarioSimulatorCalculator.tsx",
@@ -222,6 +224,24 @@ describe("F. data providers, stored data and the snapshot writer", () => {
       const s = read(f);
       expect(s, f).not.toMatch(NAMED);
       expect(s, f).not.toMatch(/\bpsx\b|"equities"|assetEquities|assetPsxIndex/);
+    }
+  });
+
+  it("every tool's starting weights sum to exactly 100 and name no removed asset", () => {
+    const literal = (file: string, name: string) => {
+      const body = read(file).match(new RegExp(`const ${name}[^=]*=\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+      return Object.fromEntries([...body.matchAll(/(\w+):\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]));
+    };
+    const defaults = {
+      "allocation explorer": literal("src/components/assetAllocationExplorer/AssetAllocationExplorerCalculator.tsx", "DEFAULT_WEIGHTS"),
+      "scenario simulator": literal("src/components/investmentScenarioSimulator/InvestmentScenarioSimulatorCalculator.tsx", "BASE_WEIGHTS"),
+      "portfolio purchasing power": literal("src/components/portfolioPurchasingPower/PortfolioPurchasingPowerCalculator.tsx", "DEFAULT_WEIGHTS"),
+    };
+    for (const [tool, w] of Object.entries(defaults)) {
+      expect(Object.keys(w).length, tool).toBeGreaterThanOrEqual(4);
+      expect(Object.values(w).reduce((s, v) => s + v, 0), tool).toBe(100);
+      expect(Object.keys(w), tool).not.toContain("psx");
+      expect(Object.keys(w), tool).not.toContain("equities");
     }
   });
 

@@ -105,6 +105,23 @@ await db.exec("grant execute on function public.write_market_fallback_snapshot(t
 const stateWithDrift = await fnState();
 check(await applyFails("0059_remove_pak_etf_snapshot_symbol.sql", /only anon may execute the writer/), "0059 refuses to finish while authenticated can execute the writer");
 check(JSON.stringify(await fnState()) === JSON.stringify(stateWithDrift), "…and the aborted run left the function exactly as it was");
+await db.exec("revoke execute on function public.write_market_fallback_snapshot(text, text, jsonb, text) from authenticated");
+
+console.log("an unexpected writer body is refused, never overwritten");
+const bodyHash = async () => (await db.query("select md5(replace(prosrc, E'\\r', '')) h from pg_proc where oid = $1::regprocedure", [FN])).rows[0].h;
+check((await bodyHash()) === "ef08e219eb2f0b15df797b8d8ab21c42", "the 0059 body has the fingerprint the migration expects");
+await db.exec(read(path.join(HERE, "0059_remove_pak_etf_snapshot_symbol_rollback.sql")));
+check((await bodyHash()) === "3da05402c33de1101592a47b8c6051a2", "the rollback restores exactly 0056a's body (same fingerprint as applying 0056a)");
+await db.exec(read(path.join(HERE, "0059_remove_pak_etf_snapshot_symbol.sql")));
+// Someone edits the function outside these migrations (here: an extra comment, otherwise identical behaviour).
+const tampered = read(path.join(HERE, "0059_remove_pak_etf_snapshot_symbol.sql")).match(/create or replace function public\.write_market_fallback_snapshot[\s\S]*?\$\$;/)[0]
+  .replace("begin\n", "begin\n  -- edited by hand\n");
+await db.exec(tampered);
+const tamperedHash = await bodyHash();
+check(await applyFails("0059_remove_pak_etf_snapshot_symbol.sql", /unexpected definition/), "0059 refuses an unexpected writer body");
+check((await bodyHash()) === tamperedHash, "…and leaves that body untouched");
+check(await applyFails("0059_remove_pak_etf_snapshot_symbol_rollback.sql", /unexpected definition/), "the rollback refuses an unexpected writer body too");
+check((await bodyHash()) === tamperedHash, "…and leaves it untouched");
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

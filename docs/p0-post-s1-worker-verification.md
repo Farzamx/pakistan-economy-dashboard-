@@ -2,10 +2,30 @@
 
 **Verified at:** 2026-11-28 12:06–12:08 UTC. The window covers the fix, 09:15:03 UTC, to 12:07:16 UTC.
 
-**Verdict: CONDITIONAL PASS** (re-checked 13:54 UTC: no change. GitHub `global-markets-freshness` still has not run (9.3 h since its last run; longest observed gap 11.9 h), and the Vercel 18:00 and 20:00 jobs are not yet due.)
+**Verdict: PASS (29 Nov 2026, 09:55 UTC; see the first update below).** Earlier verdict, kept for the record: CONDITIONAL PASS (re-checked 13:54 UTC: no change. GitHub `global-markets-freshness` still has not run (9.3 h since its last run; longest observed gap 11.9 h), and the Vercel 18:00 and 20:00 jobs are not yet due.)
 - Everything that has run since the fix succeeded, with no authentication or permission errors.
 - **GitHub `sync-economic-calendar` is now verified** (see the update below).
 - Three requested jobs have **not run yet**: GitHub `global-markets-freshness` (normal GitHub delay) and both evening Vercel jobs (18:00 and 20:00 UTC).
+
+## Update 29 Nov 2026, 09:55 UTC: **PASS**
+
+All four requested jobs have now run naturally since the fix, and every one succeeded. No job was triggered.
+
+The checks were read-only and targeted Production explicitly (`jmephdhyglbsetdthgby`): `cron_run_log` was read as `supabase_read_only_user`, and gateway and Postgres logs were read in two windows (24 h, then the rest).
+
+| Job | Runs since the fix | Result |
+|---|---|---|
+| GitHub `sync-economic-calendar` (`official-calendar-sync` and the related jobs) | 28 Nov 12:24, 20:28; 29 Nov 01:32, 09:28 | all success |
+| GitHub `global-markets-freshness` | 28 Nov 13:56, 21:37; 29 Nov 02:52 | all success ("All 12 indicators fresh") |
+| Vercel 18:00 calendar sync | 28 Nov 18:24:23 | success |
+| Vercel 20:00 notification-worker safety net | 28 Nov 20:21:42 | success (0 jobs, 0 send failures) |
+| Postgres `unauthorized` / `permission denied`, 28 Nov 09:15 to 29 Nov 09:55 | | **0** |
+| Database-function calls with a status other than 200/204, same period | | **0** |
+| Positive control: database-function calls, 28 Nov 09:15 to 29 Nov 09:15 | 2,047 (1,435 × 200, 612 × 204) | the logs were readable |
+
+**Not authentication failures:** three ingestion **watchdogs** (`netliquidreserves`, `fred`, `pbs-cpi-groups`) logged `failure` on 29 Nov at 09:11. Each says the underlying ingestion has been **stale** since 16 Nov (or 6 Nov), with the alert already sent and suppressed. That staleness predates the fix and is a separate data-freshness issue (see `docs/peic-release-readiness-audit.md`).
+
+Evidence is in `C:\Users\farza\peic-incident-s1-evidence\release-audit\`.
 
 ## Update 12:42 UTC: GitHub calendar sync verified
 

@@ -4,6 +4,15 @@
 
 **Production: no changes in this task.** All Production access was read-only, with the target checked on every call.
 
+> **Update, 29 Nov 2026 (about 10:40 UTC): release-readiness audit.** See `docs/peic-release-readiness-audit.md`. Verdict: **READY FOR OWNER APPROVAL**.
+> - **P0 is now PASS.** All four natural jobs succeeded; 0 `unauthorized`; 0 failed function calls since the fix.
+> - **0059 hardened:** it now refuses an unexpected writer body (PGlite 32/32).
+> - **Assistant test timing fixed;** the not-advice label was added to the Recommended Allocation.
+> - **Production state (read-only, 29 Nov):** only 0055 applied; 0056a, 0056b, 0057, 0058 and 0059 not applied.
+> - **Staging:** 0055, 0056a, 0056b, 0057 and 0059 applied; 0058 not applied.
+>
+> Section 6 item 6 (P0) is resolved.
+
 > **Update, 28 Nov 2026 (about 17:30 UTC): stock-market features removed.** The KSE-100 page, the US-listed ETF proxy (NYSE: PAK), the PSX asset and equities bucket in the Decision Support Lab, the assistant's PSX routing and 135 knowledge-base entries, the navigation and search shortcuts and the related SEO entries were removed. `/pakistan-stock-market` now answers 404. A new migration, **0059**, drops `pak-etf` from the snapshot writer's allow-list. It was **applied on staging at 16:07:49 UTC**, is prepared for Production (not applied) and passes PGlite 26/26. Full detail: `docs/stock-market-feature-removal-report.md`. The sections below are updated where this changes them.
 
 ## 1. Original risks and status
@@ -87,7 +96,8 @@
 3. The CLI in this checkout is linked to Production.
 4. One shared, unrotated worker secret.
 5. Unlogged period, 29 Jun – 30 Aug: an owner decision.
-6. **Production scheduled-job verification:** the GitHub calendar sync is verified; GitHub markets and the Vercel 18:00 and 20:00 jobs have not run yet (P0 = CONDITIONAL PASS).
+6. ~~**Production scheduled-job verification**~~. **Resolved 29 Nov: P0 = PASS** (`docs/p0-post-s1-worker-verification.md`).
+7. **Stale ingestion (pre-existing, data freshness):** `fred-monthly-ingestion` and `netliquidreserves-ingestion` have been stale since 16 Nov, and `pbs-cpi-groups-ingestion` since 6 Nov (watchdogs on 29 Nov).
 
 ## 7. Owner decisions
 

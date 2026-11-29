@@ -2,7 +2,7 @@
 // /api/assistant and /api/assistant/translate. Covers origin, kill switch, validation, size limits, rate limits, the in-flight cap, sanitising of the
 // client-sent context and history, free paths staying free, and safe error handling.
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   callOpenRouter: vi.fn(),
@@ -41,6 +41,13 @@ const goodBody = (over: Record<string, unknown> = {}) => ({
   history: [],
   ...over,
 });
+
+// The first import of the route compiles it and the assistant's knowledge base (about 1.6 s alone, over 6 s under full-suite load), which pushed
+// whichever test ran first past Vitest's 5-second limit. Compile once here with its own budget; every test still re-imports fresh modules in load().
+beforeAll(async () => {
+  await import("@/app/api/assistant/route");
+  await import("@/app/api/assistant/translate/route");
+}, 60_000);
 
 beforeEach(() => {
   process.env.OPENROUTER_API_KEY = FAKE_KEY;

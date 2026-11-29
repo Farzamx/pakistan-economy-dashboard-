@@ -131,7 +131,7 @@ No dedicated stock-market API route existed. No environment variable was specifi
 |---|---|
 | `supabase/proposed/0059_remove_pak_etf_snapshot_symbol.sql` (`89aa8748…`) | Removes `pak-etf` from the writer's allow-list (12 symbols remain) and deletes any `pak-etf` snapshot row. Refuses to run without 0056a. Post-conditions, otherwise roll back: owner, SECURITY DEFINER, `search_path` and ACL identical; the S-1 helper's definition hash identical; the NULL-safe check present; all 12 symbols present; no other row changed; `anon`-only execution. |
 | `supabase/proposed/0059_remove_pak_etf_snapshot_symbol_rollback.sql` (`3585771b…`) | Restores the 13-symbol allow-list. Same post-condition on owner, grants and configuration. Deleted rows are not restored. |
-| `supabase/proposed/verify-0059.mjs` | Disposable PostgreSQL (PGlite) test: **26/26** |
+| `supabase/proposed/verify-0059.mjs` | Disposable PostgreSQL (PGlite) test: **26/26**. **Updated 29 Nov (release-readiness audit):** 0059 and its rollback now refuse a writer body other than 0056a's or 0059's exact definition. New hashes: `dec59375…` and `aa405a6d…`. The harness now runs **32/32**. See `docs/peic-release-readiness-audit.md`. |
 | `supabase/rollout/production_postcheck_0059.sql` | Read-only Production post-check, validated against staging |
 
 **Staging:**

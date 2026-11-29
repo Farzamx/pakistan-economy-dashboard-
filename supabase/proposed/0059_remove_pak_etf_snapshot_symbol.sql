@@ -25,10 +25,19 @@
 begin;
 set local lock_timeout = '5s';
 
+-- Starting state: the writer must be exactly 0056a's definition (or already 0059's, for a re-run). Any other body means someone changed the
+-- function outside these migrations; 0059 then refuses rather than silently overwriting it. Fingerprint = md5 of the body with CRs removed
+-- (0056a 3da05402…, 0059 ef08e219…; both computed in PGlite from the repository files and matching staging before and after 0059).
 do $$
+declare
+  h text;
 begin
   if to_regprocedure('public.write_market_fallback_snapshot(text, text, jsonb, text)') is null then
     raise exception '0059: write_market_fallback_snapshot does not exist — apply 0056a first';
+  end if;
+  select md5(replace(prosrc, E'\r', '')) into h from pg_proc where oid = 'public.write_market_fallback_snapshot(text, text, jsonb, text)'::regprocedure;
+  if h not in ('3da05402c33de1101592a47b8c6051a2', 'ef08e219eb2f0b15df797b8d8ab21c42') then
+    raise exception '0059: write_market_fallback_snapshot has an unexpected definition (body md5 %); it is neither 0056a nor 0059 — investigate before applying', h;
   end if;
 end $$;
 
@@ -99,6 +108,9 @@ begin
     raise exception '0059: check_internal_secret must not change';
   end if;
   select prosrc into src from pg_proc where oid = fn;
+  if md5(replace(src, E'\r', '')) <> 'ef08e219eb2f0b15df797b8d8ab21c42' then
+    raise exception '0059: the new writer body is not the reviewed 0059 definition';
+  end if;
   if src ~ 'pak-etf' then
     raise exception '0059: the allow-list still contains pak-etf';
   end if;
