@@ -2,6 +2,11 @@
 
 **Status: NOT done.** It needs the GA4 property owner; nothing was changed in GA4. The code-side fix (only origin + path ever reaches GA) stays in place regardless.
 
+> **Timing (added 29 Nov 2026, marketing audit): do this on the day `feat/seo-growth-engine` is deployed, not before.**
+> - The current Production code (`main`) uses `@next/third-parties`, which sends only the first page view. Its in-app navigations are counted **only** through this GA4 setting, so switching it off while `main` is live would stop counting them.
+> - The branch sends its own `page_view` on every route change. With the setting on, it would double-count.
+> - See `docs/peic-analytics-measurement-plan.md` §2.
+
 ## Why
 
 GA4's enhanced measurement can send its own `page_view` whenever the browser history changes (`pushState`, `replaceState`, `popstate`). PEIC already sends one page view per in-app navigation, with a sanitised URL.
