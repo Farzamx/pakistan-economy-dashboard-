@@ -245,6 +245,13 @@ describe("F. data providers, stored data and the snapshot writer", () => {
     }
   });
 
+  it("no Decision Lab copy, in any language, offers equities or a stock index (found by the staging member-session test, 29 Nov 2026)", () => {
+    for (const lang of ["en", "ur", "rm"]) {
+      const s = read(`src/lib/i18n/translations/${lang}.ts`);
+      expect(s, lang).not.toMatch(/\bequities\b|ایکویٹیز|ایکوئٹی/i);
+    }
+  });
+
   it("a member's saved allocation loses its stock-market weights when read, and nothing else", () => {
     expect(withoutRemovedAssets({ gold: 20, psx: 10, equities: 15, savings: 55 })).toEqual({ gold: 20, savings: 55 });
     expect(withoutRemovedAssets(null)).toEqual({});

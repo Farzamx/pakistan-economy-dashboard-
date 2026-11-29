@@ -848,7 +848,7 @@ export const rm: Translations = {
       investmentGrowthExplorer: { title: "Investment Growth Explorer", description: "Dekhein ke mutaddid investments waqt ke saath kaise barhti hain, nominal aur mehngai se adjust shuda." },
       portfolioPurchasingPower: { title: "Portfolio Purchasing Power", description: "Dekhein aap ke poore portfolio ka real return aur kaun se assets aap ki purchasing power ko mehfooz rakhte hain." },
       inflationDragAnalyzer: { title: "Inflation Drag Analyzer", description: "Dekhein ke mehngai ne aap ki dolat ko kitna kam kiya, visual tor par tafseel se." },
-      assetAllocationExplorer: { title: "Asset Allocation Explorer", description: "Naqdi, sona, equities aur mazeed ke saath tajurba karein taake return aur tahafuz par asar dekh sakein." },
+      assetAllocationExplorer: { title: "Asset Allocation Explorer", description: "Naqdi, sona, sarkari securities aur foreign currency ke saath tajurba karein taake return aur tahafuz par asar dekh sakein." },
       investmentScenarioSimulator: { title: "Investment Scenario Simulator", description: "Apne portfolio ko ziyada mehngai, market crash, rate hikes aur mazeed ke khilaf azmayein." },
     },
     identityTitle: "Aap ki Economic Identity",
@@ -1268,7 +1268,7 @@ export const rm: Translations = {
   assetAllocationExplorer: {
     eyebrow: "Apni Allocation Ke Saath Tajurba Karein",
     title: "Asset Allocation Explorer",
-    subtitle: "Naqdi, sona, equities, sarkari securities aur foreign currency ke saath tajurba karein taake return, mehngai se tahafuz aur tanawwo par asar dekh sakein.",
+    subtitle: "Naqdi, sona, sarkari securities aur foreign currency ke saath tajurba karein taake return, mehngai se tahafuz aur tanawwo par asar dekh sakein.",
     cta: "Allocations Dariyaft Karein",
     resultsTitle: "Aap ke Nataij",
     blendedReturnLabel: "Mukhtalit Nominal Return",

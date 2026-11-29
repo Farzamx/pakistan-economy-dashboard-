@@ -844,7 +844,7 @@ export const en: Translations = {
       investmentGrowthExplorer: { title: "Investment Growth Explorer", description: "Compare how multiple investments grow over time, nominal and inflation-adjusted." },
       portfolioPurchasingPower: { title: "Portfolio Purchasing Power", description: "See your whole portfolio's real return and which assets protect your purchasing power." },
       inflationDragAnalyzer: { title: "Inflation Drag Analyzer", description: "See exactly how much inflation reduced your wealth, visually decomposed." },
-      assetAllocationExplorer: { title: "Asset Allocation Explorer", description: "Experiment with cash, gold, equities and more to see the impact on return and protection." },
+      assetAllocationExplorer: { title: "Asset Allocation Explorer", description: "Experiment with cash, gold, government securities and foreign currency to see the impact on return and protection." },
       investmentScenarioSimulator: { title: "Investment Scenario Simulator", description: "Test your portfolio against higher inflation, a market crash, rate hikes and more." },
     },
     identityTitle: "Your Economic Identity",
@@ -1264,7 +1264,7 @@ export const en: Translations = {
   assetAllocationExplorer: {
     eyebrow: "Experiment With Your Allocation",
     title: "Asset Allocation Explorer",
-    subtitle: "Experiment with cash, gold, equities, government securities and foreign currency to see the impact on return, inflation protection and diversification.",
+    subtitle: "Experiment with cash, gold, government securities and foreign currency to see the impact on return, inflation protection and diversification.",
     cta: "Explore Allocations",
     resultsTitle: "Your Results",
     blendedReturnLabel: "Blended Nominal Return",
