@@ -88,3 +88,19 @@ As defined in `docs/peic-analytics-measurement-plan.md` §7. **No targets until 
 | 1.9 No disclaimer on public pages | **Open** |
 
 Added to Phase 1: set a `revalidate` on every data page (done), keep public pages free of loading boundaries (done, guarded by a test), and decide whether to measure the marketing routes in GA4 (open).
+
+---
+
+## Update, 2 Dec 2026 (growth phase)
+
+The sequencing has moved to [`peic-growth-roadmap-30-60-90.md`](peic-growth-roadmap-30-60-90.md). Status of the Phase 1 items above after the growth phase (local branch, **not deployed**):
+
+| # | Status |
+|---|---|
+| 1.2, 1.3, 1.7, 1.8 | Released on 2 Dec (`61cc5cd`) |
+| 1.4 GA4 double-count | Still an owner step on the day the new analytics code is live; the new code also measures the marketing pages |
+| 1.5 Search Console | Owner checklist written (`peic-search-console-audit.md`); no access from here |
+| 1.6 Stale pipelines | Root cause refined from the real task definitions (`peic-data-freshness-action-plan.md`); SBP recovered 2 Dec; reserves, FRED and World Bank still stale |
+| 1.9 No public disclaimer | **Done locally**: short disclaimer on all 43 public pages, full text at `/methodology#disclaimer` |
+
+New in this phase: indicator guidance on all 31 template pages, wording corrections ("live", "real-time"), an accessibility fix (skip link target and `<main>`), the homepage hydration fix, and two fixed-label analytics events.

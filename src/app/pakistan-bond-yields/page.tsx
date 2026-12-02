@@ -1,4 +1,5 @@
 ﻿import type { Metadata } from "next";
+import PublicDisclaimer from "@/components/PublicDisclaimer";
 import Link from "next/link";
 import BondFindings from "@/components/bonds/BondFindings";
 import BondMethodology from "@/components/bonds/BondMethodology";
@@ -107,7 +108,7 @@ export default async function BondYieldsPage() {
   return (
     <div className="min-h-screen w-full bg-pe-bg">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(indicatorJsonLd({ title: "Pakistan Bond Yields", canonicalPath: `/${SLUG}`, faq })) }} />
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-3 py-4 sm:px-4 lg:px-6">
+      <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-[1200px] flex-col gap-3 px-3 py-4 sm:px-4 lg:px-6 focus:outline-none">
         <div className="flex items-center justify-between gap-3">
           <Link
             href="/overview"
@@ -157,7 +158,8 @@ export default async function BondYieldsPage() {
             Open the full dashboard →
           </Link>
         </div>
-      </div>
+        <PublicDisclaimer />
+      </main>
     </div>
   );
 }

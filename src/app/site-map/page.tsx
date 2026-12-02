@@ -5,6 +5,7 @@ import { COMPARISONS, SECTOR_COMPOSITION } from "@/lib/comparisons/comparisonReg
 import { BUDGET_CATEGORIES, BUDGET_EXTRA_SEO_SLUGS } from "@/lib/budget/budgetRegistry";
 import { PROVINCIAL_SEO_SLUGS } from "@/lib/provincial/provincialBudgetRegistry";
 import { T } from "@/components/T";
+import PublicDisclaimer from "@/components/PublicDisclaimer";
 import { requiresLogin } from "@/lib/accessPolicy";
 
 const SITE_MAP_TITLE = `Site Map | ${SITE_NAME}`;
@@ -129,7 +130,7 @@ export default function SiteMapPage() {
 
   return (
     <div className="min-h-screen w-full px-6 py-8 sm:px-10 lg:px-16">
-      <div className="mx-auto max-w-4xl">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-4xl focus:outline-none">
         <div className="flex items-center justify-between">
           <Link
             href="/overview"
@@ -174,7 +175,8 @@ export default function SiteMapPage() {
             <T tKey="sitemap.openDashboard" />
           </Link>
         </div>
-      </div>
+        <PublicDisclaimer />
+      </main>
     </div>
   );
 }

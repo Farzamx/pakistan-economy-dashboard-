@@ -76,7 +76,7 @@ export const ur: Translations = {
     previous: "پچھلا", forecast: "پیش گوئی", actual: "اصل", pending: "زیر التوا", today: "آج",
     notAvailable: "دستیاب نہیں", comingSoon: "جلد آرہا ہے",
     whyItMatters: "یہ کیوں اہم ہے", faq: "اکثر پوچھے گئے سوالات", relatedPages: "متعلقہ صفحات",
-    openDashboard: "مکمل لائیو ڈیش بورڈ کھولیں →", chartUnavailable: "چارٹ ڈیٹا فی الحال دستیاب نہیں۔",
+    openDashboard: "مکمل ڈیش بورڈ کھولیں →", chartUnavailable: "چارٹ ڈیٹا فی الحال دستیاب نہیں۔",
     home: "ہوم", exportPng: "PNG", exportCsv: "CSV", fiscalYear: "مالی سال",
     high: "زیادہ", medium: "درمیانہ", low: "کم", all: "سب",
     confirmed: "تصدیق شدہ", estimated: "تخمینہ", perCitizen: "فی شہری",
@@ -555,7 +555,7 @@ export const ur: Translations = {
   seo: {
     whatThisMeans: "اس کا مطلب کیا ہے", whyItMatters: "یہ کیوں اہم ہے",
     faq: "اکثر پوچھے گئے سوالات", relatedPages: "متعلقہ صفحات",
-    openDashboard: "مکمل لائیو ڈیش بورڈ کھولیں →",
+    openDashboard: "مکمل ڈیش بورڈ کھولیں →",
     chartUnavailable: "چارٹ ڈیٹا فی الحال دستیاب نہیں۔",
   },
 
@@ -563,7 +563,7 @@ export const ur: Translations = {
     title: "سائٹ میپ", description: "پاکستان اقتصادی انٹیلی جنس سینٹر کے تمام صفحات۔",
     indicators: "معاشی اشارے", comparisons: "موازنہ اور چارٹس",
     budget: "وفاقی بجٹ", provincial: "صوبائی بجٹ", mainDashboard: "مرکزی ڈیش بورڈ",
-    openDashboard: "مکمل لائیو ڈیش بورڈ کھولیں →",
+    openDashboard: "مکمل ڈیش بورڈ کھولیں →",
   },
 
   workshop: {

@@ -12,6 +12,10 @@ export const EVENT_PARAMS = {
   calculator_use: ["calculator"],
   calculator_complete: ["calculator", "action"],
   internal_nav: ["block", "from_path", "to_path"],
+  // Marketing pages (growth phase): which way a visitor chose to get in touch, and which of the landing page's two main calls to action they used.
+  // The values are fixed labels from an allow-list in AnalyticsListener, never text from the page.
+  contact_clicked: ["channel", "page_path"],
+  cta_clicked: ["cta", "page_path"],
 } as const;
 
 export type EventName = keyof typeof EVENT_PARAMS;

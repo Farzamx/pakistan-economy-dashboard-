@@ -76,7 +76,7 @@ export const en: Translations = {
     previous: "Previous", forecast: "Forecast", actual: "Actual", pending: "Pending", today: "Today",
     notAvailable: "Not available", comingSoon: "Coming soon",
     whyItMatters: "Why It Matters", faq: "Frequently Asked Questions", relatedPages: "Related Pages",
-    openDashboard: "Open the full live dashboard →", chartUnavailable: "Chart data is currently unavailable.",
+    openDashboard: "Open the full dashboard →", chartUnavailable: "Chart data is currently unavailable.",
     home: "Home", exportPng: "PNG", exportCsv: "CSV", fiscalYear: "Fiscal Year",
     high: "High", medium: "Medium", low: "Low", all: "All",
     confirmed: "Confirmed", estimated: "Estimated", perCitizen: "per citizen",
@@ -555,7 +555,7 @@ export const en: Translations = {
   seo: {
     whatThisMeans: "What This Means", whyItMatters: "Why It Matters",
     faq: "Frequently Asked Questions", relatedPages: "Related Pages",
-    openDashboard: "Open the full live dashboard →",
+    openDashboard: "Open the full dashboard →",
     chartUnavailable: "Chart data is currently unavailable.",
   },
 
@@ -563,7 +563,7 @@ export const en: Translations = {
     title: "Site Map", description: "Every page on Pakistan Economic Intelligence Center.",
     indicators: "Economic Indicators", comparisons: "Comparisons & Charts",
     budget: "Federal Budget", provincial: "Provincial Budgets", mainDashboard: "Main Dashboard",
-    openDashboard: "Open the full live dashboard →",
+    openDashboard: "Open the full dashboard →",
   },
 
   workshop: {

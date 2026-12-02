@@ -56,7 +56,7 @@ export default async function FoodInflationPage() {
       kpiSourceNote={
         latest
           ? `Source: SBP EasyData — monthly, as of ${formatMonthLabel(latest.date)}${diff !== null ? ` (${diff >= 0 ? "+" : ""}${diff.toFixed(1)} pp vs previous month)` : ""}`
-          : "Live data is temporarily unavailable — please check back shortly."
+          : "Data is temporarily unavailable — please check back shortly."
       }
       chartTitle="Urban Food Inflation — Historical Trend"
       chartData={chartData}
@@ -82,7 +82,7 @@ export default async function FoodInflationPage() {
           question: "What is Pakistan's current food inflation rate?",
           answer: latest
             ? `Pakistan's urban food CPI inflation rate is ${latest.value.toFixed(1)}% year-over-year as of ${formatMonthLabel(latest.date)}, compared to headline CPI inflation of ${headlineCpi.kpi.value}%.`
-            : "Live food inflation data is temporarily unavailable — please check back shortly.",
+            : "Food inflation data is temporarily unavailable — please check back shortly.",
         },
         {
           question: "Why does this page show 'Urban' food inflation specifically?",

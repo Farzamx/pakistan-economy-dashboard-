@@ -59,7 +59,7 @@ export default async function WeeklyInflationPage() {
       kpiSourceNote={
         latest
           ? `Source: Pakistan Bureau of Statistics — published weekly, every Friday — week ended ${formatDateLabel(latest.date)}`
-          : "Live data is temporarily unavailable — please check back shortly."
+          : "Data is temporarily unavailable — please check back shortly."
       }
       chartTitle="Weekly SPI Inflation Rate (YoY %) — Historical Trend"
       chartData={chartData}
@@ -79,7 +79,7 @@ export default async function WeeklyInflationPage() {
       }
       explanation={[
         "The Sensitive Price Indicator (SPI) is a weekly price survey covering 51 essential consumer items — food staples, fuel, and household necessities — collected from 50 markets across 17 cities. The figure on this page is the year-over-year % change in that index for the 'Combined' group, which blends all income-quintile baskets into one national inflation rate.",
-        "SPI's biggest advantage over CPI is speed: it's published every Friday, while headline CPI inflation comes out only once a month. That makes SPI the earliest real-time signal of price pressure building up — particularly useful for tracking volatile items like vegetables, fuel, and utilities between CPI releases.",
+        "SPI's biggest advantage over CPI is speed: it's published every Friday, while headline CPI inflation comes out only once a month. That makes SPI the earliest weekly signal of price pressure building up — particularly useful for tracking volatile items like vegetables, fuel, and utilities between CPI releases.",
         latest
           ? `As of the week ended ${formatDateLabel(latest.date)}, weekly SPI inflation is running at ${latest.yoyPct >= 0 ? "+" : ""}${latest.yoyPct.toFixed(1)}% year-over-year, compared to monthly CPI inflation of ${cpi.kpi.value}%. The two measures track each other closely over time but can diverge week-to-week and month-to-month because SPI's basket is narrower (51 essential items vs. CPI's much broader consumption basket) and far more exposed to short-term swings in perishables and fuel.`
           : "SPI and CPI track similar underlying price trends over time, but SPI's narrower, more volatile basket (51 essential items, dominated by food and fuel) means it can diverge from the broader monthly CPI figure week to week.",
@@ -97,7 +97,7 @@ export default async function WeeklyInflationPage() {
           question: "What is Pakistan's current weekly inflation rate?",
           answer: latest
             ? `Pakistan's weekly SPI inflation rate (Combined group, year-over-year) is ${latest.yoyPct >= 0 ? "+" : ""}${latest.yoyPct.toFixed(2)}% for the week ended ${formatDateLabel(latest.date)}, compared to monthly CPI inflation of ${cpi.kpi.value}%.`
-            : "Live SPI data is temporarily unavailable — please check back shortly.",
+            : "SPI data is temporarily unavailable — please check back shortly.",
         },
         {
           question: "What's the difference between SPI and CPI inflation?",

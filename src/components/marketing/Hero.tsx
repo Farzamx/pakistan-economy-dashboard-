@@ -80,6 +80,8 @@ export default function Hero({ tapeCells }: { tapeCells: TapeCell[] }) {
         <div className="mkt-cta-row flex flex-col gap-3 min-[480px]:flex-row min-[480px]:gap-4">
           <Link
             href="/overview"
+            data-track="cta"
+            data-label="open-platform"
             className="flex min-h-[44px] items-center justify-center rounded-lg px-6 py-3 text-[16px] font-semibold"
             style={{ fontFamily: "var(--font-marketing-body)", background: "var(--indigo)", color: "var(--paper)" }}
           >
@@ -87,6 +89,8 @@ export default function Hero({ tapeCells }: { tapeCells: TapeCell[] }) {
           </Link>
           <Link
             href="/methodology"
+            data-track="cta"
+            data-label="how-we-calculate"
             className="flex min-h-[44px] items-center justify-center rounded-lg border px-6 py-3 text-[16px] font-semibold"
             style={{ fontFamily: "var(--font-marketing-body)", borderColor: "var(--muted)", color: "var(--paper)", background: "transparent" }}
           >

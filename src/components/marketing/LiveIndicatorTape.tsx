@@ -63,7 +63,10 @@ function Cell({ cell, index }: { cell: TapeCell; index: number }) {
 export default function LiveIndicatorTape({ cells }: { cells: TapeCell[] }) {
   return (
     <div
-      className="mkt-tape hide-scrollbar w-full overflow-x-auto min-[1024px]:overflow-visible"
+      role="region"
+      aria-label="Latest indicators"
+      tabIndex={0}
+      className="mkt-tape hide-scrollbar w-full overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--cyan)] min-[1024px]:overflow-visible"
       style={{ borderTop: "1px solid var(--ink-raised)", background: "rgba(18, 24, 41, 0.72)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
     >
       <div className="mkt-tape-track flex snap-x snap-mandatory min-[1024px]:snap-none">

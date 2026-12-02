@@ -619,6 +619,20 @@ Keys are read **only** on the server side via `process.env.XXX`. Never pass them
 
 ---
 
+## 10a. Public site, SEO, trust and analytics (growth phase, 2 Dec 2026)
+
+Production runs commit `61cc5cd` (deployed 2 Dec 2026). The branch `feat/seo-growth-engine` carries later, undeployed work (see docs/peic-growth-phase-final-report.md).
+
+- **Public tier (43 URLs, default-deny for everything else):** the landing page, Overview, site map, Methodology, About, Contact and 37 indicator pages. Named in `PUBLIC_CONTENT_PATHS` (src/lib/accessPolicy.ts); a path that matches no route answers 404 from the proxy, decided by `src/lib/routeInventory.ts` (a test keeps it equal to the file system). Members-only: budget, Decision Support Lab, calendar, Academy, workshops, comparisons, downloads.
+- **Which chrome a page gets** is decided in `ConditionalAppChrome` from the **route tree** (`useSelectedLayoutSegments`), never from `usePathname()`: on Vercel the runtime regeneration of "/" once rendered the app header around the landing page (React #418). Marketing pages: "/", "/home", "/about", "/contact", "/methodology".
+- **No loading boundary above public pages.** A `loading.tsx` above a prerendered page makes the HTML ship a skeleton and hide the content behind a script. Members sections keep `loading.tsx` (re-exporting `components/AppRouteLoading`). `publicRenderBoundary.test.ts` guards it. Public data pages set `revalidate = 3600` (otherwise Vercel caches them for a year).
+- **Indicator content:** shared template `SeoPageLayout`; defaults for methodology, limitations and "how to read a rise or a fall" come from `src/lib/indicatorProfiles.ts` (definitions only: no figures, never "live"). `PublicDisclaimer` (short form, every public page) links to `/methodology#disclaimer`. A source test forbids positive "live" / "real-time" claims on public indicator pages.
+- **Analytics:** `PrivacyGoogleAnalytics` + `AnalyticsListener` are mounted once in `ConditionalAppChrome` (marketing and app). Only origin + path leaves the browser; events use allow-listed fixed labels (`contact_clicked`, `cta_clicked` added). The GA4 setting "Page changes based on browser history events" must be OFF once this code is live (owner action, docs/ga4-owner-action-guide.md).
+- **Social image:** `public/og/peic-share.png` (brand only), named in every page's openGraph/twitter metadata (a page-level object replaces the layout's).
+- **Data freshness:** ingestion runs from Windows Task Scheduler tasks on the owner's laptop. The SBP task has a network condition, 3 restarts and a logon trigger; the weekly reserves, FRED and World Bank tasks do not (docs/peic-data-freshness-action-plan.md). `ops/ingestion-wrapper/run-ingestion.cmd` is an owner-run logging wrapper (not registered).
+- **Open owner actions:** GA4 setting, Search Console verification and sitemap, contact mailbox confirmation, task hardening and a manual refresh of net liquid reserves/FRED/World Bank, privacy notice decision. Migrations 0056b, 0057, 0058, 0059 remain unapplied.
+- **Audits and plans:** docs/peic-growth-marketing-audit.md, peic-search-console-audit.md, peic-content-seo-audit.md, peic-analytics-conversion-audit.md, peic-technical-quality-audit.md, peic-data-freshness-action-plan.md, peic-growth-roadmap-30-60-90.md.
+
 ## 11. Quick Start for Future Claude Sessions
 
 Paste the following as the first message in a new Claude conversation:

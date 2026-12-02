@@ -60,7 +60,7 @@ export default async function ExternalDebtPage() {
       kpiSourceNote={
         latest
           ? `Source: SBP — quarterly, as of ${formatMonthLabel(latest.date)}${diff !== null ? ` (${diff >= 0 ? "+" : ""}$${diff.toFixed(1)}B vs previous quarter)` : ""}`
-          : "Live data is temporarily unavailable — please check back shortly."
+          : "Data is temporarily unavailable — please check back shortly."
       }
       chartTitle="Total External Debt & Liabilities — Quarterly Trend"
       chartData={chartData}
@@ -91,7 +91,7 @@ export default async function ExternalDebtPage() {
           question: "How much external debt does Pakistan have?",
           answer: latest
             ? `Pakistan's total external debt and liabilities stood at approximately $${latest.value.toFixed(1)} billion as of ${formatMonthLabel(latest.date)}, according to the State Bank of Pakistan.`
-            : "Live external debt data is temporarily unavailable — please check back shortly.",
+            : "External debt data is temporarily unavailable — please check back shortly.",
         },
         {
           question: "What's included in Pakistan's external debt figure?",

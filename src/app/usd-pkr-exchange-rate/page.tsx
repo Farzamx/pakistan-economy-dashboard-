@@ -9,7 +9,7 @@ const SLUG = "usd-pkr-exchange-rate";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
 const TITLE = "USD to PKR Exchange Rate Today — Rate & Trend";
 const DESCRIPTION =
-  "Today's USD to PKR interbank exchange rate, the historical monthly-average trend, and what moves the Rupee.";
+  "Today's USD to PKR interbank exchange rate (a delayed market quote), the monthly-average trend, and what moves the rupee.";
 
 // Without this the route is prerendered once per deploy (Cache-Control s-maxage of a year), so a new release, a new quote and the freshness badge's verdict
 // stay frozen at the last deploy's values. An hour keeps the page current without re-reading the sources on every request (pre-deployment fixes, 30 Nov 2026).
@@ -42,7 +42,7 @@ export default async function UsdPkrPage() {
       chartColor="#f472b6"
       chartUnit=""
       chartGradientId="seoUsdPkrGradient"
-      chartCaption="Historical chart source: SBP EasyData — Monthly Average Interbank Rate. This is a separate, slower-moving series from the live rate above — it lags and smooths out same-day market moves."
+      chartCaption="Historical chart source: SBP EasyData — Monthly Average Interbank Rate. This is a separate, slower-moving series from the latest rate above — it lags and smooths out same-day market moves."
       secondaryStats={[
         { label: "EUR / PKR", value: fxRates.eurPkr.value },
         { label: "GBP / PKR", value: fxRates.gbpPkr.value },
@@ -50,7 +50,7 @@ export default async function UsdPkrPage() {
       ]}
       explanation={[
         "The USD/PKR exchange rate shows how many Rupees are needed to buy one US Dollar. Pakistan operates a market-determined (floating) exchange rate, meaning the rate moves based on supply and demand for foreign currency.",
-        "This page shows two distinct figures: the interbank rate (refreshed intraday from Yahoo Finance market data) at the top, and a separate historical trend chart from the State Bank of Pakistan, which publishes a monthly average — useful for analyzing long-term trends, not for live trading decisions.",
+        "This page shows two distinct figures: the interbank rate (refreshed intraday from Yahoo Finance market data) at the top, and a separate historical trend chart from the State Bank of Pakistan, which publishes a monthly average — useful for analyzing long-term trends, not for trading decisions.",
         "A weaker Rupee (rising USD/PKR) makes imports more expensive and inflates the cost of foreign debt repayments. A stronger Rupee (falling USD/PKR) makes imports cheaper but can hurt export competitiveness.",
       ]}
       whyItMatters={[

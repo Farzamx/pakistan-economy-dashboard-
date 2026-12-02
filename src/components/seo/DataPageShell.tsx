@@ -7,6 +7,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FaqAccordion } from "@/components/shell/Disclosure";
+import PublicDisclaimer from "@/components/PublicDisclaimer";
 import { requiresLogin } from "@/lib/accessPolicy";
 import { SITE_NAME, SITE_URL } from "@/lib/seoConfig";
 import { serializeJsonLd } from "@/lib/seoStructuredData";
@@ -83,7 +84,7 @@ export function DataPageShell({
   return (
     <div className="min-h-screen w-full bg-pe-bg">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd({ "@context": "https://schema.org", "@graph": graph }) }} />
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-3 py-4 sm:px-4 lg:px-6">
+      <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-[1200px] flex-col gap-3 px-3 py-4 sm:px-4 lg:px-6 focus:outline-none">
         <nav aria-label="Breadcrumb" className="text-[13px] text-pe-text-3">
           <ol className="flex flex-wrap items-center gap-1">
             <li>
@@ -164,7 +165,8 @@ export function DataPageShell({
             </ul>
           </section>
         )}
-      </div>
+        <PublicDisclaimer />
+      </main>
     </div>
   );
 }

@@ -37,7 +37,7 @@ export default async function SarPkrPage() {
       kpiQuality={fxRates.sarPkr}
       chartTitle="SAR / PKR — Historical Trend (Not Available)"
       chartData={null}
-      chartUnavailableNote="No historical SAR/PKR trend chart is available — SBP does not publish a dedicated SAR/PKR historical series; only the live cross-rate above is available. SAR/PKR moves are driven almost entirely by USD/PKR, since the Saudi Riyal has been pegged to the US Dollar since 1986."
+      chartUnavailableNote="No historical SAR/PKR trend chart is available — SBP does not publish a dedicated SAR/PKR historical series; only the latest cross-rate above is available. SAR/PKR moves are driven almost entirely by USD/PKR, since the Saudi Riyal has been pegged to the US Dollar since 1986."
       chartColor="#38bdf8"
       chartUnit=""
       chartGradientId="seoSarPkrGradient"
@@ -48,7 +48,7 @@ export default async function SarPkrPage() {
         { label: "GBP / PKR", value: fxRates.gbpPkr.value },
       ]}
       explanation={[
-        "The SAR/PKR rate shows how many Pakistani Rupees are needed to buy one Saudi Riyal. It's computed from live USD cross-rates, since SAR and PKR are both quoted against the US Dollar internationally.",
+        "The SAR/PKR rate shows how many Pakistani Rupees are needed to buy one Saudi Riyal. It's computed from market USD cross-rates, since SAR and PKR are both quoted against the US Dollar internationally.",
         "The Saudi Riyal has been pegged to the US Dollar at a fixed rate of 3.75 SAR per USD since 1986 — Saudi Arabia's central bank (SAMA) maintains this peg directly. That means SAR/PKR movements are driven almost entirely by changes in the USD/PKR rate, not by any independent movement of the Riyal itself.",
         "Saudi Arabia hosts one of the largest populations of overseas Pakistani workers, making this one of the most economically significant exchange rates for remittance flows into Pakistan.",
       ]}
@@ -63,7 +63,7 @@ export default async function SarPkrPage() {
         },
         {
           question: "Why is there no historical SAR/PKR chart on this page?",
-          answer: "The State Bank of Pakistan does not publish a dedicated historical SAR/PKR series — only a live computed cross-rate is available. Because the Saudi Riyal is pegged to the US Dollar, Pakistan's published USD/PKR historical trend (see the USD/PKR page) is a close proxy for how SAR/PKR has moved over time.",
+          answer: "The State Bank of Pakistan does not publish a dedicated historical SAR/PKR series — only a computed cross-rate is available. Because the Saudi Riyal is pegged to the US Dollar, Pakistan's published USD/PKR historical trend (see the USD/PKR page) is a close proxy for how SAR/PKR has moved over time.",
         },
         {
           question: "Why is the Saudi Riyal pegged to the US Dollar?",

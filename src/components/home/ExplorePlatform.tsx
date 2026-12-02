@@ -3,6 +3,7 @@
 // Every destination is an existing route. Links go through ProtectedLink, so a guest who follows one to a members' page gets the sign-in dialog,
 // exactly as everywhere else on the site; for an open page it behaves as a normal link.
 
+import PublicDisclaimer from "@/components/PublicDisclaimer";
 import type { ReactNode } from "react";
 import ProtectedLink from "@/components/ProtectedLink";
 import { PROVINCES } from "@/lib/provincial/provincialBudgetRegistry";
@@ -93,6 +94,8 @@ export function ExplorePlatform() {
 /** `sources` is the existing Data Sources control (it opens the per-indicator provenance table). */
 export function OverviewFooter({ sources }: { sources: ReactNode }) {
   return (
+    <>
+    <PublicDisclaimer />
     <footer className="mt-4 flex flex-col gap-3 border-t border-pe-border pt-5 text-[13px] text-pe-text-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
         <p>Data: State Bank of Pakistan, Pakistan Bureau of Statistics, World Bank, Yahoo Finance.</p>
@@ -103,5 +106,6 @@ export function OverviewFooter({ sources }: { sources: ReactNode }) {
       </div>
       <p>Developed by Farzam Arif</p>
     </footer>
+    </>
   );
 }

@@ -37,7 +37,7 @@ export default async function EurPkrPage() {
       kpiQuality={fxRates.eurPkr}
       chartTitle="EUR / PKR — Historical Trend (Not Available)"
       chartData={null}
-      chartUnavailableNote="No historical EUR/PKR trend chart is available — SBP does not publish a dedicated EUR/PKR historical series; only the live cross-rate above is available."
+      chartUnavailableNote="No historical EUR/PKR trend chart is available — SBP does not publish a dedicated EUR/PKR historical series; only the latest cross-rate above is available."
       chartColor="#38bdf8"
       chartUnit=""
       chartGradientId="seoEurPkrGradient"
@@ -48,7 +48,7 @@ export default async function EurPkrPage() {
         { label: "SAR / PKR", value: fxRates.sarPkr.value },
       ]}
       explanation={[
-        "The EUR/PKR rate shows how many Pakistani Rupees are needed to buy one Euro. It's computed from live cross-rates against the US Dollar, since both the Euro and the Rupee are quoted internationally against the Dollar.",
+        "The EUR/PKR rate shows how many Pakistani Rupees are needed to buy one Euro. It's computed from market cross-rates against the US Dollar, since both the Euro and the Rupee are quoted internationally against the Dollar.",
         "Unlike the Saudi Riyal, the Euro floats freely against the Dollar, so EUR/PKR reflects two independently moving exchange rates: USD/PKR and EUR/USD.",
         "The European Union is collectively one of Pakistan's largest export markets, particularly for textiles under the GSP+ trade preference scheme, making this rate relevant for exporters pricing contracts in Euros.",
       ]}
@@ -63,7 +63,7 @@ export default async function EurPkrPage() {
         },
         {
           question: "Why is there no historical EUR/PKR chart on this page?",
-          answer: "The State Bank of Pakistan does not publish a dedicated historical EUR/PKR series — only a live computed cross-rate is available. SBP's historical exchange rate series specifically tracks USD/PKR (see that page for a 24-month trend).",
+          answer: "The State Bank of Pakistan does not publish a dedicated historical EUR/PKR series — only a computed cross-rate is available. SBP's historical exchange rate series specifically tracks USD/PKR (see that page for a 24-month trend).",
         },
         {
           question: "Why does the EU matter for Pakistan's exchange rate?",

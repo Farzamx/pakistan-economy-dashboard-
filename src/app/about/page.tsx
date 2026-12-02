@@ -86,10 +86,10 @@ export default function AboutPage() {
               PEIC is built by Farzam Arif.
             </p>
             <p className="flex flex-col gap-1 min-[480px]:flex-row min-[480px]:gap-6">
-              <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" className="underline decoration-dotted underline-offset-4" style={{ color: "var(--paper)" }}>
+              <a href={LINKEDIN_URL} data-track="contact" data-label="linkedin" target="_blank" rel="noopener noreferrer" className="underline decoration-dotted underline-offset-4" style={{ color: "var(--paper)" }}>
                 LinkedIn ↗
               </a>
-              <a href={`mailto:${CONTACT_EMAIL}`} className="underline decoration-dotted underline-offset-4" style={{ color: "var(--paper)" }}>
+              <a href={`mailto:${CONTACT_EMAIL}`} data-track="contact" data-label="email" className="underline decoration-dotted underline-offset-4" style={{ color: "var(--paper)" }}>
                 {CONTACT_EMAIL}
               </a>
             </p>

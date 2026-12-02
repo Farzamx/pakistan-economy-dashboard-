@@ -10,9 +10,9 @@ import { parseKpiNumber } from "@/lib/kpiNumber";
 
 const SLUG = "silver-price-pakistan";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
-const TITLE = "Silver Price in Pakistan — Latest Rate & Trend";
+const TITLE = "Silver Price in Pakistan: International Price in PKR";
 const DESCRIPTION =
-  "International silver price converted to Pakistani Rupees, the 10-year trend, and silver's dual role as a precious metal and an industrial commodity.";
+  "The international silver price converted to rupees per gram and tola at the latest USD/PKR rate (delayed quote). Not a local sarafa rate.";
 
 // Without this the route is prerendered once per deploy (Cache-Control s-maxage of a year), so a new release, a new quote and the freshness badge's verdict
 // stay frozen at the last deploy's values. An hour keeps the page current without re-reading the sources on every request (pre-deployment fixes, 30 Nov 2026).
@@ -48,7 +48,7 @@ export default async function SilverPricePage() {
     <SeoPageLayout
       canonicalPath={`/${SLUG}`}
       title="Silver Price in Pakistan"
-      subtitle="The international silver price in Rupees, converted at the live USD/PKR rate."
+      subtitle="The international silver price in Rupees, converted at the latest USD/PKR rate."
       kpiLabel="Silver (Latest, International Spot Price)"
       kpiValue={`$${silverKpi.value}/oz`}
       kpiChange={silverKpi.change}
@@ -68,7 +68,7 @@ export default async function SilverPricePage() {
         { label: "USD / PKR Used", value: `${usdPkr.kpi.value}` },
       ]}
       explanation={[
-        "Like gold, silver is priced internationally in US Dollars per troy ounce, and the PKR-per-gram and PKR-per-tola figures above are computed directly from that international price and the live USD/PKR exchange rate — not a local Sarafa Bazaar retail quote, which adds its own premiums and making charges.",
+        "Like gold, silver is priced internationally in US Dollars per troy ounce, and the PKR-per-gram and PKR-per-tola figures above are computed directly from that international price and the latest USD/PKR exchange rate — not a local Sarafa Bazaar retail quote, which adds its own premiums and making charges.",
         "Silver differs from gold in one important way: alongside its role as a store of value, it's a genuine industrial metal, used heavily in electronics, solar panels, and other manufacturing — so its price responds to industrial demand cycles as well as to the same safe-haven and currency-hedge dynamics that drive gold.",
         "Because of this dual role, silver is typically more volatile than gold — its price swings tend to be larger in percentage terms in both directions, a pattern often summarized as silver having a higher 'beta' to gold.",
       ]}
@@ -79,19 +79,19 @@ export default async function SilverPricePage() {
       faq={[
         {
           question: "What is the silver price in Pakistan today?",
-          answer: `The international silver spot price is currently $${silverKpi.value} per troy ounce, which converts to approximately ₨${pkrPerGram.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per gram or ₨${pkrPerTola.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per tola at the live USD/PKR rate. This is a computed conversion of the international price, not a local Sarafa Bazaar retail quote.`,
+          answer: `The international silver spot price is currently $${silverKpi.value} per troy ounce, which converts to approximately ₨${pkrPerGram.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per gram or ₨${pkrPerTola.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per tola at the latest USD/PKR rate. This is a computed conversion of the international price, not a local Sarafa Bazaar retail quote.`,
         },
         {
           question: "Why is silver more volatile than gold?",
           answer: "Silver has meaningful industrial demand (electronics, solar panels) on top of its precious-metal/hedge role, which gold largely lacks. That dual demand source, combined with a smaller overall market size than gold, tends to make silver's price swing more sharply in both directions.",
         },
         {
-          question: "Why might the historical chart not match the live price?",
-          answer: "The live price updates throughout the day. The historical chart plots monthly closing prices from Yahoo Finance, so its most recent point can be up to several weeks old — it's built for viewing the long-term trend, not for reading today's price.",
+          question: "Why might the historical chart not match the latest price?",
+          answer: "The latest price is a delayed quote that refreshes through the day. The historical chart plots monthly closing prices from Yahoo Finance, so its most recent point can be up to several weeks old — it's built for viewing the long-term trend, not for reading today's price.",
         },
         {
           question: "Why does the local silver price in Pakistani markets differ from this figure?",
-          answer: "As with gold, local jewelers add making charges, import duties, and dealer premiums on top of the raw international silver value, and rates can vary slightly by city. This page shows the underlying international price converted at the live exchange rate.",
+          answer: "As with gold, local jewelers add making charges, import duties, and dealer premiums on top of the raw international silver value, and rates can vary slightly by city. This page shows the underlying international price converted at the latest exchange rate.",
         },
       ]}
       relatedLinks={[

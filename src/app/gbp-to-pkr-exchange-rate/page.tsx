@@ -37,7 +37,7 @@ export default async function GbpPkrPage() {
       kpiQuality={fxRates.gbpPkr}
       chartTitle="GBP / PKR — Historical Trend (Not Available)"
       chartData={null}
-      chartUnavailableNote="No historical GBP/PKR trend chart is available — SBP does not publish a dedicated GBP/PKR historical series; only the live cross-rate above is available."
+      chartUnavailableNote="No historical GBP/PKR trend chart is available — SBP does not publish a dedicated GBP/PKR historical series; only the latest cross-rate above is available."
       chartColor="#fb7185"
       chartUnit=""
       chartGradientId="seoGbpPkrGradient"
@@ -48,7 +48,7 @@ export default async function GbpPkrPage() {
         { label: "SAR / PKR", value: fxRates.sarPkr.value },
       ]}
       explanation={[
-        "The GBP/PKR rate shows how many Pakistani Rupees are needed to buy one British Pound. It's computed from live cross-rates against the US Dollar, since both the Pound and the Rupee are quoted internationally against the Dollar.",
+        "The GBP/PKR rate shows how many Pakistani Rupees are needed to buy one British Pound. It's computed from market cross-rates against the US Dollar, since both the Pound and the Rupee are quoted internationally against the Dollar.",
         "Like the Euro, the British Pound floats freely against the Dollar, so GBP/PKR reflects two independently moving exchange rates: USD/PKR and GBP/USD.",
         "The United Kingdom hosts one of the largest and most established overseas Pakistani communities in the world, making this exchange rate especially relevant for remittance flows and UK-Pakistan trade.",
       ]}
@@ -63,7 +63,7 @@ export default async function GbpPkrPage() {
         },
         {
           question: "Why is there no historical GBP/PKR chart on this page?",
-          answer: "The State Bank of Pakistan does not publish a dedicated historical GBP/PKR series — only a live computed cross-rate is available. SBP's historical exchange rate series specifically tracks USD/PKR (see that page for a 24-month trend).",
+          answer: "The State Bank of Pakistan does not publish a dedicated historical GBP/PKR series — only a computed cross-rate is available. SBP's historical exchange rate series specifically tracks USD/PKR (see that page for a 24-month trend).",
         },
         {
           question: "Why does the UK matter for Pakistan's remittances?",

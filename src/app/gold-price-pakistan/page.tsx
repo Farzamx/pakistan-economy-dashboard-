@@ -9,9 +9,9 @@ import { parseKpiNumber } from "@/lib/kpiNumber";
 
 const SLUG = "gold-price-pakistan";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
-const TITLE = "Gold Price in Pakistan — Latest Rate & Trend";
+const TITLE = "Gold Price in Pakistan: International Price in PKR";
 const DESCRIPTION =
-  "International gold price converted to Pakistani Rupees (per gram and tola), the 10-year trend, and why gold is a popular hedge for savers.";
+  "The international gold price converted to rupees per gram and tola at the latest USD/PKR rate (delayed quote). Not a local sarafa rate.";
 
 // Without this the route is prerendered once per deploy (Cache-Control s-maxage of a year), so a new release, a new quote and the freshness badge's verdict
 // stay frozen at the last deploy's values. An hour keeps the page current without re-reading the sources on every request (pre-deployment fixes, 30 Nov 2026).
@@ -53,7 +53,7 @@ export default async function GoldPricePage() {
     <SeoPageLayout
       canonicalPath={`/${SLUG}`}
       title="Gold Price in Pakistan"
-      subtitle="The international gold price in Rupees, converted at the live USD/PKR rate."
+      subtitle="The international gold price in Rupees, converted at the latest USD/PKR rate."
       kpiLabel="Gold (Latest, International Spot Price)"
       kpiValue={`$${goldKpi.value}/oz`}
       kpiChange={goldKpi.change}
@@ -73,7 +73,7 @@ export default async function GoldPricePage() {
         { label: "USD / PKR Used", value: `${usdPkr.kpi.value}` },
       ]}
       explanation={[
-        "Gold is priced internationally in US Dollars per troy ounce. The PKR-per-gram and PKR-per-tola figures above are computed directly from that international price and the live USD/PKR exchange rate — they are not a quote from Pakistan's local Sarafa Bazaar (jewelers' market), which adds its own premiums, duties, and making charges on top of the raw metal value.",
+        "Gold is priced internationally in US Dollars per troy ounce. The PKR-per-gram and PKR-per-tola figures above are computed directly from that international price and the latest USD/PKR exchange rate — they are not a quote from Pakistan's local Sarafa Bazaar (jewelers' market), which adds its own premiums, duties, and making charges on top of the raw metal value.",
         "Pakistan traditionally trades gold in tola (a unit equal to 11.6638 grams) alongside the metric gram and ounce, especially for jewelry and savings purposes.",
         "Because gold is Dollar-priced, a Pakistani holder's PKR-denominated gold value moves for two separate reasons: the international Dollar gold price itself, and the USD/PKR exchange rate — a depreciating Rupee mechanically raises the PKR value of gold even if the Dollar price is flat.",
       ]}
@@ -84,15 +84,15 @@ export default async function GoldPricePage() {
       faq={[
         {
           question: "What is the gold price in Pakistan today?",
-          answer: `The international gold spot price is currently $${goldKpi.value} per troy ounce, which converts to approximately ₨${pkrPerGram.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per gram or ₨${pkrPerTola.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per tola at the live USD/PKR rate. This is a computed conversion of the international price, not a local Sarafa Bazaar retail quote, which typically includes additional premiums.`,
+          answer: `The international gold spot price is currently $${goldKpi.value} per troy ounce, which converts to approximately ₨${pkrPerGram.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per gram or ₨${pkrPerTola.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per tola at the latest USD/PKR rate. This is a computed conversion of the international price, not a local Sarafa Bazaar retail quote, which typically includes additional premiums.`,
         },
         {
-          question: "Why might the historical chart not match the live price?",
-          answer: "The live price updates throughout the day. The historical chart plots monthly closing prices from Yahoo Finance, so its most recent point can be up to several weeks old — it's built for viewing the long-term trend, not for reading today's price.",
+          question: "Why might the historical chart not match the latest price?",
+          answer: "The latest price is a delayed quote that refreshes through the day. The historical chart plots monthly closing prices from Yahoo Finance, so its most recent point can be up to several weeks old — it's built for viewing the long-term trend, not for reading today's price.",
         },
         {
           question: "Why does the local gold price in Pakistani markets differ from this figure?",
-          answer: "Local jewelers (Sarafa Bazaar) add making charges, import duties, and dealer premiums on top of the raw international gold value, and rates can vary slightly by city. This page shows the underlying international price converted at the live exchange rate, which is the baseline that local prices are built on top of.",
+          answer: "Local jewelers (Sarafa Bazaar) add making charges, import duties, and dealer premiums on top of the raw international gold value, and rates can vary slightly by city. This page shows the underlying international price converted at the latest exchange rate, which is the baseline that local prices are built on top of.",
         },
         {
           question: "Why do Pakistanis buy gold as an investment?",

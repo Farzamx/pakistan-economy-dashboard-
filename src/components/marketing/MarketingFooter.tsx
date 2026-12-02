@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import PublicDisclaimer from "@/components/PublicDisclaimer";
+
 const NAV_LINKS = [
   { label: "Platform", href: "/overview" },
   // ?section= is read by proxy.ts to exempt this link from the returning-
@@ -44,6 +46,8 @@ export default function MarketingFooter() {
         <div className="flex flex-col gap-3">
           <a
             href={`mailto:${CONTACT_EMAIL}`}
+            data-track="contact"
+            data-label="email"
             className="min-h-[44px] py-2 text-[15px] min-[480px]:min-h-0 min-[480px]:py-0"
             style={{ fontFamily: "var(--font-marketing-body)", color: "var(--muted)" }}
           >
@@ -51,6 +55,8 @@ export default function MarketingFooter() {
           </a>
           <a
             href={LINKEDIN_URL}
+            data-track="contact"
+            data-label="linkedin"
             target="_blank"
             rel="noopener noreferrer"
             className="min-h-[44px] py-2 text-[15px] min-[480px]:min-h-0 min-[480px]:py-0"
@@ -60,6 +66,8 @@ export default function MarketingFooter() {
           </a>
         </div>
       </div>
+
+      <PublicDisclaimer variant="dark" />
 
       <div className="mx-auto w-full max-w-[1200px] border-t px-5 py-6 min-[1024px]:px-10" style={{ borderColor: "var(--ink-raised)" }}>
         <p className="text-[13px]" style={{ fontFamily: "var(--font-marketing-data)", color: "var(--muted)" }}>

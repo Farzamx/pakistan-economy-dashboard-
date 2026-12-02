@@ -76,7 +76,7 @@ export const rm: Translations = {
     previous: "Pichla", forecast: "Pesh Goyi", actual: "Asl", pending: "Zer-e-Iltawa", today: "Aaj",
     notAvailable: "Dastiyaab Nahin", comingSoon: "Jald Aa Raha Hai",
     whyItMatters: "Yeh Kyun Aham Hai", faq: "Aksar Poochhe Gaye Sawalaat", relatedPages: "Mutalliqa Safha",
-    openDashboard: "Mukammal Live Dashboard Kholein →", chartUnavailable: "Chart data fil-haal dastiyaab nahin.",
+    openDashboard: "Mukammal Dashboard kholein →", chartUnavailable: "Chart data fil-haal dastiyaab nahin.",
     home: "Home", exportPng: "PNG", exportCsv: "CSV", fiscalYear: "Mali Saal",
     high: "Zyaada", medium: "Darmiyaana", low: "Kam", all: "Sab",
     confirmed: "Tasdeeq Shuda", estimated: "Takhmina", perCitizen: "Fi Shahari",
@@ -559,7 +559,7 @@ export const rm: Translations = {
   seo: {
     whatThisMeans: "Is ka Matlab Kya Hai", whyItMatters: "Yeh Kyun Aham Hai",
     faq: "Aksar Poochhe Gaye Sawalaat", relatedPages: "Mutalliqa Safha",
-    openDashboard: "Mukammal Live Dashboard kholein →",
+    openDashboard: "Mukammal Dashboard kholein →",
     chartUnavailable: "Chart data fil-haal dastiyaab nahin.",
   },
 
@@ -567,7 +567,7 @@ export const rm: Translations = {
     title: "Site Map", description: "Pakistan Iqtisadi Intelligence Center ke tamam safhe.",
     indicators: "Maashi Ashariye", comparisons: "Mawazna aur Charts",
     budget: "Wafaqi Budget", provincial: "Soobayi Budget", mainDashboard: "Markazi Dashboard",
-    openDashboard: "Mukammal Live Dashboard kholein →",
+    openDashboard: "Mukammal Dashboard kholein →",
   },
 
   workshop: {

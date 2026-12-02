@@ -1,4 +1,5 @@
 ﻿import type { Metadata } from "next";
+import PublicDisclaimer from "@/components/PublicDisclaimer";
 import Link from "next/link";
 import { Disclosure, FaqAccordion } from "@/components/shell/Disclosure";
 import Section from "@/components/shell/Section";
@@ -183,7 +184,7 @@ export default async function InterestRatePage() {
   return (
     <div className="min-h-screen w-full bg-pe-bg">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(indicatorJsonLd({ title: "Pakistan Interest Rate", canonicalPath: `/${SLUG}`, faq })) }} />
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-3 py-4 sm:px-4 lg:px-6">
+      <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-[1200px] flex-col gap-3 px-3 py-4 sm:px-4 lg:px-6 focus:outline-none">
         <div className="flex items-center justify-between gap-3">
           <Link
             href="/overview"
@@ -363,7 +364,8 @@ export default async function InterestRatePage() {
             Open the full dashboard →
           </Link>
         </div>
-      </div>
+        <PublicDisclaimer />
+      </main>
     </div>
   );
 }

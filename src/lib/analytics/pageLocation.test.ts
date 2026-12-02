@@ -161,7 +161,9 @@ describe("wiring", () => {
   const read = (p: string) => fs.readFileSync(path.resolve(p), "utf8");
 
   it("the app uses the privacy wrapper, and nothing else loads GA or sends to it directly", () => {
-    expect(read("src/components/AppShell.tsx")).toMatch(/<PrivacyGoogleAnalytics measurementId=\{GA_MEASUREMENT_ID\} \/>/);
+    // Mounted once, in ConditionalAppChrome, above both the marketing and the app branches (a second mount inside AppShell would double-count).
+    expect(read("src/components/ConditionalAppChrome.tsx")).toMatch(/<PrivacyGoogleAnalytics measurementId=\{GA_MEASUREMENT_ID\} \/>/);
+    expect(read("src/components/AppShell.tsx")).not.toMatch(/PrivacyGoogleAnalytics|AnalyticsListener/);
     const files: string[] = [];
     const walk = (d: string) => {
       for (const e of fs.readdirSync(d, { withFileTypes: true })) {

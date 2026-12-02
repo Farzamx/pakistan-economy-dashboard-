@@ -38,6 +38,8 @@ export default function ContactPage() {
         <div className="mt-10 flex flex-col gap-4">
           <a
             href={`mailto:${CONTACT_EMAIL}`}
+            data-track="contact"
+            data-label="email"
             className="flex min-h-[52px] w-full items-center justify-center rounded-lg px-6 text-[16px] font-semibold min-[480px]:w-auto"
             style={{ fontFamily: "var(--font-marketing-body)", background: "var(--indigo)", color: "var(--paper)" }}
           >
@@ -46,6 +48,8 @@ export default function ContactPage() {
 
           <a
             href={LINKEDIN_URL}
+            data-track="contact"
+            data-label="linkedin"
             target="_blank"
             rel="noopener noreferrer"
             className="flex min-h-[52px] w-full items-center justify-center rounded-lg border px-6 text-[16px] font-medium min-[480px]:w-auto"

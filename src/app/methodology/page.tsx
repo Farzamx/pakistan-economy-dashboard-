@@ -3,6 +3,7 @@ import Link from "next/link";
 import MarketingNav from "@/components/marketing/MarketingNav";
 import MarketingFooter from "@/components/marketing/MarketingFooter";
 import { marketingFontVariables } from "@/lib/marketingFonts";
+import { DISCLAIMER_SHORT } from "@/components/PublicDisclaimer";
 import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 // Public trust page (pre-deployment fixes, 30 Nov 2026; docs/peic-predeployment-marketing-fixes.md). Every operational claim here was checked against the
@@ -361,7 +362,7 @@ export default function MethodologyPage() {
             score rather than a padded one.
           </p>
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" role="region" aria-label="Health score formulas" tabIndex={0}>
             <table className="w-full min-w-[560px] border-collapse text-[15px]" style={{ fontFamily: body, color: paper }}>
               <thead>
                 <tr className="border-b" style={{ borderColor: "var(--ink-raised)" }}>
@@ -395,6 +396,19 @@ export default function MethodologyPage() {
             strengths; categories below 50 are called out as weaknesses.
           </p>
         </div>
+        {/* Disclaimer: the full statement behind the short one at the foot of every public page. */}
+        <div className="mt-16 flex flex-col gap-5">
+          <SectionHeading eyebrow="Disclaimer" title="Information, not advice" id="disclaimer" />
+          <Prose>{DISCLAIMER_SHORT}</Prose>
+          <Points
+            items={[
+              <>Nothing on PEIC takes your circumstances into account. Before acting on any figure, check it against the official source named on the page and, for decisions about money, speak to a qualified adviser.</>,
+              <>Where PEIC calculates a figure itself (a real interest rate, a year-on-year growth rate from an index, a rupee price converted from a dollar price), the page says so and the result can differ from a figure an official body publishes.</>,
+              <>PEIC states no legal approval, licence or partnership with any institution. Names of institutions appear only to say where a figure comes from.</>,
+            ]}
+          />
+        </div>
+
         {/* Limitations */}
         <div className="mt-16 flex flex-col gap-5">
           <SectionHeading eyebrow="Limitations" title="What PEIC is not" id="limitations" />

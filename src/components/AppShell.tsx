@@ -14,8 +14,6 @@
 // as before, unchanged.
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono, Noto_Nastaliq_Urdu, Source_Serif_4 } from "next/font/google";
-import PrivacyGoogleAnalytics from "@/components/PrivacyGoogleAnalytics";
-import AnalyticsListener from "@/components/AnalyticsListener";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthProvider } from "@/components/AuthProvider";
 import { PreferencesProvider } from "@/components/PreferencesProvider";
@@ -72,12 +70,7 @@ const sourceSerif = Source_Serif_4({
 
 const fontVariables = `${geistSans.variable} ${geistMono.variable} ${notoNastaliqUrdu.variable} ${sourceSerif.variable}`;
 
-// Moved here from the root layout (also found during the marketing hero's
-// performance audit): analytics must never load on the public marketing
-// routes at all — GoogleAnalytics is now scoped to exactly the same
-// app-only branch as everything else in this file, rather than living in
-// the shared root layout where it rendered unconditionally for every route.
-const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+// Analytics is mounted in ConditionalAppChrome, above both the marketing and the app branches (never here: a second mount would double-count).
 
 export default function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -85,8 +78,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
     // flex layout — it exists only to carry the font CSS variables down to
     // every app route, exactly as the old root-layout <html> className did.
     <div className={`${fontVariables} contents`}>
-      {GA_MEASUREMENT_ID && <PrivacyGoogleAnalytics measurementId={GA_MEASUREMENT_ID} />}
-      {GA_MEASUREMENT_ID && <AnalyticsListener />}
       <ThemeProvider>
         <LanguageProvider>
           <AuthProvider>

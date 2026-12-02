@@ -4,7 +4,9 @@ import DataQualityBadge from "@/components/DataQualityBadge";
 import { TrendArrowIcon, TREND_TEXT_COLOR } from "@/components/TrendIndicator";
 import { Disclosure, FaqAccordion, splitLead } from "@/components/shell/Disclosure";
 import type { Kpi, Trend } from "@/data/kpiData";
+import PublicDisclaimer from "@/components/PublicDisclaimer";
 import { requiresLogin } from "@/lib/accessPolicy";
+import { getIndicatorProfile } from "@/lib/indicatorProfiles";
 import { SITE_NAME, SITE_URL } from "@/lib/seoConfig";
 
 export interface FaqItem {
@@ -32,7 +34,7 @@ export interface SeoPageLayoutProps {
   /**
    * Change vs. the previous observation and its direction — e.g. "+0.2 pp
    * vs May 2026" / "up". Optional (older pages that haven't been backfilled
-   * yet simply omit it) but every new page should pass it: the live value
+   * yet simply omit it) but every new page should pass it: the latest value
    * alone doesn't tell a reader whether it moved, which "Previous value" /
    * "Trend" in the indicator-page checklist are specifically there to show.
    * Uses the same colored-arrow convention as KpiCard/IndicatorTable.
@@ -47,7 +49,7 @@ export interface SeoPageLayoutProps {
    * the dashboard's unified Data Quality badge does).
    */
   kpiSourceNote?: string;
-  /** The KPI object backing kpiValue — drives the same <DataQualityBadge> used everywhere else on the dashboard, so a fallback/cached/delayed value is never shown as plain "live" text here either. */
+  /** The KPI object backing kpiValue — drives the same <DataQualityBadge> used everywhere else on the dashboard, so a fallback/cached/delayed value is never shown as plain current text here either. */
   kpiQuality?: BadgeKpi;
   chartTitle: string;
   chartData: TrendPoint[] | null;
@@ -118,17 +120,23 @@ export default function SeoPageLayout({
   relatedLinks,
   canonicalPath,
   dataNotes = [],
-  methodology = [],
-  limitations = [],
+  methodology: methodologyProp = [],
+  limitations: limitationsProp = [],
   analysis = [],
 }: SeoPageLayoutProps) {
+  // What a page does not say itself comes from the shared profile (src/lib/indicatorProfiles.ts), so every indicator page explains how it is compiled,
+  // how to read a rise and a fall, and what it cannot show.
+  const profile = getIndicatorProfile(canonicalPath);
+  const methodology = methodologyProp.length > 0 ? methodologyProp : (profile?.methodology ?? []);
+  const limitations = limitationsProp.length > 0 ? limitationsProp : (profile?.limitations ?? []);
+  const reading = profile?.reading;
   // "About the data": what every reader needs to judge the figure (source, frequency, the date it refers to), taken from the same KPI record that drives the
   // freshness badge, so the two can never disagree. Anything a page knows beyond that comes in through dataNotes.
   const facts: { label: string; value: string }[] = [
     ...(kpiQuality?.source ? [{ label: "Source", value: kpiQuality.source }] : []),
     ...(kpiQuality?.frequency ? [{ label: "Frequency", value: FREQUENCY_LABEL[kpiQuality.frequency] ?? kpiQuality.frequency }] : []),
     ...(kpiQuality?.latestDate ? [{ label: "Latest observation", value: readableDate(kpiQuality.latestDate) ?? kpiQuality.latestDate }] : []),
-    ...(kpiQuality?.sourceStatus === "fallback" ? [{ label: "Status", value: `Stored snapshot${kpiQuality.snapshotDate ? ` from ${readableDate(kpiQuality.snapshotDate)}` : ""}: the live source could not be reached` }] : []),
+    ...(kpiQuality?.sourceStatus === "fallback" ? [{ label: "Status", value: `Stored snapshot${kpiQuality.snapshotDate ? ` from ${readableDate(kpiQuality.snapshotDate)}` : ""}: the data source could not be reached` }] : []),
     ...dataNotes,
   ];
   const structuredDataJsonLd = {
@@ -167,7 +175,7 @@ export default function SeoPageLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredDataJsonLd).replace(/</g, "\\u003c") }}
       />
 
-      <div className="mx-auto max-w-5xl px-3 py-4 sm:px-4 lg:px-6">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl px-3 py-4 sm:px-4 lg:px-6 focus:outline-none">
         <div className="flex items-center justify-between gap-3">
           <Link
             href="/overview"
@@ -319,7 +327,7 @@ export default function SeoPageLayout({
           )}
         </section>
 
-        {(facts.length > 0 || methodology.length > 0 || limitations.length > 0) && (
+        {(facts.length > 0 || methodology.length > 0 || limitations.length > 0 || reading) && (
           <section className="mt-3 rounded-[var(--pe-radius)] border border-pe-border bg-pe-surface px-4 py-3" aria-labelledby="indicator-data-heading">
             <h2 id="indicator-data-heading" className="text-[14px] font-semibold text-pe-text">
               About the data
@@ -333,6 +341,21 @@ export default function SeoPageLayout({
                   </div>
                 ))}
               </dl>
+            )}
+            {reading && (
+              <>
+                <h3 className="mt-3 text-[14px] font-semibold text-pe-text">How to read a rise or a fall</h3>
+                <ul className="mt-1 max-w-3xl list-disc space-y-1 pl-5 text-[14px] leading-relaxed text-pe-text-2" data-testid="indicator-reading">
+                  <li>
+                    <strong className="font-medium text-pe-text">Higher:</strong>{" "}
+                    {reading.higher}
+                  </li>
+                  <li>
+                    <strong className="font-medium text-pe-text">Lower:</strong>{" "}
+                    {reading.lower}
+                  </li>
+                </ul>
+              </>
             )}
             {methodology.length > 0 && (
               <>
@@ -354,6 +377,11 @@ export default function SeoPageLayout({
                 </ul>
               </>
             )}
+            <p className="mt-3 max-w-3xl text-[14px] text-pe-text-2">
+              <Link href="/methodology" className="text-pe-accent underline underline-offset-2">
+                How PEIC sources, dates and calculates its figures
+              </Link>
+            </p>
           </section>
         )}
 
@@ -400,7 +428,8 @@ export default function SeoPageLayout({
             Open the full dashboard →
           </Link>
         </div>
-      </div>
+        <PublicDisclaimer />
+      </main>
     </div>
   );
 }
