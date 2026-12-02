@@ -29,7 +29,7 @@ import { getMarketImpactScore } from "@/lib/economicCalendar/marketImpactScore";
 import { computeNextExpectedRelease } from "@/lib/economicCalendar/releaseFrequency";
 import { getAffectedIndicators, getRelatedDashboard } from "@/lib/economicCalendar/indicatorConnections";
 import { getMarketFocus } from "@/lib/economicCalendar/marketFocus";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -52,8 +52,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, siteName: SITE_NAME, type: "website" },
-    twitter: { card: "summary_large_image", title, description },
+    openGraph: { title, description, url, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+    twitter: { card: "summary_large_image", title, description, images: SOCIAL_IMAGES },
   };
 }
 

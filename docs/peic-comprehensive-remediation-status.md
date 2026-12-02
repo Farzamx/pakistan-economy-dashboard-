@@ -120,3 +120,11 @@
 7. **Later, separately:** 0058 (after a real member-session test on staging), secret rotation (`docs/secret-rotation-plan.md`).
 
 **Never:** `supabase db push` against Production; running a rollback as a test on Production.
+
+---
+
+## Update, 2 Dec 2026
+
+- **Risk 7 (stale ingestion) is wider than recorded:** SBP daily ingestion last succeeded on 28 Nov 07:03 UTC and its watchdog has failed on 30 Nov and 1 Dec. The cause is the owner's laptop scheduler, not the code. Diagnosis and repair plan: `docs/peic-data-freshness-root-cause.md`. Nothing was run or changed.
+- **Release readiness:** the branch now also fixes the public rendering (content without JavaScript, hourly revalidation, 404 for unknown paths, trust pages, social image). Verified by `tsc`, ESLint, the full test suite, a staging-connected production build, HTTP checks of all 43 public URLs and a browser pass (`docs/peic-predeployment-marketing-fixes.md`).
+- **Access boundaries unchanged in strength:** default-deny stays; the only additions are three named pages and a 404 answer for paths that match no route.

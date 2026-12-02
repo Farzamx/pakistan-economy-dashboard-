@@ -52,14 +52,14 @@ describe("the route is preserved, not duplicated", () => {
 
 describe("SEO is preserved", () => {
   it("keeps the original title and description verbatim", () => {
-    expect(page).toContain('const TITLE = "Pakistan Interest Rate (SBP Policy Rate) — Live Data";');
+    expect(page).toContain('const TITLE = "Pakistan Interest Rate (SBP Policy Rate) — Latest Data";');
     expect(page).toContain("The State Bank of Pakistan's current policy interest rate, historical trend, and a plain-English explanation of how it affects loans, savings, and the economy.");
   });
 
   it("keeps the canonical URL and Open Graph / Twitter metadata", () => {
     expect(page).toContain("alternates: { canonical: PAGE_URL }");
-    expect(page).toContain('openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" }');
-    expect(page).toContain('twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION }');
+    expect(page).toContain('openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES }');
+    expect(page).toContain('twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES }');
   });
 
   it("keeps the four original FAQ questions, rendered visibly and emitted as JSON-LD from the same array", () => {

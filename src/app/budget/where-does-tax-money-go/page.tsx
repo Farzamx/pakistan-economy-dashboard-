@@ -8,7 +8,7 @@ import ProtectedLink from "@/components/ProtectedLink";
 import { getAllocationBreakdown, getRs100Breakdown } from "@/lib/budget/budgetData";
 import { getLatestBudgetYear } from "@/data/budgetHistorical";
 import { getBudgetToolkit } from "@/data/budgetEducation";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 const SLUG = "where-does-tax-money-go";
 const PAGE_URL = `${SITE_URL}/budget/${SLUG}`;
@@ -20,8 +20,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 const FAQ = [

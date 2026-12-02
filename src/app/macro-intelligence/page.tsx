@@ -13,7 +13,7 @@ import { readRecentMacroIntelligenceSnapshots } from "@/lib/data/macroIntelligen
 import { buildHistoryByDimension } from "@/lib/macroIntelligenceHistory";
 import { buildMacroDecisionReport } from "@/lib/macroIntelligenceDecision";
 import { buildHistoricalAnalytics } from "@/lib/macroIntelligenceHistoricalAnalytics";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 // Phase 4 relocation — the detailed macro dashboard (tiered KPI snapshot +
 // "what changed" feed) moved here from /overview. Same components, same
 // data sources, same calculations; only the host route changed.
@@ -63,8 +63,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 const HERO_STATS: { label: string; value: string }[] = [

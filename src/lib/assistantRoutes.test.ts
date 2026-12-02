@@ -414,6 +414,7 @@ describe("the access policy still lets exactly these two endpoints through", () 
     // G.20: open to guests (the Overview and the landing page embed the assistant); anything else under /api/assistant needs a signed-in session.
     expect(decideAccess("/api/assistant")).toEqual({ action: "allow", kind: "assistant", session: "skip" });
     expect(decideAccess("/api/assistant/translate")).toEqual({ action: "allow", kind: "assistant", session: "skip" });
-    expect(decideAccess("/api/assistant/other")).toEqual({ action: "members", surface: "api" });
+    // There is no route below /api/assistant, so the proxy answers 404 itself (a path that matches no route); it is never opened.
+    expect(decideAccess("/api/assistant/other")).toEqual({ action: "not-found" });
   });
 });

@@ -3,21 +3,25 @@ import { getDxyKpi } from "@/lib/data/metals";
 import { getDxyHistory } from "@/lib/data/yfinance";
 import SeoPageLayout from "@/components/seo/SeoPageLayout";
 import type { TrendPoint } from "@/components/charts/TrendLineChart";
-import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, getRelatedLinks, SOCIAL_IMAGES } from "@/lib/seoConfig";
 import { formatMonthLabel } from "@/lib/formatMonthLabel";
 
 const SLUG = "us-dollar-index";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
-const TITLE = "US Dollar Index (DXY) — Live Rate & Trend, Pakistan Context";
+const TITLE = "US Dollar Index (DXY) — Latest Rate & Trend";
 const DESCRIPTION =
-  "The US Dollar Index (DXY) — the Dollar's value against a basket of major currencies — live, with a 10-year historical trend and a plain-English explanation of why it matters for Pakistan's Rupee and reserves.";
+  "The US Dollar Index (DXY), the Dollar against a basket of major currencies, with a 10-year trend and why it matters for the Rupee and reserves.";
+
+// Without this the route is prerendered once per deploy (Cache-Control s-maxage of a year), so a new release, a new quote and the freshness badge's verdict
+// stay frozen at the last deploy's values. An hour keeps the page current without re-reading the sources on every request (pre-deployment fixes, 30 Nov 2026).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 export default async function DxyPage() {

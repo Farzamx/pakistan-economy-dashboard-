@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import BfcacheGuard from "@/components/BfcacheGuard";
 import ConditionalAppChrome from "@/components/ConditionalAppChrome";
+import { SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 // Neither the app's own fonts (Geist Sans/Mono, Noto Nastaliq Urdu, Source
 // Serif — see AppShell.tsx) nor the marketing site's fonts (Archivo,
@@ -19,15 +20,15 @@ const SITE_URL = "https://www.pakeconintel.com";
 const SITE_NAME = "Pakistan Economic Intelligence Center";
 // Shorter description used for social sharing (OG/Twitter) — distinct from
 // the longer search-engine meta description below.
-const SOCIAL_DESCRIPTION = "Real-time dashboard tracking Pakistan's key economic indicators.";
+const SOCIAL_DESCRIPTION = "Pakistan's key economic indicators from official sources, with the date of every figure.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   // Leads with "PEIC —" (not the full SITE_NAME) so the abbreviation is
   // still visible even when a narrow tab truncates the rest of the title.
-  title: `PEIC — ${SITE_NAME} | Live Pakistan Economy Dashboard`,
+  title: `PEIC — ${SITE_NAME} | Pakistan Economy Dashboard`,
   description:
-    "Real-time dashboard tracking Pakistan GDP, inflation, exchange rates, reserves, remittances, financial markets, monetary policy, and economic indicators in one place.",
+    "Track Pakistan's GDP, inflation, exchange rates, reserves, remittances, interest rates, currency and commodity prices, and other economic indicators in one place, from official sources.",
   keywords: [
     "Pakistan economy",
     "Pakistan economic dashboard",
@@ -38,7 +39,6 @@ export const metadata: Metadata = {
     "SBP policy rate",
     "Pakistan reserves",
     "Pakistan remittances",
-    "Pakistan financial markets",
     "economic indicators Pakistan",
   ],
   // No default canonical here: a page that inherited one would declare itself a duplicate of the home page. Every indexable page sets its own
@@ -54,11 +54,13 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: SITE_NAME,
     type: "website",
+    images: SOCIAL_IMAGES,
   },
   twitter: {
     card: "summary_large_image",
     title: SITE_NAME,
     description: SOCIAL_DESCRIPTION,
+    images: SOCIAL_IMAGES,
   },
   robots: {
     index: true,
@@ -77,7 +79,7 @@ const jsonLd = {
   "@type": "WebSite",
   name: SITE_NAME,
   url: SITE_URL,
-  description: "Real-time dashboard for Pakistan economic indicators",
+  description: "Dashboard of Pakistan's key economic indicators, from official sources",
 };
 // Escape "<" so the payload can't be used to break out of the script tag
 // (e.g. a value containing "</script>") — recommended by the Next.js docs.

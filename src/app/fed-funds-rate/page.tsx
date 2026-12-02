@@ -2,21 +2,25 @@ import type { Metadata } from "next";
 import { getFedFundsKpi, getFedFundsHistory } from "@/lib/data/fred";
 import SeoPageLayout from "@/components/seo/SeoPageLayout";
 import type { TrendPoint } from "@/components/charts/TrendLineChart";
-import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, getRelatedLinks, SOCIAL_IMAGES } from "@/lib/seoConfig";
 import { formatMonthLabel } from "@/lib/formatMonthLabel";
 
 const SLUG = "fed-funds-rate";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
-const TITLE = "US Fed Funds Rate — Live Rate & Trend, Pakistan Context";
+const TITLE = "US Fed Funds Rate — Latest Rate & Trend";
 const DESCRIPTION =
-  "The US Federal Funds effective rate — the interest rate that anchors global dollar borrowing costs — live, with a 10-year historical trend and an explanation of why Fed policy shapes Pakistan's own financial conditions.";
+  "The US Federal Funds effective rate, which anchors global dollar borrowing costs, with a 10-year trend and why Fed policy shapes Pakistan's finances.";
+
+// Without this the route is prerendered once per deploy (Cache-Control s-maxage of a year), so a new release, a new quote and the freshness badge's verdict
+// stay frozen at the last deploy's values. An hour keeps the page current without re-reading the sources on every request (pre-deployment fixes, 30 Nov 2026).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 export default async function FedFundsPage() {

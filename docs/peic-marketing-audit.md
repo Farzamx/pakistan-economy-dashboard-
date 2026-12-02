@@ -314,3 +314,28 @@ Details in the [content strategy](peic-content-growth-strategy.md).
 ## 16. Recommendations
 
 See the [growth roadmap](peic-growth-roadmap.md): each item with its problem, evidence, action, benefit, effort, priority, dependencies and success metric, phased over 7 days, 30 days, 90 days and 180 days.
+
+---
+
+## Update, 2 Dec 2026: what the pre-deployment fixes changed
+
+Details and evidence: [pre-deployment fixes](peic-predeployment-marketing-fixes.md). Findings above that are now **resolved on the branch** (not deployed):
+
+| Audit finding | Status |
+|---|---|
+| §7 Landing ticker shows 0 in the server HTML | **Fixed.** The real value is in the HTML; missing values are left out, never shown as 0; stale or saved values are labelled |
+| §7 Methodology is members-only; trust pages behind login | **Fixed.** `/methodology`, `/about` and `/contact` are public by name (default-deny kept) and in the sitemap (now 43 URLs) |
+| §7 Methodology gaps (revisions, dates, limitations, market sources) | **Fixed.** New sections: source hierarchy, dates, delays, revisions, official vs calculated, limitations; the visible TODO and the "checks every 15 minutes" claim were removed |
+| §7 "IMF" listed as a data source | **Fixed** on the landing hero, About and Methodology (referenced, not a feed) |
+| §4 `og:image` missing on all pages | **Fixed.** One brand card, 1200 x 630, in the Open Graph and Twitter metadata of every page |
+| §4 "Live" on monthly and weekly data; over-long titles and descriptions | **Fixed** for the 37 indicator pages (titles and descriptions rewritten; "Live" removed). The landing title (92 characters) is left as the owner's tagline |
+| §4 `/site-map` orphaned | **Fixed.** Linked from the marketing footer |
+| §4 Unknown URLs redirected to sign-in | **Fixed.** A path that matches no route now answers a real 404 |
+
+New findings from the verification (all fixed on the branch unless noted):
+- **With JavaScript off, 41 of 43 public pages showed only a loading skeleton** (content was in the HTML but hidden). Now 0 of 43.
+- **31 data pages would have frozen at deploy time** (`Cache-Control: s-maxage=31536000`). Now revalidated hourly.
+- Public pages linked guests to members-only downloads (raw JSON 401): marked `nofollow` and labelled.
+- **Not fixed (decision needed):** GA4 is not loaded on the marketing routes, so the landing, About, Contact and Methodology are not measured.
+- **Not fixed (owner action):** SBP daily ingestion and net liquid reserves are stale ([root cause](peic-data-freshness-root-cause.md)).
+- **Still open:** no disclaimer on the public pages (0 of 43); thin indicator pages.

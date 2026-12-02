@@ -5,7 +5,7 @@ import ToolBreadcrumb from "@/components/decisionSupportLab/ToolBreadcrumb";
 import PersonalInflationHero from "@/components/personalInflation/PersonalInflationHero";
 import PersonalInflationCalculator from "@/components/personalInflation/PersonalInflationCalculator";
 import { getLatestCpiCategoryBreakdown } from "@/lib/data/cpiCategoryBreakdown";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 const PAGE_URL = `${SITE_URL}/decision-support-lab/personal-inflation`;
 const TITLE = "Personal Inflation Calculator — What's Your Real Inflation Rate? | PEIC Decision Support Lab";
@@ -16,8 +16,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 // Revalidates alongside the rest of the dashboard's ISR-cached data pages —

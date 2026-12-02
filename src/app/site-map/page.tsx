@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE_NAME, SITE_URL, SEO_PAGES } from "@/lib/seoConfig";
+import { SITE_NAME, SITE_URL, SEO_PAGES, SOCIAL_IMAGES } from "@/lib/seoConfig";
 import { COMPARISONS, SECTOR_COMPOSITION } from "@/lib/comparisons/comparisonRegistry";
 import { BUDGET_CATEGORIES, BUDGET_EXTRA_SEO_SLUGS } from "@/lib/budget/budgetRegistry";
 import { PROVINCIAL_SEO_SLUGS } from "@/lib/provincial/provincialBudgetRegistry";
 import { T } from "@/components/T";
 import { requiresLogin } from "@/lib/accessPolicy";
 
+const SITE_MAP_TITLE = `Site Map | ${SITE_NAME}`;
+const SITE_MAP_DESCRIPTION =
+  "Every page on Pakistan Economic Intelligence Center, organised by category for easy navigation.";
+
 export const metadata: Metadata = {
-  title: `Site Map | ${SITE_NAME}`,
-  description:
-    "Complete site map for Pakistan Economic Intelligence — every public page organised by category for easy navigation.",
+  title: SITE_MAP_TITLE,
+  description: SITE_MAP_DESCRIPTION,
   alternates: {
     canonical: `${SITE_URL}/site-map`,
   },
+  openGraph: { title: SITE_MAP_TITLE, description: SITE_MAP_DESCRIPTION, url: `${SITE_URL}/site-map`, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: SITE_MAP_TITLE, description: SITE_MAP_DESCRIPTION, images: SOCIAL_IMAGES },
   robots: { index: true, follow: true },
 };
 
@@ -155,7 +160,7 @@ export default function SiteMapPage() {
           <Section
             title={<T tKey="sitemap.mainDashboard" />}
             links={[
-              { href: "/overview", label: "Live Economic Dashboard" },
+              { href: "/overview", label: "Economic Dashboard" },
               { href: "/economic-calendar", label: "Economic Calendar" },
             ]}
           />

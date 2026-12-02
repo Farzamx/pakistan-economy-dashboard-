@@ -5,7 +5,7 @@ import ProtectedLink from "@/components/ProtectedLink";
 import { SECTOR_COMPOSITION, COMPARISON_GROUPS } from "@/lib/comparisons/comparisonRegistry";
 import { getGdpSectorComposition } from "@/lib/data/worldBank";
 import { getComparisonRelatedContent } from "@/lib/relatedContent";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 const PAGE_URL = `${SITE_URL}/comparisons/${SECTOR_COMPOSITION.slug}`;
 
@@ -13,8 +13,8 @@ export const metadata: Metadata = {
   title: `${SECTOR_COMPOSITION.title} — Pakistan Economic Intelligence Center`,
   description: SECTOR_COMPOSITION.description,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: SECTOR_COMPOSITION.title, description: SECTOR_COMPOSITION.description, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: SECTOR_COMPOSITION.title, description: SECTOR_COMPOSITION.description },
+  openGraph: { title: SECTOR_COMPOSITION.title, description: SECTOR_COMPOSITION.description, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: SECTOR_COMPOSITION.title, description: SECTOR_COMPOSITION.description, images: SOCIAL_IMAGES },
 };
 
 export default async function GdpSectorCompositionPage() {

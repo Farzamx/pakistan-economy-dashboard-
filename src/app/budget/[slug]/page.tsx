@@ -12,7 +12,7 @@ import type { BudgetTrendField } from "@/lib/budget/budgetData";
 import { BUDGET_HISTORICAL } from "@/data/budgetHistorical";
 import { getBudgetToolkit } from "@/data/budgetEducation";
 import { getBudgetCategoryRelatedContent } from "@/lib/relatedContent";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -45,8 +45,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: `${category.title} — Pakistan Economic Intelligence Center`,
     description: category.description,
     alternates: { canonical: url },
-    openGraph: { title: category.title, description: category.description, url, siteName: SITE_NAME, type: "website" },
-    twitter: { card: "summary_large_image", title: category.title, description: category.description },
+    openGraph: { title: category.title, description: category.description, url, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+    twitter: { card: "summary_large_image", title: category.title, description: category.description, images: SOCIAL_IMAGES },
   };
 }
 

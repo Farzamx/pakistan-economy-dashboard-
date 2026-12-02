@@ -72,3 +72,19 @@
 ## KPIs
 
 As defined in `docs/peic-analytics-measurement-plan.md` §7. **No targets until baselines exist.**
+
+---
+
+## Update, 2 Dec 2026
+
+| # | Status |
+|---|---|
+| 1.2 Landing ticker 0.00 | **Done** on the branch (server-rendered real values; `docs/peic-predeployment-marketing-fixes.md`) |
+| 1.3 Trust pages behind login | **Done** on the branch (public by name; content reviewed and corrected) |
+| 1.4 GA4 double-count risk | **Verified in a browser** with a stubbed script: one page view per navigation, back and forward included, no query strings. Still an owner step on deploy day (`docs/peic-deployment-readiness-checklist.md`, section 5) |
+| 1.6 Three stale pipelines | **Diagnosed, not repaired** (`docs/peic-data-freshness-root-cause.md`). New: SBP daily ingestion has also stopped (last success 28 Nov), so item 1 of the repair plan is now the most urgent |
+| 1.7 Titles, descriptions, "Live" | **Done** for the 37 indicator pages |
+| 1.8 Copy over-claims | **Done** for the IMF claim; "numbers you can act on" left as the owner's tagline |
+| 1.9 No disclaimer on public pages | **Open** |
+
+Added to Phase 1: set a `revalidate` on every data page (done), keep public pages free of loading boundaries (done, guarded by a test), and decide whether to measure the marketing routes in GA4 (open).

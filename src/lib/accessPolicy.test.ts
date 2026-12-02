@@ -73,6 +73,7 @@ const decide = (p: string): AccessDecision => decideAccess(p);
 
 const MEMBERS_PAGE: AccessDecision = { action: "members", surface: "page" };
 const MEMBERS_API: AccessDecision = { action: "members", surface: "api" };
+const NOT_FOUND: AccessDecision = { action: "not-found" };
 
 /** Pages a guest may open: the Overview, the landing page (and its alias), and the sign-in pages. Everything else needs a session. */
 // The public economic-information pages (SEO Stage 2, owner decision 27 Nov 2026), typed out here on purpose: adding a page to the policy without adding it
@@ -84,7 +85,9 @@ const EXPECTED_PUBLIC_CONTENT = [
   "/pakistan-interest-rate", "/pakistan-kibor-rates", "/pakistan-lsm-growth", "/pakistan-money-supply", "/pakistan-private-credit-growth", "/pakistan-real-effective-exchange-rate",
   "/pakistan-remittances", "/pakistan-t-bill-rates", "/pakistan-trade-deficit", "/pakistan-wholesale-inflation", "/sar-to-pkr-exchange-rate",
   "/silver-price-pakistan", "/site-map", "/us-10-year-treasury-yield", "/us-dollar-index", "/usd-pkr-exchange-rate", "/weekly-inflation-pakistan", "/wti-crude-oil-price",
-];
+  // Trust pages linked from the public landing page (pre-deployment fixes, 30 Nov 2026).
+  "/about", "/contact", "/methodology",
+].sort();
 const EXPECTED_OPEN_PAGES = ["/", "/forgot-password", "/home", "/login", "/overview", "/reset-password", "/signup", ...EXPECTED_PUBLIC_CONTENT].sort();
 
 // Route handlers that need no session, by design. Each authenticates itself (secret, signature, token) or is the guarded assistant or the auth callback.
@@ -149,10 +152,9 @@ describe("every page that exists needs a session, except the open ones", () => {
     for (const p of [
       "/budget", "/budget/where-does-tax-money-go", "/budget/debt-servicing-vs-defence",
       "/budget/psdp", "/budget/defence-spending", "/gdp-breakdown-workshop",
-      "/spi-index-pakistan", "/macro-intelligence", "/download-datasets", "/comparisons", "/comparisons/x",
+      "/macro-intelligence", "/download-datasets", "/comparisons", "/comparisons/x",
       "/provincial-budget", "/provincial-budget/punjab", "/economic-calendar", "/economic-calendar/archive/x", "/decision-support-lab", "/decision-support-lab/loan-emi",
-      "/academy", "/academy/glossary", "/workshop", "/about", "/contact", "/methodology", "/pakistan-economic-indicators", "/pakistan-economic-dashboard", "/settings", "/settings/preferences",
-      "/subscriptions", "/subscriptions/manage", "/admin", "/admin/system-health",
+      "/academy", "/academy/glossary", "/workshop", "/settings/preferences", "/subscriptions/manage", "/admin/system-health",
     ]) {
       expect(decide(p), p).toEqual(MEMBERS_PAGE);
       expect(requiresLogin(p), p).toBe(true);
@@ -167,9 +169,25 @@ describe("every page that exists needs a session, except the open ones", () => {
     }
   });
 
-  it("an unknown page is members-only too (default: login required)", () => {
-    expect(decide("/a-page-added-next-year")).toEqual(MEMBERS_PAGE);
-    expect(decide("/overview/x")).toEqual(MEMBERS_PAGE);
+  it("a path that matches no route answers 404 (never a sign-in page, never opened)", () => {
+    expect(decide("/a-page-added-next-year")).toEqual(NOT_FOUND);
+    expect(decide("/overview/x")).toEqual(NOT_FOUND);
+    expect(requiresLogin("/a-page-added-next-year")).toBe(false);
+    // Folder paths whose pages live one level down, and the consolidated URLs (301-redirected by next.config before the proxy runs), have no page.
+    for (const p of ["/settings", "/subscriptions", "/admin", "/spi-index-pakistan", "/pakistan-economic-indicators", "/pakistan-economic-dashboard"]) {
+      expect(decide(p), p).toEqual(NOT_FOUND);
+    }
+  });
+
+  it("every real route keeps its rule: no page or handler that exists is ever treated as unknown", () => {
+    for (const r of ROUTES) expect(decide(r.url).action, `${r.url} (${r.file})`).not.toBe("not-found");
+  });
+
+  it("the members-only files under public/ (research datasets) stay members-only, not 404", () => {
+    for (const p of ["/research-datasets/pakistan-30-year/Pakistan_Macroeconomic_Data_30_Years_v2.csv", "/research-datasets/pakistan-m2-interest-rates/Pakistan_M2_Interest_Rates_Dataset_v1.xlsx"]) {
+      expect(decide(p), p).toEqual(MEMBERS_API);
+    }
+    expect(decide("/research-datasets/pakistan-30-year/not-a-file.csv")).toEqual(NOT_FOUND);
   });
 });
 
@@ -232,36 +250,42 @@ describe("the schedulers and workflows keep working (they are not touched by the
 });
 
 describe("bypass attempts never open a protected route", () => {
+  // Lookalikes of open pages and of real routes. A path that matches no route is answered 404 by the proxy itself (it never reaches Next.js routing);
+  // a real route keeps the sign-in rule. Either way, none is ever opened (asserted separately below).
   const protectedCases: [string, AccessDecision][] = [
-    ["/overview/x", MEMBERS_PAGE],
-    ["/overview-x", MEMBERS_PAGE],
-    ["/overviews", MEMBERS_PAGE],
-    ["/Overview", MEMBERS_PAGE],
-    ["/OVERVIEW", MEMBERS_PAGE],
-    ["/Login", MEMBERS_PAGE],
-    ["/overview/../budget", MEMBERS_PAGE],
-    ["/overview%2f..%2fbudget", MEMBERS_PAGE],
+    ["/overview/x", NOT_FOUND],
+    ["/overview-x", NOT_FOUND],
+    ["/overviews", NOT_FOUND],
+    ["/Overview", NOT_FOUND],
+    ["/OVERVIEW", NOT_FOUND],
+    ["/Login", NOT_FOUND],
+    ["/overview/../budget", NOT_FOUND],
+    ["/overview%2f..%2fbudget", NOT_FOUND],
     ["/%62udget", MEMBERS_PAGE],
     ["//budget", MEMBERS_PAGE],
     ["/budget/", MEMBERS_PAGE],
     ["/budget//where-does-tax-money-go", MEMBERS_PAGE],
-    ["/login/x", MEMBERS_PAGE],
-    ["/index.html", MEMBERS_API],
-    ["/api/datasets/../cron/x", MEMBERS_API],
-    ["/api/cronx/anything", MEMBERS_API],
-    ["/api/admin", MEMBERS_API],
-    ["/api/webhooks", MEMBERS_API],
-    ["/api/assistant/anything-else", MEMBERS_API],
-    ["/api/subscribers/verify/x", MEMBERS_API],
+    ["/login/x", NOT_FOUND],
+    ["/index.html", NOT_FOUND],
+    ["/api/datasets/../cron/x", NOT_FOUND],
+    ["/api/cronx/anything", NOT_FOUND],
+    ["/api/admin", NOT_FOUND],
+    ["/api/webhooks", NOT_FOUND],
+    ["/api/assistant/anything-else", NOT_FOUND],
+    ["/api/subscribers/verify/x", NOT_FOUND],
     ["/api/subscribers/subscribe", MEMBERS_API],
-    ["/api", MEMBERS_API],
-    ["/auth/other", MEMBERS_API],
-    ["/_next", MEMBERS_PAGE],
-    ["/robots.txt/x", MEMBERS_PAGE],
-    ["/sitemap.xml.bak", MEMBERS_API],
+    ["/api", NOT_FOUND],
+    ["/auth/other", NOT_FOUND],
+    ["/_next", NOT_FOUND],
+    ["/robots.txt/x", NOT_FOUND],
+    ["/sitemap.xml.bak", NOT_FOUND],
   ];
   it.each(protectedCases)("%s", (p, expected) => {
     expect(decide(p)).toEqual(expected);
+  });
+
+  it("no lookalike is ever opened", () => {
+    for (const [p] of protectedCases) expect(decide(p).action, p).not.toBe("allow");
   });
 
   it("malformed or hostile encodings are refused, never allowed", () => {
@@ -274,7 +298,7 @@ describe("bypass attempts never open a protected route", () => {
 
   it("the system, server-to-server and assistant rules are exact, not loose prefixes", () => {
     expect(decide("/api/revalidate-fx")).toEqual({ action: "allow", kind: "server-to-server", session: "skip" });
-    expect(decide("/api/revalidate-fx/x")).toEqual(MEMBERS_API);
+    expect(decide("/api/revalidate-fx/x")).toEqual(NOT_FOUND); // no such route: 404, never the machine rule
     expect(decide("/api/cron/weekly-intelligence")).toEqual({ action: "allow", kind: "server-to-server", session: "skip" });
     expect(decide("/api/assistant")).toEqual({ action: "allow", kind: "assistant", session: "skip" });
     expect(decide("/_next/static/chunks/a.js")).toEqual({ action: "allow", kind: "system", session: "skip" });
@@ -403,7 +427,7 @@ describe("proxy() behaviour", () => {
     });
 
     it("gets 401 JSON (not a redirect, not data) from a protected data route, calendar feed or file", async () => {
-      for (const p of ["/api/datasets/sbp-policy-rate", "/api/datasets/all", "/api/comparisons/series?a=1&b=2", "/api/subscribers/subscribe", "/economic-calendar/feed.ics", "/economic-calendar/event/x/ics", "/auth/other"]) {
+      for (const p of ["/api/datasets/sbp-policy-rate", "/api/datasets/all", "/api/comparisons/series?a=1&b=2", "/api/subscribers/subscribe", "/economic-calendar/feed.ics", "/economic-calendar/event/x/ics", "/research-datasets/pakistan-30-year/Pakistan_Macroeconomic_Data_30_Years_v2.csv"]) {
         const r = await call(p);
         expect(r.status, p).toBe(401);
         expect(r.headers.get("content-type"), p).toMatch(/application\/json/);
@@ -416,6 +440,19 @@ describe("proxy() behaviour", () => {
     it("answers 404 for a malformed path", async () => {
       const r = await call("/%E0%A4%A");
       expect(r.status).toBe(404);
+    });
+
+    it("answers a real 404 page (not a sign-in redirect) for a path that matches no route, and echoes nothing from the request", async () => {
+      for (const p of ["/a-page-added-next-year", "/auth/other", "/kse-100-index-<script>", "/overview/x?q=<b>"]) {
+        const r = await call(p);
+        expect(r.status, p).toBe(404);
+        expect(r.headers.get("location"), p).toBeNull();
+        expect(r.headers.get("content-type"), p).toMatch(/text\/html/);
+        expect(r.headers.get("x-robots-tag"), p).toBe("noindex");
+        const body = await r.text();
+        expect(body, p).toContain("This page doesn");
+        expect(body, p).not.toMatch(/<script|kse|a-page-added|<b>/i);
+      }
     });
 
     it("never calls Supabase (anonymous traffic cannot be used to hammer the auth server)", async () => {
@@ -567,14 +604,18 @@ describe("the public economic-information allow-list", () => {
   });
 
   it("a page below a public page is still members-only (no prefix opening)", () => {
-    expect(decide("/pakistan-interest-rate/x")).toEqual(MEMBERS_PAGE);
-    expect(decide("/pakistan-government-debt/export")).toEqual(MEMBERS_PAGE);
+    // No route exists below these pages, so the proxy answers 404; the point is that a public prefix never opens anything below it.
+    expect(decide("/pakistan-interest-rate/x")).toEqual(NOT_FOUND);
+    expect(decide("/pakistan-government-debt/export")).toEqual(NOT_FOUND);
+    expect(decide("/budget/where-does-tax-money-go")).toEqual(MEMBERS_PAGE);
   });
 
   it("data, download and research-file routes stay members-only (401 for a guest, not a page)", () => {
-    for (const p of ["/api/datasets/sbp-policy-rate", "/api/datasets/x", "/research-datasets/pakistan-30-year/x.csv", "/research-datasets/pakistan-m2-interest-rates/x.xlsx"]) {
+    for (const p of ["/api/datasets/sbp-policy-rate", "/api/datasets/x", "/research-datasets/pakistan-30-year/Pakistan_Macroeconomic_Data_30_Years_v2.xlsx", "/research-datasets/pakistan-m2-interest-rates/Pakistan_M2_Interest_Rates_Combined_v1.csv"]) {
       expect(decide(p), p).toEqual({ action: "members", surface: "api" });
     }
+    // A file name that does not exist under public/ is a 404, never opened.
+    expect(decide("/research-datasets/pakistan-30-year/x.csv")).toEqual(NOT_FOUND);
   });
 
   it("there is no crawler-specific rule: neither the policy nor the proxy looks at the user agent", () => {

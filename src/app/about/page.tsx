@@ -3,7 +3,7 @@ import Link from "next/link";
 import MarketingNav from "@/components/marketing/MarketingNav";
 import MarketingFooter from "@/components/marketing/MarketingFooter";
 import { marketingFontVariables } from "@/lib/marketingFonts";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 const TITLE = `About | ${SITE_NAME}`;
 const DESCRIPTION = "What PEIC is, why it exists, who it's for, and who's behind it.";
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: `${SITE_URL}/about` },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/about`, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/about`, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 const LINKEDIN_URL = "https://www.linkedin.com/in/farzam-arif";
@@ -41,7 +41,10 @@ export default function AboutPage() {
               PEIC (Pakistan Economic Intelligence Center) is a dashboard that tracks Pakistan&apos;s key economic
               indicators — inflation, the rupee, foreign reserves, interest rates, commodities, and federal and
               provincial budgets — pulled from the official sources that publish them: the State Bank of Pakistan,
-              the Pakistan Bureau of Statistics, the IMF, and the World Bank.
+              the Pakistan Bureau of Statistics, the Finance Division and the World Bank, with commodity and currency
+              prices from market-data providers. IMF figures appear only where they are cited from IMF publications.
+              The <Link href="/methodology" className="underline decoration-dotted underline-offset-4" style={{ color: "var(--paper)" }}>methodology</Link>{" "}
+              explains each source in detail. PEIC is independent and is not affiliated with any of these institutions.
             </p>
             <p>
               Alongside the dashboard sits the Decision Support Lab: a set of calculators that turn that same official

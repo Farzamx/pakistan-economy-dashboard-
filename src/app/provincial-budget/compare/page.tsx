@@ -5,7 +5,7 @@ import ProvinceCompareTable from "@/components/provincial/ProvinceCompareTable";
 import BudgetInsightsPanel from "@/components/budget/BudgetInsightsPanel";
 import { generateProvincialInsights } from "@/lib/provincial/provincialComparison";
 import { getCrossComparisonSeoPages } from "@/lib/provincial/provincialSeoPages";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 const PAGE_URL = `${SITE_URL}/provincial-budget/compare`;
 const TITLE = "Compare Pakistan's Provincial Budgets — Punjab vs Sindh vs KP vs Balochistan";
@@ -16,8 +16,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 const FAQ = [

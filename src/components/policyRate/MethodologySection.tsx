@@ -186,7 +186,7 @@ export default function MethodologySection({ model, generatedAt, relatedLinks }:
           <h3 className="mb-2 text-[15px] font-semibold text-pe-text">Download the data</h3>
           <ul className="flex flex-col gap-1.5 text-[14px]">
             <li>
-              <a href="/api/datasets/sbp-policy-rate" download className="text-pe-accent underline underline-offset-2">SBP policy rate (Excel)</a>
+              <a href="/api/datasets/sbp-policy-rate" download rel="nofollow" className="text-pe-accent underline underline-offset-2">SBP policy rate (Excel, sign-in required)</a>
             </li>
             <li>
               <Link href="/download-datasets" className="text-pe-accent underline underline-offset-2">All datasets, with source and period details →</Link>

@@ -11,7 +11,7 @@ import {
   getProvinceWorkspaceFaq,
   getProvincialSeoPageFaq,
 } from "@/lib/provincial/provincialSeoPages";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -34,8 +34,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title,
       description,
       alternates: { canonical: url },
-      openGraph: { title, description, url, siteName: SITE_NAME, type: "website" },
-      twitter: { card: "summary_large_image", title, description },
+      openGraph: { title, description, url, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+      twitter: { card: "summary_large_image", title, description, images: SOCIAL_IMAGES },
     };
   }
 
@@ -45,8 +45,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: `${seoPage.title} — Pakistan Economic Intelligence Center`,
       description: seoPage.description,
       alternates: { canonical: url },
-      openGraph: { title: seoPage.title, description: seoPage.description, url, siteName: SITE_NAME, type: "website" },
-      twitter: { card: "summary_large_image", title: seoPage.title, description: seoPage.description },
+      openGraph: { title: seoPage.title, description: seoPage.description, url, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+      twitter: { card: "summary_large_image", title: seoPage.title, description: seoPage.description, images: SOCIAL_IMAGES },
     };
   }
 

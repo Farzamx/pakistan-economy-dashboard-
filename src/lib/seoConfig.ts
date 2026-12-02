@@ -7,6 +7,13 @@ import { resolveSeoRedirect } from "@/lib/seoRedirects";
 export const SITE_URL = "https://www.pakeconintel.com";
 export const SITE_NAME = "Pakistan Economic Intelligence Center";
 
+// The one social-preview image (pre-deployment fixes, 30 Nov 2026): a static 1200x630 brand card with no figures, logos of other organisations or
+// endorsements, rendered from scripts/og/peic-share-card.html. It lives under public/ on purpose: an image extension bypasses the access proxy, so link
+// previews can fetch it without a session, whereas the Next.js opengraph-image file convention would serve a route the proxy gates.
+// Pages that set their own openGraph/twitter must include it explicitly: a page-level object replaces the layout's rather than merging with it.
+export const SOCIAL_IMAGE_URL = `${SITE_URL}/og/peic-share.png`;
+export const SOCIAL_IMAGES = [{ url: SOCIAL_IMAGE_URL, width: 1200, height: 630, alt: `${SITE_NAME}: Pakistan's key economic indicators from official sources` }];
+
 export interface SeoPageMeta {
   slug: string;
   label: string;

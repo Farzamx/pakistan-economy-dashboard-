@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import LandingPage from "@/components/marketing/LandingPage";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 // /home renders the identical landing page as "/" — the one URL that never
 // redirects a returning visitor away (see the returning-visitor routing in
@@ -17,8 +17,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: SITE_URL },
-  openGraph: { title: SITE_NAME, description: DESCRIPTION, url: SITE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: SITE_NAME, description: DESCRIPTION },
+  openGraph: { title: SITE_NAME, description: DESCRIPTION, url: SITE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: SITE_NAME, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 // Phase 8.13B: same explicit ISR window as "/" (see that file's comment for

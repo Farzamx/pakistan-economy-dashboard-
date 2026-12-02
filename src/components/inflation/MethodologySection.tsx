@@ -163,12 +163,12 @@ export default function MethodologySection({ model, relatedLinks }: { model: Inf
           <h3 className="mb-2 text-[15px] font-semibold text-pe-text">Download the data</h3>
           <ul className="flex flex-col gap-1.5 text-[14px]">
             {[
-              ["/api/datasets/sbp-cpi-inflation", "Headline CPI inflation (Excel)"],
-              ["/api/datasets/sbp-core-inflation", "Core inflation, NFNE (Excel)"],
-              ["/api/datasets/sbp-policy-rate", "SBP policy rate (Excel)"],
+              ["/api/datasets/sbp-cpi-inflation", "Headline CPI inflation (Excel, sign-in required)"],
+              ["/api/datasets/sbp-core-inflation", "Core inflation, NFNE (Excel, sign-in required)"],
+              ["/api/datasets/sbp-policy-rate", "SBP policy rate (Excel, sign-in required)"],
             ].map(([href, label]) => (
               <li key={href}>
-                <a href={href} download className="text-pe-accent hover:underline">{label}</a>
+                <a href={href} download rel="nofollow" className="text-pe-accent hover:underline">{label}</a>
               </li>
             ))}
             <li>

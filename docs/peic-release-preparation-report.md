@@ -73,3 +73,13 @@ They should be retested on an idle machine before deployment. If they recur ther
 - no GA4 change, no Production change, no migration, no job trigger.
 
 The release commit holds only the verified translation fix, its regression test and the three verification reports.
+
+---
+
+## Update, 2 Dec 2026
+
+The release commit `56cdb35` is unchanged. A later local commit on the branch holds the pre-deployment fixes (trust pages public, ticker fix, 404 for unknown paths, social preview image, metadata wording, no-JavaScript rendering, hourly revalidation). The **application code now differs from `56cdb35`**, so deploy at or after that later commit, not at `56cdb35`.
+
+Read-only Production access in this task: two small `SELECT` queries on `cron_run_log` through the read-only wrapper with the target confirmed (job names, start times and status only), plus one on `canonical_observations` (indicator keys and latest period only), to diagnose the stale ingestion. No Production write, job trigger, migration, secret or configuration change. Still not applied on Production: 0056b, 0057, 0058, 0059.
+
+See `docs/peic-deployment-readiness-checklist.md` for the gate list and the deployment-day order. **Before deploying, the owner needs to restart SBP ingestion** (last success 28 Nov).

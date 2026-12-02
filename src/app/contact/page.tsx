@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import MarketingNav from "@/components/marketing/MarketingNav";
 import MarketingFooter from "@/components/marketing/MarketingFooter";
 import { marketingFontVariables } from "@/lib/marketingFonts";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 const TITLE = `Contact | ${SITE_NAME}`;
 const DESCRIPTION = "Get in touch with PEIC — questions, data corrections, or feedback.";
@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: `${SITE_URL}/contact` },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/contact`, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/contact`, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 const LINKEDIN_URL = "https://www.linkedin.com/in/farzam-arif";

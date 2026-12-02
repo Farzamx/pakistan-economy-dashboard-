@@ -4,7 +4,7 @@ import { DataPageShell, ShellSection } from "@/components/seo/DataPageShell";
 import { DebtRatioChart, DebtStockChart } from "@/components/governmentDebt/DebtCharts";
 import { debtProvenance, debtQuarters, debtRatios, fiscalYearLabel, mofReview, quarterLabel } from "@/lib/governmentDebt/dataset";
 import { formatDate } from "@/lib/policyRate/format";
-import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, getRelatedLinks, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 // Pakistan Government Debt: a public data page built on the fingerprinted government-debt dataset (SBP's Pakistan Debt and Liabilities Summary, checked
 // against SBP's own summary table; the Ministry of Finance's Annual Debt Review kept as a separate series). scripts/buildGovernmentDebt.ts.
@@ -13,14 +13,14 @@ const SLUG = "pakistan-government-debt";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
 const TITLE = "Pakistan Government Debt — Public Debt, Debt-to-GDP & History";
 const DESCRIPTION =
-  "Pakistan's public debt from the State Bank of Pakistan: total, domestic and external government debt, IMF debt, the FRDLA measure and debt-to-GDP since 2009, with the Ministry of Finance's figures and how the definitions differ.";
+  "Pakistan's public debt from the State Bank: total, domestic and external debt, IMF debt and debt-to-GDP since 2009, and how the definitions differ.";
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 const bn = (v: number) => `Rs ${Math.round(v).toLocaleString("en-US")} bn`;

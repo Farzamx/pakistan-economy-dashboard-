@@ -12,7 +12,7 @@ import { shapeRegimes, slopeSeries } from "@/lib/bonds/analytics";
 import type { DatedPoint } from "@/lib/policyRate/dateSeries";
 import { formatDate } from "@/lib/policyRate/format";
 import { indicatorJsonLd, serializeJsonLd } from "@/lib/seoStructuredData";
-import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, getRelatedLinks, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 // Pakistan Bond Yields: the indicator page, upgraded in place into an analytical workshop.
 //
@@ -24,14 +24,14 @@ const SLUG = "pakistan-bond-yields";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
 const TITLE = "Pakistan Government Bond Yields: T-Bills and PIBs";
 const DESCRIPTION =
-  "Pakistan T-bill and PIB auction yields since 2014: an interactive yield curve explorer, how the curve's shape has changed, auction demand and the SBP policy rate. From the State Bank of Pakistan's auction archives.";
+  "Pakistan T-bill and PIB auction yields since 2014: an interactive yield-curve explorer, curve-shape history, auction demand and the policy rate.";
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 // Auctions are fortnightly and the archive is refreshed by hand, so an hour keeps the freshness verdict current without re-reading anything on every request.

@@ -7,7 +7,7 @@ import Sidebar from "@/components/Sidebar";
 // long as the slowest source takes to respond. Rendering Sidebar here
 // immediately makes navigation feel instant — the nav itself, where the
 // user just clicked, appears at once while the page's own data streams in.
-export default function HomeLoading() {
+export default function AppRouteLoading() {
   return (
     <div className="flex min-h-screen w-full">
       <Sidebar />

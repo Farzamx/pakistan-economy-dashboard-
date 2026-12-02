@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import LandingPage from "@/components/marketing/LandingPage";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 // Leads with "PEIC —" so the abbreviation survives tab truncation even when
 // the rest of the title (starting with the long SITE_NAME) gets cut off.
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: SITE_URL },
-  openGraph: { title: SITE_NAME, description: DESCRIPTION, url: SITE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: SITE_NAME, description: DESCRIPTION },
+  openGraph: { title: SITE_NAME, description: DESCRIPTION, url: SITE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: SITE_NAME, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 // Phase 8.13B: explicit ISR window, replacing what was previously an

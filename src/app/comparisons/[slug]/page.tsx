@@ -7,7 +7,7 @@ import ProtectedLink from "@/components/ProtectedLink";
 import { COMPARISONS, getComparisonBySlug } from "@/lib/comparisons/comparisonRegistry";
 import { getComparisonBundle } from "@/lib/comparisons/comparisonData";
 import { getComparisonRelatedContent } from "@/lib/relatedContent";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -27,8 +27,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: `${def.title} — Pakistan Economic Intelligence Center`,
     description: def.description,
     alternates: { canonical: url },
-    openGraph: { title: def.title, description: def.description, url, siteName: SITE_NAME, type: "website" },
-    twitter: { card: "summary_large_image", title: def.title, description: def.description },
+    openGraph: { title: def.title, description: def.description, url, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+    twitter: { card: "summary_large_image", title: def.title, description: def.description, images: SOCIAL_IMAGES },
   };
 }
 

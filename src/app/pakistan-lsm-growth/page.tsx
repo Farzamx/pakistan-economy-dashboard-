@@ -1,20 +1,24 @@
 import type { Metadata } from "next";
 import { getSbpIndicator } from "@/lib/data/sbpServer";
 import SeoPageLayout from "@/components/seo/SeoPageLayout";
-import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, getRelatedLinks, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 const SLUG = "pakistan-lsm-growth";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
-const TITLE = "Pakistan LSM Growth (Large Scale Manufacturing) — Live Data & Trend";
+const TITLE = "Pakistan LSM Growth — Latest Data & Trend";
 const DESCRIPTION =
-  "Pakistan's Large Scale Manufacturing (LSM) growth rate — the most timely monthly gauge of industrial output — live, with a 24-month trend and a plain-English explanation of why it's watched as a GDP preview.";
+  "Pakistan's Large Scale Manufacturing (LSM) growth, the most timely monthly gauge of industrial output, with a 24-month trend and why it previews GDP.";
+
+// Without this the route is prerendered once per deploy (Cache-Control s-maxage of a year), so a new release, a new quote and the freshness badge's verdict
+// stay frozen at the last deploy's values. An hour keeps the page current without re-reading the sources on every request (pre-deployment fixes, 30 Nov 2026).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 export default async function LsmGrowthPage() {

@@ -1,13 +1,12 @@
-"use client";
-
-// The hero's signature live indicator tape. Values arrive pre-fetched from
-// the server (see src/app/page.tsx) — this component only formats, counts
-// up, and lays them out; it never fetches anything itself, so there is no
-// spinner state and no placeholder: a value is either the real last-known
-// number with its real date, or (if a fetch genuinely failed upstream)
-// simply omitted from the array this component receives.
-import { useEffect, useState } from "react";
-import { useSafeReducedMotion } from "@/hooks/useSafeReducedMotion";
+// The hero's indicator tape. Values arrive pre-fetched from the server (see src/app/page.tsx); this component only formats and lays them out.
+// It never fetches anything itself, so there is no spinner and no placeholder: a value is either the real last-known number with its real date, or
+// (if a fetch genuinely failed upstream) simply omitted from the array this component receives.
+//
+// The real value is in the server HTML (pre-deployment fixes, 30 Nov 2026; docs/peic-predeployment-marketing-fixes.md). The tape used to count up
+// from 0 after hydration, so the HTML that search engines, link previews and visitors without JavaScript received said "SBP Policy Rate 0.00%".
+// A count-up necessarily shows numbers that are not the data, so it was replaced by a CSS-only entrance (fade and rise, staggered) that never
+// changes the number: the value printed is always the value. It runs without JavaScript, ends fully visible, and is off under reduced motion.
+// No client hooks are needed, so this is a server component.
 
 export interface TapeCell {
   label: string;
@@ -19,12 +18,12 @@ export interface TapeCell {
   asOf: string;
 }
 
-const COUNT_UP_DURATION_MS = 600;
 const STAGGER_MS = 50;
 /** Matches the hero's overall entrance choreography — the tape begins after the trust line finishes (see Hero.tsx). */
 const TAPE_START_DELAY_MS = 700;
 
-function formatValue(n: number, decimals: number, unit: string): string {
+/** The printed figure: the real value, rounded to the cell's precision. Never a placeholder, never an animated intermediate. */
+export function formatTapeValue(n: number, decimals: number, unit: string): string {
   return `${n.toFixed(decimals)}${unit}`;
 }
 
@@ -38,45 +37,17 @@ function DirectionGlyph({ direction }: { direction: TapeCell["direction"] }) {
   );
 }
 
-function Cell({ cell, index, animate }: { cell: TapeCell; index: number; animate: boolean }) {
-  const [displayed, setDisplayed] = useState(animate ? 0 : cell.value);
-
-  // No "already started" ref guard here on purpose: React Strict Mode's dev-only
-  // mount→cleanup→remount double-invoke would set such a guard true on the first
-  // (discarded) pass, then the real second pass would see it already true and
-  // skip scheduling entirely — leaving displayed stuck at its initial 0 forever
-  // (the exact "all values render as zero" bug this replaced). The cleanup
-  // below already cancels any in-flight timer/frame, which is all that's
-  // needed to make the double-invoke safe.
-  useEffect(() => {
-    if (!animate) return;
-    const delay = TAPE_START_DELAY_MS + index * STAGGER_MS;
-    let rafId: number | undefined;
-    const startTimer = window.setTimeout(() => {
-      const start = performance.now();
-      function tick(now: number) {
-        const elapsed = now - start;
-        const t = Math.min(1, elapsed / COUNT_UP_DURATION_MS);
-        // ease-out cubic
-        const eased = 1 - Math.pow(1 - t, 3);
-        setDisplayed(cell.value * eased);
-        if (t < 1) rafId = requestAnimationFrame(tick);
-      }
-      rafId = requestAnimationFrame(tick);
-    }, delay);
-    return () => {
-      window.clearTimeout(startTimer);
-      if (rafId !== undefined) cancelAnimationFrame(rafId);
-    };
-  }, [animate, index, cell.value]);
-
+function Cell({ cell, index }: { cell: TapeCell; index: number }) {
   return (
-    <div className="mkt-tape-cell flex min-w-[177px] shrink-0 snap-start flex-col gap-1 px-5 py-4 min-[1024px]:min-w-0 min-[1024px]:flex-1 min-[1024px]:px-6">
+    <div
+      className="mkt-tape-cell mkt-tape-enter flex min-w-[177px] shrink-0 snap-start flex-col gap-1 px-5 py-4 min-[1024px]:min-w-0 min-[1024px]:flex-1 min-[1024px]:px-6"
+      style={{ animationDelay: `${TAPE_START_DELAY_MS + index * STAGGER_MS}ms` }}
+    >
       <span className="text-[12px] uppercase tracking-[0.1em]" style={{ fontFamily: "var(--font-marketing-data)", color: "var(--muted)" }}>
         {cell.label}
       </span>
       <span className="text-[18px] font-medium min-[1024px]:text-[20px]" style={{ fontFamily: "var(--font-marketing-data)", color: "var(--paper)" }}>
-        {formatValue(displayed, cell.decimals, cell.unit)}
+        {formatTapeValue(cell.value, cell.decimals, cell.unit)}
       </span>
       <span className="flex items-center gap-1 text-[13px]" style={{ fontFamily: "var(--font-marketing-data)" }}>
         <DirectionGlyph direction={cell.direction} />
@@ -90,9 +61,6 @@ function Cell({ cell, index, animate }: { cell: TapeCell; index: number; animate
 }
 
 export default function LiveIndicatorTape({ cells }: { cells: TapeCell[] }) {
-  const prefersReducedMotion = useSafeReducedMotion();
-  const animate = !prefersReducedMotion;
-
   return (
     <div
       className="mkt-tape hide-scrollbar w-full overflow-x-auto min-[1024px]:overflow-visible"
@@ -101,7 +69,7 @@ export default function LiveIndicatorTape({ cells }: { cells: TapeCell[] }) {
       <div className="mkt-tape-track flex snap-x snap-mandatory min-[1024px]:snap-none">
         {cells.map((cell, i) => (
           <div key={cell.label} className="flex min-[1024px]:flex-1" style={{ borderLeft: i === 0 ? "none" : "1px solid var(--ink-raised)" }}>
-            <Cell cell={cell} index={i} animate={animate} />
+            <Cell cell={cell} index={i} />
           </div>
         ))}
       </div>

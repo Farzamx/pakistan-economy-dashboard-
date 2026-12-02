@@ -19,7 +19,7 @@ import MethodologySection from "@/components/inflation/MethodologySection";
 import { GroupSourceStrip } from "@/components/inflation/DataSourceStatus";
 import { loadInflationPageData } from "@/lib/data/inflationPageData";
 import { indicatorJsonLd, serializeJsonLd } from "@/lib/seoStructuredData";
-import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, getRelatedLinks, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 // Pakistan Inflation Rate — the indicator page, upgraded in place.
 //
@@ -34,16 +34,16 @@ import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
 
 const SLUG = "inflation-rate-pakistan";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
-const TITLE = "Pakistan Inflation Rate (CPI) — Live Data & Analysis";
+const TITLE = "Pakistan Inflation Rate (CPI) — Latest Data & Analysis";
 const DESCRIPTION =
-  "Pakistan's current CPI inflation rate, 24-month trend chart, and a plain-English explanation of what drives inflation and why it matters for households and policy.";
+  "Pakistan's current CPI inflation rate, a 24-month trend chart, and a plain-English explanation of what drives inflation and why it matters.";
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 // Until this upgrade the route was prerendered once per deploy with no revalidation,

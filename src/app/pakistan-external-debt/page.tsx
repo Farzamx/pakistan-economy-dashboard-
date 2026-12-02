@@ -3,21 +3,25 @@ import { getExternalDebtHistory } from "@/lib/data/externalDebt";
 import { getSbpIndicator } from "@/lib/data/sbpServer";
 import SeoPageLayout from "@/components/seo/SeoPageLayout";
 import type { TrendPoint } from "@/components/charts/TrendLineChart";
-import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, getRelatedLinks, SOCIAL_IMAGES } from "@/lib/seoConfig";
 import { getTrendDirection } from "@/lib/trendDirection";
 
 const SLUG = "pakistan-external-debt";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
-const TITLE = "Pakistan External Debt — Live Data & Analysis";
+const TITLE = "Pakistan External Debt — Latest Data & Analysis";
 const DESCRIPTION =
-  "Pakistan's total external debt and liabilities, the quarterly trend chart since 2016, and a plain-English explanation of what external debt means for the economy.";
+  "Pakistan's total external debt and liabilities, the quarterly trend since 2016, and what external debt means for the economy.";
+
+// Without this the route is prerendered once per deploy (Cache-Control s-maxage of a year), so a new release, a new quote and the freshness badge's verdict
+// stay frozen at the last deploy's values. An hour keeps the page current without re-reading the sources on every request (pre-deployment fixes, 30 Nov 2026).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;

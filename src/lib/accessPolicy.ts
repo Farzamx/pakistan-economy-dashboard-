@@ -23,6 +23,8 @@
 //   - the two assistant endpoints that components embedded in the Overview and the landing page call from the browser (guarded by assistantGuard.ts);
 //   - the email-link endpoints (confirm / unsubscribe): opened from an email by someone who may have no account; each is gated by its own secret token.
 
+import { isKnownRoute } from "./routeInventory";
+
 /** The page signed-out visitors may always open, and where a sign-in lands by default. */
 export const PRIMARY_PUBLIC_PATH = "/overview";
 
@@ -44,6 +46,11 @@ export const PUBLIC_PAGE_PATHS: readonly string[] = [PRIMARY_PUBLIC_PATH, "/", "
  */
 export const PUBLIC_CONTENT_PATHS: readonly string[] = [
   "/site-map",
+  // Trust pages linked from the public landing page (pre-deployment fixes, 30 Nov 2026): marketing-layout pages with no account, profile or
+  // session code (checked by test).
+  "/about",
+  "/methodology",
+  "/contact",
   // Markets and interest rates
   "/pakistan-interest-rate",
   "/pakistan-kibor-rates",
@@ -130,7 +137,7 @@ export type AccessDecision =
   | { action: "allow"; kind: AllowKind; session: "refresh" | "skip" }
   /** A signed-in visitor is required. */
   | { action: "members"; surface: MembersSurface }
-  /** A malformed or hostile path, or a removed page (REMOVED_PAGE_PATHS). */
+  /** A malformed or hostile path, a removed page (REMOVED_PAGE_PATHS), or a path that matches no route (routeInventory.ts). Answered 404 by the proxy. */
   | { action: "not-found" };
 
 /**
@@ -171,6 +178,11 @@ export function decideAccess(pathname: string): AccessDecision {
   if (SERVER_TO_SERVER_EXACT.includes(p) || SERVER_TO_SERVER_PREFIXES.some((x) => p.startsWith(x))) return { action: "allow", kind: "server-to-server", session: "skip" };
   if (ASSISTANT_EXACT.includes(p)) return { action: "allow", kind: "assistant", session: "skip" };
   if (EMAIL_LINK_EXACT.includes(p)) return { action: "allow", kind: "email-link", session: "skip" };
+
+  // A path that matches no page or route handler (src/lib/routeInventory.ts, kept equal to the file system by test) answers 404, not the sign-in
+  // page: a mistyped or retired link must not look like a login wall to visitors or search engines. The proxy answers the 404 itself, so the request
+  // never reaches Next.js routing (no way for a path the proxy calls unknown to be routed to a real page). Every REAL route keeps the default below.
+  if (!isKnownRoute(p)) return { action: "not-found" };
 
   return { action: "members", surface: isNonPage(p) ? "api" : "page" };
 }

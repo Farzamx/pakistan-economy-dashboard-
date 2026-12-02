@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 import DataSourcesModal from "@/components/DataSourcesModal";
 import FloatingAssistant from "@/components/assistant/FloatingAssistant";
 import type { DashboardSnapshot } from "@/lib/assistantContext";
@@ -53,10 +53,10 @@ const OVERVIEW_URL = `${SITE_URL}/overview`;
 // marketing landing page occupies "/" and this dashboard lives at
 // /overview, so this route's SEO stays identical regardless of whatever
 // the root layout's own defaults become for the marketing routes.
-const OVERVIEW_TITLE = `${SITE_NAME} | Live Pakistan Economy Dashboard`;
+const OVERVIEW_TITLE = `${SITE_NAME} | Pakistan Economy Dashboard`;
 const OVERVIEW_DESCRIPTION =
-  "Real-time dashboard tracking Pakistan GDP, inflation, exchange rates, reserves, remittances, financial markets, monetary policy, and economic indicators in one place.";
-const OVERVIEW_SOCIAL_DESCRIPTION = "Real-time dashboard tracking Pakistan's key economic indicators.";
+  "Track Pakistan's GDP, inflation, exchange rates, reserves, remittances, interest rates, currency and commodity prices, and other economic indicators in one place, from official sources.";
+const OVERVIEW_SOCIAL_DESCRIPTION = "Pakistan's key economic indicators from official sources, with the date of every figure.";
 
 // ISR window: DECLARED 900s, EFFECTIVE 300s (5 minutes).
 //
@@ -110,12 +110,11 @@ export const metadata: Metadata = {
     "SBP policy rate",
     "Pakistan reserves",
     "Pakistan remittances",
-    "Pakistan financial markets",
     "economic indicators Pakistan",
   ],
   alternates: { canonical: OVERVIEW_URL },
-  openGraph: { title: SITE_NAME, description: OVERVIEW_SOCIAL_DESCRIPTION, url: OVERVIEW_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: SITE_NAME, description: OVERVIEW_SOCIAL_DESCRIPTION },
+  openGraph: { title: SITE_NAME, description: OVERVIEW_SOCIAL_DESCRIPTION, url: OVERVIEW_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: SITE_NAME, description: OVERVIEW_SOCIAL_DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 export default async function Home() {

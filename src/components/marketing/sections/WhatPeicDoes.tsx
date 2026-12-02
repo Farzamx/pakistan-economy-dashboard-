@@ -3,7 +3,7 @@ import SectionReveal from "@/components/marketing/SectionReveal";
 const ITEMS = [
   {
     eyebrow: "Track",
-    title: "Live indicators",
+    title: "Indicators, kept current",
     body: "Inflation, reserves, the rupee, interest rates and more — tracked from source data and updated on the schedule each one actually publishes on.",
   },
   {

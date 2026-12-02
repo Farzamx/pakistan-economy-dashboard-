@@ -5,7 +5,7 @@ import { HowDownloadsWork, UnavailableSeries } from "@/components/datasets/Datas
 import { DATASETS } from "@/lib/datasets/datasetRegistry";
 import { loadDataset } from "@/lib/datasets/datasetLoader";
 import { resolveFrequency } from "@/lib/datasets/datasetFrequency";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 // Download Datasets.
 //
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
   title: `${TITLE} — ${SITE_NAME}`,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 /** Matches the download route's own window; the underlying series have their own caches. */

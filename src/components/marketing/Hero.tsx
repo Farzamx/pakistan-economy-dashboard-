@@ -95,7 +95,7 @@ export default function Hero({ tapeCells }: { tapeCells: TapeCell[] }) {
         </div>
 
         <p className="mkt-trust-line text-[14px]" style={{ fontFamily: "var(--font-marketing-body)", color: "var(--muted)" }}>
-          Built on data from SBP, PBS, IMF and the World Bank. Free to use.
+          Built on data from SBP, PBS and the World Bank, with IMF references. Free to use.
         </p>
       </div>
 

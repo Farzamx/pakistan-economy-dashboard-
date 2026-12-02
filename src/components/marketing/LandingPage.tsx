@@ -15,6 +15,7 @@ import { getLastTradingDay } from "@/lib/marketCalendar";
 import { marketingFontVariables } from "@/lib/marketingFonts";
 import type { Kpi } from "@/data/kpiData";
 import type { SbpIndicatorResult } from "@/lib/data/sbp";
+import { parseKpiNumber } from "@/lib/kpiNumber";
 
 /** "DD MMM" (or the bare year for an annual series) — the tape's own honesty anchor, so it's always a real date, never blank or "just now". */
 function formatAsOf(dateStr?: string): string {
@@ -31,6 +32,25 @@ function formatMonthYear(dateStr?: string): string {
   const d = new Date(dateStr);
   if (Number.isNaN(d.getTime())) return dateStr;
   return d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+/**
+ * The tape's value, or null when there is none: an unparseable or missing value leaves the cell out (LiveIndicatorTape's contract), it never becomes 0.
+ * parseKpiNumber, not parseFloat, so a thousands separator cannot truncate the figure (parseFloat("1,234.5") is 1).
+ */
+export function tapeValue(raw: string | number | null | undefined): number | null {
+  const n = parseKpiNumber(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Marks a figure that is not current, so the tape never presents an old number as the latest one: " · stale" when the freshness engine (the authority on
+ * "is this current?", see Kpi.freshness) reports a problem, " · saved figure" when the source was unreachable and a stored snapshot is shown instead.
+ */
+export function staleSuffix(kpi: Kpi): string {
+  if (kpi.freshness?.severity === "problem") return " · stale";
+  if (kpi.sourceStatus === "fallback") return " · saved figure";
+  return "";
 }
 
 function formatDayMonth(d: Date): string {
@@ -66,9 +86,10 @@ function withNormalizedChange(rawChange: string, previousDate: Date | null): str
  * observation" is a real, derived date — never invented — computed here
  * from meta.observationDate alone, with no change to sbp.ts.
  */
-function toCpiTapeCell(cpi: SbpIndicatorResult): TapeCell {
+export function toCpiTapeCell(cpi: SbpIndicatorResult): TapeCell | null {
   const { kpi, meta } = cpi;
-  const value = parseFloat(kpi.value);
+  const value = tapeValue(kpi.value);
+  if (value === null) return null;
   const decimals = kpi.value.split(".")[1]?.length ?? 1;
   const direction: TapeCell["direction"] = kpi.trend === "up" ? "up" : kpi.trend === "down" ? "down" : "flat";
 
@@ -79,44 +100,46 @@ function toCpiTapeCell(cpi: SbpIndicatorResult): TapeCell {
 
   return {
     label: "CPI (YoY)",
-    value: Number.isNaN(value) ? 0 : value,
+    value,
     unit: kpi.unit,
     decimals,
     direction,
     changeLabel: withNormalizedChange(kpi.change, previousMonthEnd),
-    asOf: formatAsOf(meta.observationDate),
+    asOf: formatAsOf(meta.observationDate) + staleSuffix(kpi),
   };
 }
 
 /** Policy Rate's change string is already "<delta> vs DD Mon YYYY" (formatDayMonthLabel) — just the trailing year needs stripping. */
-function toPolicyRateTapeCell(kpi: Kpi): TapeCell {
-  const value = parseFloat(kpi.value);
+export function toPolicyRateTapeCell(kpi: Kpi): TapeCell | null {
+  const value = tapeValue(kpi.value);
+  if (value === null) return null;
   const decimals = kpi.value.split(".")[1]?.length ?? 1;
   const direction: TapeCell["direction"] = kpi.trend === "up" ? "up" : kpi.trend === "down" ? "down" : "flat";
   return {
     label: "SBP Policy Rate",
-    value: Number.isNaN(value) ? 0 : value,
+    value,
     unit: kpi.unit,
     decimals,
     direction,
     changeLabel: kpi.change.replace(/ \d{4}$/, ""),
-    asOf: formatAsOf(kpi.latestDate),
+    asOf: formatAsOf(kpi.latestDate) + staleSuffix(kpi),
   };
 }
 
 /** FX Reserves' change string is already "<delta> vs DD Mon 'YY" (formatWeekLabel) — just the trailing apostrophe-year needs stripping. */
-function toReservesTapeCell(kpi: Kpi): TapeCell {
-  const value = parseFloat(kpi.value);
+export function toReservesTapeCell(kpi: Kpi): TapeCell | null {
+  const value = tapeValue(kpi.value);
+  if (value === null) return null;
   const decimals = kpi.value.split(".")[1]?.length ?? 1;
   const direction: TapeCell["direction"] = kpi.trend === "up" ? "up" : kpi.trend === "down" ? "down" : "flat";
   return {
     label: "FX Reserves (SBP)",
-    value: Number.isNaN(value) ? 0 : value,
+    value,
     unit: kpi.unit,
     decimals,
     direction,
     changeLabel: kpi.change.replace(/ '\d{2}$/, ""),
-    asOf: formatAsOf(kpi.latestDate),
+    asOf: formatAsOf(kpi.latestDate) + staleSuffix(kpi),
   };
 }
 
@@ -130,8 +153,9 @@ function toReservesTapeCell(kpi: Kpi): TapeCell {
  * FX/market freshness, not new date math), and "interbank" moved onto the
  * as-of line instead of the change line.
  */
-function toUsdPkrTapeCell(kpi: Kpi): TapeCell {
-  const value = parseFloat(kpi.value);
+export function toUsdPkrTapeCell(kpi: Kpi): TapeCell | null {
+  const value = tapeValue(kpi.value);
+  if (value === null) return null;
   const decimals = kpi.value.split(".")[1]?.length ?? 1;
   const direction: TapeCell["direction"] = kpi.trend === "up" ? "up" : kpi.trend === "down" ? "down" : "flat";
 
@@ -145,12 +169,12 @@ function toUsdPkrTapeCell(kpi: Kpi): TapeCell {
 
   return {
     label: "PKR/USD",
-    value: Number.isNaN(value) ? 0 : value,
+    value,
     unit: "",
     decimals,
     direction,
     changeLabel: withNormalizedChange(kpi.change, previousTradingDay),
-    asOf: `${formatAsOf(kpi.latestDate)} · interbank`,
+    asOf: `${formatAsOf(kpi.latestDate)} · interbank${staleSuffix(kpi)}`,
   };
 }
 
@@ -161,9 +185,10 @@ function toUsdPkrTapeCell(kpi: Kpi): TapeCell {
  * other Remittances chart in the app already reads (sbp.remittances.trend),
  * never a second fetch or a fabricated figure.
  */
-function toRemittancesTapeCell(remittances: SbpIndicatorResult): TapeCell {
+export function toRemittancesTapeCell(remittances: SbpIndicatorResult): TapeCell | null {
   const { kpi, trend, meta } = remittances;
-  const value = parseFloat(kpi.value);
+  const value = tapeValue(kpi.value);
+  if (value === null) return null;
   const decimals = kpi.value.split(".")[1]?.length ?? 1;
 
   const latest = trend[trend.length - 1]?.value;
@@ -176,12 +201,12 @@ function toRemittancesTapeCell(remittances: SbpIndicatorResult): TapeCell {
     // Rendered as "REMITTANCES (MONTHLY)" — LiveIndicatorTape's label span
     // is CSS uppercase, matching every other cell's title-case source string.
     label: "Remittances (Monthly)",
-    value: Number.isNaN(value) ? 0 : value,
+    value,
     unit: kpi.unit,
     decimals,
     direction,
     changeLabel,
-    asOf: formatMonthYear(meta.observationDate),
+    asOf: formatMonthYear(meta.observationDate) + staleSuffix(kpi),
   };
 }
 
@@ -203,13 +228,14 @@ export default async function LandingPage() {
   // dashboard and its live ticker already call — no second data path.
   // Every cell is a current, official figure (PEIC carries no stock-market data;
   // docs/stock-market-feature-removal-report.md).
+  // A cell without a valid value is left out, never shown as 0 (docs/peic-predeployment-marketing-fixes.md).
   const tapeCells: TapeCell[] = [
     toCpiTapeCell(sbp.cpiInflation),
     toPolicyRateTapeCell(sbp.policyRate.kpi),
     toUsdPkrTapeCell(fxRates.usdPkr),
     toReservesTapeCell(netLiquidReserves.kpi),
     toRemittancesTapeCell(sbp.remittances),
-  ];
+  ].filter((cell): cell is TapeCell => cell !== null);
 
   return (
     <div className={`${marketingFontVariables} marketing-theme min-h-screen w-full`}>

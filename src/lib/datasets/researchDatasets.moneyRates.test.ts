@@ -9,7 +9,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as XLSX from "xlsx";
 import ResearchDatasetsSection from "@/components/datasets/ResearchDatasets";
-import { requiresLogin } from "@/lib/accessPolicy";
+import { decideAccess, requiresLogin } from "@/lib/accessPolicy";
 import { DATASETS, getDataset } from "./datasetRegistry";
 import { PAKISTAN_30_YEAR, PAKISTAN_M2_INTEREST_RATES as D, RESEARCH_DATASETS, researchFileHref } from "./researchDatasets";
 
@@ -394,8 +394,9 @@ describe("access: the files are as protected as the page", () => {
   it("every file needs a signed-in visitor, exactly like /download-datasets itself (default-deny proxy)", () => {
     expect(requiresLogin("/download-datasets")).toBe(true);
     for (const f of D.files) expect(requiresLogin(researchFileHref(D, f)), f.filename).toBe(true);
-    expect(requiresLogin(`/research-datasets/${D.directory}/anything.csv`)).toBe(true);
-    expect(requiresLogin(`/research-datasets/${D.directory}/`)).toBe(true);
+    // A name that is not a real file under public/ matches no route: the proxy answers 404 and never opens it.
+    expect(decideAccess(`/research-datasets/${D.directory}/anything.csv`).action).toBe("not-found");
+    expect(decideAccess(`/research-datasets/${D.directory}/`).action).not.toBe("allow");
   });
 });
 

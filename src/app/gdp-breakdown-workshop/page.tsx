@@ -18,7 +18,7 @@ import {
   sectorShareNote,
   toAnnualPoints,
 } from "@/lib/gdpWorkshop";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 // GDP Breakdown Workshop.
 //
@@ -44,8 +44,8 @@ export const metadata: Metadata = {
   title: `${TITLE} — ${SITE_NAME}`,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 // Both underlying sources cache for 24h (worldBank.ts / quarterlyGdp.ts) and

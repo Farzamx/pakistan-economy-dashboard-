@@ -12,6 +12,7 @@ import { SEO_REDIRECTS } from "@/lib/seoRedirects";
 import { sanitize } from "@/lib/analytics/events";
 
 const APP = path.resolve("src/app");
+const TRUST_PAGES = ["/about", "/contact", "/methodology"];
 const pageSource = (p: string) => fs.readFileSync(path.join(APP, p === "/" ? "" : p.slice(1), "page.tsx"), "utf8");
 
 describe("canonical URLs", () => {
@@ -27,8 +28,9 @@ describe("canonical URLs", () => {
   it("every public content page declares its own canonical: SLUG = its path, PAGE_URL = SITE_URL/SLUG, canonical and og:url = PAGE_URL", () => {
     for (const p of PUBLIC_CONTENT_PATHS) {
       const src = pageSource(p);
-      if (p === "/site-map") {
-        expect(src).toMatch(/canonical: `\$\{SITE_URL\}\/site-map`/);
+      if (p === "/site-map" || TRUST_PAGES.includes(p)) {
+        // Hand-written pages (the sitemap page and the trust pages) declare a literal canonical rather than the SLUG/PAGE_URL template.
+        expect(src, p).toContain("canonical: `${SITE_URL}" + p + "`");
         continue;
       }
       expect(src, p).toContain(`const SLUG = "${p.slice(1)}";`);
@@ -44,7 +46,9 @@ describe("canonical URLs", () => {
   });
 
   it("titles of the public pages are unique", () => {
-    const titles = PUBLIC_CONTENT_PATHS.filter((p) => p !== "/site-map").map((p) => /const TITLE =\s*"([^"]+)"/.exec(pageSource(p))?.[1] ?? /title: "([^"]+)"/.exec(pageSource(p))?.[1]);
+    const titleOf = (p: string) =>
+      (/const TITLE =\s*"([^"]+)"/.exec(pageSource(p))?.[1] ?? /const TITLE =\s*`([^`]+)`/.exec(pageSource(p))?.[1] ?? /title: "([^"]+)"/.exec(pageSource(p))?.[1])?.replace("${SITE_NAME}", "PEIC");
+    const titles = PUBLIC_CONTENT_PATHS.filter((p) => p !== "/site-map").map(titleOf);
     expect(titles.every(Boolean)).toBe(true);
     expect(new Set(titles).size).toBe(titles.length);
   });

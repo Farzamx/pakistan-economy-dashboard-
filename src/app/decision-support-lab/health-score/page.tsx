@@ -5,7 +5,7 @@ import HealthScoreHero from "@/components/healthScore/HealthScoreHero";
 import HealthScoreCalculator from "@/components/healthScore/HealthScoreCalculator";
 import { getLatestCpiCategoryBreakdown } from "@/lib/data/cpiCategoryBreakdown";
 import { getCpiMonthlyIndexSeries } from "@/lib/data/cpiMonthlyIndex";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 const PAGE_URL = `${SITE_URL}/decision-support-lab/health-score`;
 const TITLE = "Personal Economic Health Score | PEIC Decision Support Lab";
@@ -15,8 +15,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 export const revalidate = 3600;

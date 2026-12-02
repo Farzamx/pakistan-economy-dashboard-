@@ -1,20 +1,24 @@
 import type { Metadata } from "next";
 import { getSbpIndicator } from "@/lib/data/sbpServer";
 import SeoPageLayout from "@/components/seo/SeoPageLayout";
-import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, getRelatedLinks, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 const SLUG = "pakistan-wholesale-inflation";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
-const TITLE = "Pakistan Wholesale Price Index (WPI) Inflation — Live Rate & Trend";
+const TITLE = "Pakistan WPI Inflation — Latest Rate & Trend";
 const DESCRIPTION =
-  "Pakistan's Wholesale Price Index (WPI) inflation rate — a leading indicator for future retail price changes — live, with a 24-month trend and a plain-English explanation of why producers' costs matter to everyone.";
+  "Pakistan's Wholesale Price Index (WPI) inflation, a leading indicator of retail prices, with a 24-month trend and what producers' costs mean.";
+
+// Without this the route is prerendered once per deploy (Cache-Control s-maxage of a year), so a new release, a new quote and the freshness badge's verdict
+// stay frozen at the last deploy's values. An hour keeps the page current without re-reading the sources on every request (pre-deployment fixes, 30 Nov 2026).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 export default async function WpiInflationPage() {

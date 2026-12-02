@@ -13,7 +13,7 @@ import BudgetInsightsPanel from "@/components/budget/BudgetInsightsPanel";
 import ProvincialHistoricalExplorer from "@/components/provincial/ProvincialHistoricalExplorer";
 import ProvincialRankingDashboard from "@/components/provincial/ProvincialRankingDashboard";
 import { shortProvincialLabel } from "@/lib/relatedContent";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 const DEEP_DIVE_PAGES = PROVINCIAL_SEO_PAGES.filter((p) => p.type === "province-overview" || p.type === "province-category");
 const CROSS_COMPARISON_PAGES = PROVINCIAL_SEO_PAGES.filter((p) => p.type === "cross-comparison");
@@ -28,8 +28,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 const FAQ = [

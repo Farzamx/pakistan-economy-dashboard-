@@ -3,13 +3,17 @@ import { getGdpKpi } from "@/lib/data/worldBank";
 import { getQuarterlyGdpKpi } from "@/lib/data/quarterlyGdp";
 import SeoPageLayout from "@/components/seo/SeoPageLayout";
 import { trendAnalysis } from "@/lib/seoAnalysis";
-import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES, getRelatedLinks } from "@/lib/seoConfig";
 
 const SLUG = "gdp-growth-pakistan";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
-const TITLE = "Pakistan GDP Growth Rate — Live Data & Analysis";
+const TITLE = "Pakistan GDP Growth Rate — Latest Data & Analysis";
 const DESCRIPTION =
   "Pakistan's current GDP growth rate, quarterly trend chart, and a plain-English explanation of what GDP growth means and why it matters for the economy.";
+
+// Without this the route is prerendered once per deploy (Cache-Control s-maxage of a year), so a new release, a new quote and the freshness badge's verdict
+// stay frozen at the last deploy's values. An hour keeps the page current without re-reading the sources on every request (pre-deployment fixes, 30 Nov 2026).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -21,11 +25,13 @@ export const metadata: Metadata = {
     url: PAGE_URL,
     siteName: SITE_NAME,
     type: "website",
+    images: SOCIAL_IMAGES,
   },
   twitter: {
     card: "summary_large_image",
     title: TITLE,
     description: DESCRIPTION,
+    images: SOCIAL_IMAGES,
   },
 };
 
@@ -51,7 +57,7 @@ export default async function GdpGrowthPage() {
       chartCaption={`Source: ${quarterlyGdp.kpi.source ?? "SBP / PBS"}, real GVA growth, year-over-year — updated roughly six weeks after each quarter ends.`}
       secondaryStats={[
         { label: "Latest Quarter", value: `${quarterlyGdp.kpi.value}%` },
-        { label: "Data Status", value: quarterlyGdp.isFallback ? "Fallback estimate" : "Live" },
+        { label: "Data Status", value: quarterlyGdp.isFallback ? "Fallback estimate" : "Latest published" },
       ]}
       explanation={[
         "GDP (Gross Domestic Product) growth measures how fast the total value of goods and services produced in Pakistan is increasing compared to a year earlier. It's calculated across three sectors: agriculture, industry, and services.",

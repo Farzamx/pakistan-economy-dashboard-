@@ -9,6 +9,7 @@ const NAV_LINKS = [
   { label: "Methodology", href: "/methodology" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
+  { label: "Site map", href: "/site-map" },
 ];
 
 const CONTACT_EMAIL = "feedback.peic@gmail.com";

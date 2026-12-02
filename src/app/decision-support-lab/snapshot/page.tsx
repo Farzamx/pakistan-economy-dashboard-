@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Sidebar from "@/components/Sidebar";
 import Link from "next/link";
 import SnapshotDashboard from "@/components/decisionSupportLab/SnapshotDashboard";
-import { SITE_URL, SITE_NAME } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 const PAGE_URL = `${SITE_URL}/decision-support-lab/snapshot`;
 const TITLE = "My Snapshot | PEIC Decision Support Lab";
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
   robots: { index: false, follow: false },
 };
 

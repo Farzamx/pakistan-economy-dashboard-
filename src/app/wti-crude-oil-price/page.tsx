@@ -3,21 +3,25 @@ import { getWtiKpi } from "@/lib/data/fred";
 import { getWtiHistory } from "@/lib/data/yfinance";
 import SeoPageLayout from "@/components/seo/SeoPageLayout";
 import type { TrendPoint } from "@/components/charts/TrendLineChart";
-import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, getRelatedLinks, SOCIAL_IMAGES } from "@/lib/seoConfig";
 import { formatMonthLabel } from "@/lib/formatMonthLabel";
 
 const SLUG = "wti-crude-oil-price";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
-const TITLE = "WTI Crude Oil Price — Live Rate & Trend, Pakistan Context";
+const TITLE = "WTI Crude Oil Price — Latest Rate & Trend";
 const DESCRIPTION =
-  "West Texas Intermediate (WTI) crude oil price — live, with a 10-year historical trend and a plain-English explanation of why global oil prices matter directly for Pakistan's import bill and inflation.";
+  "West Texas Intermediate (WTI) crude oil price, a 10-year trend, and why global oil prices matter for Pakistan's import bill and inflation.";
+
+// Without this the route is prerendered once per deploy (Cache-Control s-maxage of a year), so a new release, a new quote and the freshness badge's verdict
+// stay frozen at the last deploy's values. An hour keeps the page current without re-reading the sources on every request (pre-deployment fixes, 30 Nov 2026).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 export default async function WtiPage() {
@@ -35,7 +39,7 @@ export default async function WtiPage() {
       canonicalPath={`/${SLUG}`}
       title="WTI Crude Oil Price"
       subtitle="West Texas Intermediate, the US crude benchmark that, with Brent, shapes Pakistan's oil import costs."
-      kpiLabel="WTI Crude Oil (Live)"
+      kpiLabel="WTI Crude Oil (Latest)"
       kpiValue={`$${wtiKpi.value}/bbl`}
       kpiChange={wtiKpi.change}
       kpiTrend={wtiKpi.trend}

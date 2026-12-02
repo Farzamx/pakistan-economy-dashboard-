@@ -4,21 +4,25 @@ import { getGoldHistory } from "@/lib/data/yfinance";
 import { getSbpIndicator } from "@/lib/data/sbpServer";
 import SeoPageLayout from "@/components/seo/SeoPageLayout";
 import type { TrendPoint } from "@/components/charts/TrendLineChart";
-import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, getRelatedLinks, SOCIAL_IMAGES } from "@/lib/seoConfig";
 import { parseKpiNumber } from "@/lib/kpiNumber";
 
 const SLUG = "gold-price-pakistan";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
-const TITLE = "Gold Price in Pakistan — Live Rate & Trend";
+const TITLE = "Gold Price in Pakistan — Latest Rate & Trend";
 const DESCRIPTION =
-  "Today's live international gold price converted to Pakistani Rupees, the 10-year historical trend, and a plain-English explanation of why gold is a popular hedge for Pakistani savers.";
+  "International gold price converted to Pakistani Rupees (per gram and tola), the 10-year trend, and why gold is a popular hedge for savers.";
+
+// Without this the route is prerendered once per deploy (Cache-Control s-maxage of a year), so a new release, a new quote and the freshness badge's verdict
+// stay frozen at the last deploy's values. An hour keeps the page current without re-reading the sources on every request (pre-deployment fixes, 30 Nov 2026).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 const TROY_OUNCE_IN_GRAMS = 31.1034768;
@@ -50,7 +54,7 @@ export default async function GoldPricePage() {
       canonicalPath={`/${SLUG}`}
       title="Gold Price in Pakistan"
       subtitle="The international gold price in Rupees, converted at the live USD/PKR rate."
-      kpiLabel="Gold (Live, International Spot Price)"
+      kpiLabel="Gold (Latest, International Spot Price)"
       kpiValue={`$${goldKpi.value}/oz`}
       kpiChange={goldKpi.change}
       kpiTrend={goldKpi.trend}

@@ -23,7 +23,7 @@ import { buildDashboard } from "@/lib/interestRates/viewModel";
 import { monthLabel } from "@/lib/inflation/periods";
 import { formatDate, pct } from "@/lib/policyRate/format";
 import { indicatorJsonLd, serializeJsonLd } from "@/lib/seoStructuredData";
-import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, getRelatedLinks, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 // Pakistan Interest Rate: the indicator page, upgraded in place.
 //
@@ -36,7 +36,7 @@ import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
 
 const SLUG = "pakistan-interest-rate";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
-const TITLE = "Pakistan Interest Rate (SBP Policy Rate) — Live Data";
+const TITLE = "Pakistan Interest Rate (SBP Policy Rate) — Latest Data";
 const DESCRIPTION =
   "The State Bank of Pakistan's current policy interest rate, historical trend, and a plain-English explanation of how it affects loans, savings, and the economy.";
 
@@ -44,8 +44,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 // The policy rate changes only on decision dates, but the page also shows monthly inflation and auction yields, so an hour keeps every

@@ -6,7 +6,7 @@ import { kiborFacts } from "@/lib/interestRates/marketPages";
 import { buildDashboard } from "@/lib/interestRates/viewModel";
 import { PROVENANCE } from "@/lib/interestRates/dataset";
 import { formatDate } from "@/lib/policyRate/format";
-import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, getRelatedLinks, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 // KIBOR Rates in Pakistan: a public data page built on the validated interest-rate dataset (SBP EasyData, daily KIBOR fixings; scripts/buildInterestRates.ts).
 // Every number below is read from that dataset with its own date; nothing is typed in.
@@ -15,14 +15,14 @@ const SLUG = "pakistan-kibor-rates";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
 const TITLE = "KIBOR Rates in Pakistan — Today's Fixings & History";
 const DESCRIPTION =
-  "Today's KIBOR (Karachi Interbank Offered Rate) for 1 week to 1 year, compared with the SBP policy rate, with daily history since 2005, tenor curves and how KIBOR prices bank loans.";
+  "Today's KIBOR for 1 week to 1 year against the SBP policy rate, with daily history since 2005, tenor curves and how KIBOR prices bank loans.";
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 export const revalidate = 3600;

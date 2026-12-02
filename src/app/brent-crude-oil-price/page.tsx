@@ -3,21 +3,25 @@ import { getBrentKpi } from "@/lib/data/fred";
 import { getBrentHistory } from "@/lib/data/yfinance";
 import SeoPageLayout from "@/components/seo/SeoPageLayout";
 import type { TrendPoint } from "@/components/charts/TrendLineChart";
-import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, getRelatedLinks, SOCIAL_IMAGES } from "@/lib/seoConfig";
 import { formatMonthLabel } from "@/lib/formatMonthLabel";
 
 const SLUG = "brent-crude-oil-price";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
-const TITLE = "Brent Crude Oil Price — Live Rate & Trend, Pakistan Context";
+const TITLE = "Brent Crude Oil Price — Latest Rate & Trend";
 const DESCRIPTION =
-  "Brent crude oil price — the international benchmark most directly relevant to Pakistan's oil import cargoes — live, with a 10-year historical trend and an explanation of why it matters for Pakistan's import bill.";
+  "Brent crude oil price, the benchmark behind Pakistan's oil imports, with a 10-year trend and why it matters for the import bill.";
+
+// Without this the route is prerendered once per deploy (Cache-Control s-maxage of a year), so a new release, a new quote and the freshness badge's verdict
+// stay frozen at the last deploy's values. An hour keeps the page current without re-reading the sources on every request (pre-deployment fixes, 30 Nov 2026).
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 export default async function BrentPage() {
@@ -35,7 +39,7 @@ export default async function BrentPage() {
       canonicalPath={`/${SLUG}`}
       title="Brent Crude Oil Price"
       subtitle="The North Sea crude benchmark: the reference price most relevant to the oil Pakistan imports."
-      kpiLabel="Brent Crude Oil (Live)"
+      kpiLabel="Brent Crude Oil (Latest)"
       kpiValue={`$${brentKpi.value}/bbl`}
       kpiChange={brentKpi.change}
       kpiTrend={brentKpi.trend}

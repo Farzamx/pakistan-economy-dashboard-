@@ -7,7 +7,7 @@ import { tbillFacts } from "@/lib/interestRates/marketPages";
 import { buildDashboard, r4 } from "@/lib/interestRates/viewModel";
 import { PROVENANCE, SBP_TBILL_FROM, tbillSeries, type TbillTenor } from "@/lib/interestRates/dataset";
 import { formatDate } from "@/lib/policyRate/format";
-import { SITE_URL, SITE_NAME, getRelatedLinks } from "@/lib/seoConfig";
+import { SITE_URL, SITE_NAME, getRelatedLinks, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 // Pakistan T-Bill Rates: a public data page built on the validated interest-rate dataset (SBP's auction file tb.xlsx from July 2014, SBP EasyData before;
 // scripts/buildInterestRates.ts). Cut-off and weighted-average yields are separate series throughout.
@@ -16,14 +16,14 @@ const SLUG = "pakistan-t-bill-rates";
 const PAGE_URL = `${SITE_URL}/${SLUG}`;
 const TITLE = "Pakistan T-Bill Rates — Latest Auction Yields & History";
 const DESCRIPTION =
-  "Latest Pakistan Market Treasury Bill auction results: cut-off and weighted-average yields for 1, 3, 6 and 12 months, compared with the SBP policy rate, with every auction since 2004.";
+  "Pakistan Market Treasury Bill auction results: cut-off and weighted-average yields for 1, 3, 6 and 12 months, with every auction since 2004.";
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: PAGE_URL },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: PAGE_URL, siteName: SITE_NAME, type: "website", images: SOCIAL_IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
 export const revalidate = 3600;
