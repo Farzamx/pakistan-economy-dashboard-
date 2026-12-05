@@ -28,6 +28,10 @@ On the live landing page `/` the browser console logged **React error #418** (a 
 - **Proven:** the symptom, that it is in the runtime-regenerated HTML of `/` only, that it predates this release, and that the decision rested on the URL string.
 - **Not proven:** the exact pathname value Vercel passes during regeneration. I could not reproduce that locally, and reproducing it on a Preview would have required pushing a branch, which this phase forbids. The Next.js documentation does warn that with a Proxy and prerendering `usePathname()` can disagree between server and client.
 
+### Update, 4 Dec 2026: the trigger is now proven **[V]**
+
+A read of the live, regenerated `/` shows the page's flight data carrying `"c":["","index"]`: Vercel regenerates the root page with the server pathname **`/index`**, which was not in the marketing list, so the app header was chosen. `/home` and `/about` show their own names, and the route tree of `/` is the root page, which is what the fix reads. The "not proven" line above is kept as the record of 2 Dec. The fix has still **not** run on Vercel.
+
 ### The fix **[L]**
 
 The chrome is now chosen from the **route tree**, not the URL: `useSelectedLayoutSegments()` describes which page was rendered. `/` has no child segment and the other four marketing pages have exactly one (`home`, `about`, `contact`, `methodology`). Whatever pathname the server happens to see, the same page tree gives the same chrome on server and client.

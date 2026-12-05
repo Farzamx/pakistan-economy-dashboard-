@@ -2,6 +2,8 @@
 
 **Status: NOT done.** It needs the GA4 property owner; nothing was changed in GA4. The code-side fix (only origin + path ever reaches GA) stays in place regardless.
 
+> **Timing (updated 4 Dec 2026): do this now.** `feat/seo-growth-engine` was deployed on 2 Dec (`61cc5cd`), so the condition below has been met. The note that follows is kept as history.
+>
 > **Timing (added 29 Nov 2026, marketing audit): do this on the day `feat/seo-growth-engine` is deployed, not before.**
 > - The current Production code (`main`) uses `@next/third-parties`, which sends only the first page view. Its in-app navigations are counted **only** through this GA4 setting, so switching it off while `main` is live would stop counting them.
 > - The branch sends its own `page_view` on every route change. With the setting on, it would double-count.

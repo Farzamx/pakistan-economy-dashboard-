@@ -53,7 +53,7 @@ I considered making the scripts write a failure row to the database on a fatal e
 
 ### 4.1 Persistent logs and clear timestamps **[L]**
 
-`ops/ingestion-wrapper/run-ingestion.cmd` (added, not registered). It waits up to about three minutes for the network, then runs the same command the task ran, appends everything to `C:\peic-logs\<script>.log` with start and end timestamps and the exit code, and returns that exit code so Task Scheduler still records success or failure. It prints no environment values.
+`ops/ingestion-wrapper/run-ingestion.cmd` (added, not registered). It waits up to about three and a half minutes for the network, then runs the same command the task ran, appends everything to `C:\peic-logs\<script>.log` with start and end timestamps and the exit code, and returns that exit code so Task Scheduler still records success or failure. It prints no environment values.
 
 ### 4.2 Network condition, startup delay and retries
 
@@ -98,14 +98,15 @@ foreach ($n in $names) {
   $t.Settings.RunOnlyIfNetworkAvailable = $true
   $t.Settings.RestartCount = 3
   $t.Settings.RestartInterval = 'PT10M'
-  $logon = New-ScheduledTaskTrigger -AtLogOn
+  # -User matters: without it the trigger means "any user logs on", which needs an elevated (administrator) prompt.
+  $logon = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
   $logon.Delay = 'PT2M'
-  Set-ScheduledTask -TaskName $n -Settings $t.Settings -Trigger ($t.Triggers + $logon) | Out-Null
+  Set-ScheduledTask -TaskName $n -Settings $t.Settings -Trigger (@($t.Triggers) + $logon) | Out-Null
 }
 Get-ScheduledTask -TaskName $names | Select-Object TaskName, @{n='Network';e={$_.Settings.RunOnlyIfNetworkAvailable}}, @{n='Restarts';e={$_.Settings.RestartCount}}, @{n='Triggers';e={$_.Triggers.Count}}
 ```
 
-Check the last command's output shows `Network True`, `Restarts 3`, `Triggers 2` for each. If `Set-ScheduledTask` complains about the trigger type, make the same change in the Task Scheduler window: Conditions tab, "Start only if the following network connection is available"; Settings tab, "If the task fails, restart every 10 minutes, up to 3 times"; Triggers tab, New, "At log on", Delay task for 2 minutes. (The syntax above is standard but **I could not test it without changing your tasks**, so verify the result as described.)
+Check the last command's output shows `Network True`, `Restarts 3`, `Triggers 2` for each. If `Set-ScheduledTask` complains about the trigger type, make the same change in the Task Scheduler window: Conditions tab, "Start only if the following network connection is available"; Settings tab, "If the task fails, restart every 10 minutes, up to 3 times"; Triggers tab, New, "At log on", Delay task for 2 minutes. (On 4 Dec the task object this builds was validated in memory, without registering anything: two triggers, network condition on, three restarts every 10 minutes. **`Set-ScheduledTask` itself has not been run**, so verify the result as described.) Run it once: running it twice would add a second log-on trigger.
 
 **Step 3: point each task at the wrapper** (Actions tab, Edit): Program `cmd.exe`, Arguments `/c ""C:\ECONOMY DASHBOARD\pakistan-economy-dashboard\ops\ingestion-wrapper\run-ingestion.cmd" ingestNetLiquidReserves` (use `ingestFred` and `ingestWorldBank` for the other two; `ingestSbp` for the SBP task, optional). Start in: the repository folder.
 

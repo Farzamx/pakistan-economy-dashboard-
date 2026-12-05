@@ -105,11 +105,11 @@ The journey is **Landing → Overview → Indicator page → Methodology → dee
 
 ## 8. Owner instructions **[O]**
 
-**A. Browser-history setting (the one that matters).**
+**A. Browser-history setting (the one that matters; overdue if not done on 2 Dec).**
 1. Open GA4: Admin (gear) → Data collection and modification → **Data streams** → the web stream for pakeconintel.com.
 2. Under **Events**, open **Enhanced measurement** (the gear icon on that row).
 3. **Page views** → **Show advanced settings** → untick **"Page changes based on browser history events"**. Leave "Page views" itself on. Save. Do not change any other toggle. (The same steps are in `docs/ga4-owner-action-guide.md`.)
-4. Do this **immediately after the new code is deployed**, not before: until then the old Production build depends on it.
+4. **Do this now** (corrected 4 Dec 2026). An earlier version of this line said to wait for the next deploy because the old build depended on the setting. That was wrong: the release live since 2 Dec (`61cc5cd`) already sends its own page view on every navigation, so with the setting on, navigations are counted twice today. Only the build before 2 Dec depended on it.
 
 **B. Verify (10 minutes).** In GA4: Admin → DebugView (use Tag Assistant or the Google Analytics Debugger extension). Browse `/`, then `/overview`, then an indicator page, then Back and Forward. Expect exactly one `page_view` per navigation with `page_location` = origin plus path and no `?`. Click "Open the platform" and expect one `cta_clicked`; click the footer e-mail link and expect one `contact_clicked`.
 

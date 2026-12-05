@@ -4,6 +4,8 @@
 
 Written for: the project owner.
 
+**Superseded in part (4 Dec 2026).** A pre-deployment review found and fixed further defects, proved the homepage cause and re-ran every check. For release decisions use [peic-final-predeployment-report.md](peic-final-predeployment-report.md); the numbers below are the 2 Dec record.
+
 Labels: **[V]** verified · **[L]** implemented locally and tested · **[R]** recommendation · **[O]** owner action · **[N]** not accessible or not tested.
 
 Documents: [growth and marketing](peic-growth-marketing-audit.md) · [Search Console](peic-search-console-audit.md) · [content and SEO](peic-content-seo-audit.md) · [analytics and conversion](peic-analytics-conversion-audit.md) · [technical quality](peic-technical-quality-audit.md) · [data freshness](peic-data-freshness-action-plan.md) · [30/60/90 roadmap](peic-growth-roadmap-30-60-90.md).
@@ -82,7 +84,7 @@ Evidence files are under `C:\Users\farza\peic-incident-s1-evidence\growth-phase\
 
 In priority order (full detail in the linked documents):
 1. Review and approve deploying this branch (then I run the post-deploy checks, including the 15-minute regeneration check on `/`).
-2. Immediately after that deploy, switch off GA4 "Page changes based on browser history events" (`docs/ga4-owner-action-guide.md`).
+2. Switch off GA4 "Page changes based on browser history events" (`docs/ga4-owner-action-guide.md`). *Corrected 4 Dec 2026: do this now; the release live since 2 Dec already sends its own page views.*
 3. Search Console: verify, submit `sitemap.xml`, inspect four URLs (`peic-search-console-audit.md` §4).
 4. Harden and refresh the ingestion tasks (`peic-data-freshness-action-plan.md` §5).
 5. Confirm the contact mailbox is monitored.
