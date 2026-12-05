@@ -319,7 +319,7 @@ export const TERMINOLOGY: Record<string, TermEntry> = {
 
   "Gold": {
     title: "Gold",
-    what: "Spot price of gold per ounce in USD — a global safe-haven and inflation hedge.",
+    what: "International price of gold per ounce in USD — a global safe-haven and inflation hedge.",
     why: "Rising gold signals global uncertainty and increases Pakistan's import costs (Pakistan is a large gold consumer).",
     how: [
       "Rising = Global risk aversion or inflation fears",
@@ -330,7 +330,7 @@ export const TERMINOLOGY: Record<string, TermEntry> = {
 
   "Silver": {
     title: "Silver",
-    what: "Spot price of silver per ounce — both a precious metal and industrial material (electronics, solar).",
+    what: "International price of silver per ounce — both a precious metal and industrial material (electronics, solar).",
     why: "Tracks gold as a sentiment signal but is more volatile and sensitive to manufacturing trends.",
     how: [
       "Rising with gold = Safe-haven demand",

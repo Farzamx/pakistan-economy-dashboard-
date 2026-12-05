@@ -49,11 +49,11 @@ export default async function SilverPricePage() {
       canonicalPath={`/${SLUG}`}
       title="Silver Price in Pakistan"
       subtitle="The international silver price in Rupees, converted at the latest USD/PKR rate."
-      kpiLabel="Silver (Latest, International Spot Price)"
+      kpiLabel="Silver (Latest International Price)"
       kpiValue={`$${silverKpi.value}/oz`}
       kpiChange={silverKpi.change}
       kpiTrend={silverKpi.trend}
-      kpiSourceNote={`Source: ${silverKpi.source ?? "Twelve Data / Yahoo Finance"}${silverKpi.latestDate ? ` · ${silverKpi.latestDate}` : ""} — global spot price, not a local Sarafa Bazaar quote`}
+      kpiSourceNote={`Source: ${silverKpi.source ?? "Twelve Data / Yahoo Finance"}${silverKpi.latestDate ? ` · ${silverKpi.latestDate}` : ""} — international market price, not a local Sarafa Bazaar quote`}
       kpiQuality={silverKpi}
       chartTitle="Silver (USD/oz) — 10-Year Historical Trend"
       chartData={chartData}
@@ -79,7 +79,7 @@ export default async function SilverPricePage() {
       faq={[
         {
           question: "What is the silver price in Pakistan today?",
-          answer: `The international silver spot price is currently $${silverKpi.value} per troy ounce, which converts to approximately ₨${pkrPerGram.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per gram or ₨${pkrPerTola.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per tola at the latest USD/PKR rate. This is a computed conversion of the international price, not a local Sarafa Bazaar retail quote.`,
+          answer: `The latest international silver price is $${silverKpi.value} per troy ounce, which converts to approximately ₨${pkrPerGram.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per gram or ₨${pkrPerTola.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per tola at the latest USD/PKR rate. This is a computed conversion of the international price, not a local Sarafa Bazaar retail quote.`,
         },
         {
           question: "Why is silver more volatile than gold?",

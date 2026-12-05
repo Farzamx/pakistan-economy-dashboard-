@@ -30,7 +30,7 @@ export const INDICATOR_PROFILES: Record<string, IndicatorProfile> = {
       higher: "A higher Brent price raises what Pakistan pays for imported oil, which tends to widen the import bill and add pressure on the current account, the rupee and fuel-linked prices.",
       lower: "A lower Brent price eases the import bill and fuel-linked inflation pressure, although weaker oil prices can also affect oil-exporting economies where many Pakistanis work.",
     },
-    methodology: ["The figure is the Brent crude oil futures price in US dollars per barrel from a market-data service (Yahoo Finance). The long history is the monthly close of the same series. PEIC shows the quote as received and does not adjust it."],
+    methodology: ["The figure is the Brent crude oil futures price in US dollars per barrel from Yahoo Finance. If that quote is unavailable, the latest daily spot price from FRED is shown instead, and the page's source label says which was used. The long history is the monthly close of the futures series."],
     limitations: [DELAYED_QUOTE, "A futures benchmark is not the price Pakistan actually pays: cargo prices depend on contract terms, freight and premiums.", NO_FORECAST],
   },
   "/wti-crude-oil-price": {
@@ -38,7 +38,7 @@ export const INDICATOR_PROFILES: Record<string, IndicatorProfile> = {
       higher: "A higher WTI price signals firmer global oil prices, which usually feeds through to a higher import bill and fuel-linked inflation for oil-importing Pakistan.",
       lower: "A lower WTI price signals softer global oil prices, which usually eases pressure on the import bill and on fuel-linked prices.",
     },
-    methodology: ["The figure is the West Texas Intermediate (WTI) crude oil futures price in US dollars per barrel from a market-data service (Yahoo Finance). The long history is the monthly close of the same series."],
+    methodology: ["The figure is the West Texas Intermediate (WTI) crude oil futures price in US dollars per barrel from Yahoo Finance. If that quote is unavailable, the latest daily spot price from FRED is shown instead, and the page's source label says which was used. The long history is the monthly close of the futures series."],
     limitations: [DELAYED_QUOTE, "WTI is the US benchmark. Pakistan's oil import prices are more closely linked to Brent and other Middle East grades, so use this page as a broad signal of direction.", NO_FORECAST],
   },
   "/natural-gas-price": {
@@ -46,7 +46,7 @@ export const INDICATOR_PROFILES: Record<string, IndicatorProfile> = {
       higher: "A higher Henry Hub price signals tighter global gas conditions, which can raise the cost of imported gas and energy-intensive production.",
       lower: "A lower Henry Hub price signals easier global gas conditions, which can ease energy costs, though local tariffs and supply contracts matter more for what Pakistani consumers pay.",
     },
-    methodology: ["The figure is the Henry Hub natural gas futures price in US dollars per million BTU from a market-data service (Yahoo Finance). The long history is the monthly close of the same series."],
+    methodology: ["The figure is the Henry Hub natural gas futures price in US dollars per million BTU from Yahoo Finance. If that quote is unavailable, the latest daily spot price from FRED is shown instead, and the page's source label says which was used. The long history is the monthly close of the futures series."],
     limitations: [DELAYED_QUOTE, "Henry Hub is a US benchmark. Much of Pakistan's imported LNG is priced against other benchmarks, often linked to oil, so this is a broad global signal and not Pakistan's actual gas cost.", NO_FORECAST],
   },
   "/gold-price-pakistan": {
@@ -54,7 +54,7 @@ export const INDICATOR_PROFILES: Record<string, IndicatorProfile> = {
       higher: "The rupee price of gold rises when the international dollar price rises, when the rupee weakens against the dollar, or both. A rise therefore does not always mean gold itself became more valuable in dollars.",
       lower: "The rupee price of gold falls when the dollar price falls, when the rupee strengthens, or both. Check the dollar price and the USD/PKR rate to see which one moved.",
     },
-    methodology: ["The international gold price comes from a market-data service. PEIC converts it to rupees per gram and per tola using the exchange rate on the page (1 tola = 11.6638 grams). The conversion is PEIC's own calculation."],
+    methodology: ["The international gold price comes from a market-data service; the page's source label names it (currently COMEX gold futures via Yahoo Finance, not a spot quote). PEIC converts it to rupees per gram and per tola using the exchange rate on the page (1 tola = 11.6638 grams). The conversion is PEIC's own calculation."],
     limitations: [DELAYED_QUOTE, "The rupee figures are a conversion of the international price, not a quote from Pakistan's local bullion market, which adds premiums, duties and making charges.", NO_FORECAST],
   },
   "/silver-price-pakistan": {
@@ -62,7 +62,7 @@ export const INDICATOR_PROFILES: Record<string, IndicatorProfile> = {
       higher: "The rupee price of silver rises when the international dollar price rises, when the rupee weakens, or both.",
       lower: "The rupee price of silver falls when the dollar price falls, when the rupee strengthens, or both. Silver also tracks industrial demand, so it can move differently from gold.",
     },
-    methodology: ["The international silver price comes from a market-data service. PEIC converts it to rupees using the exchange rate on the page. The conversion is PEIC's own calculation."],
+    methodology: ["The international silver price comes from a market-data service; the page's source label names it (currently COMEX silver futures via Yahoo Finance, not a spot quote). PEIC converts it to rupees using the exchange rate on the page. The conversion is PEIC's own calculation."],
     limitations: [DELAYED_QUOTE, "The rupee figures are a conversion of the international price, not a local bullion-market quote.", NO_FORECAST],
   },
   "/us-dollar-index": {
@@ -78,8 +78,8 @@ export const INDICATOR_PROFILES: Record<string, IndicatorProfile> = {
       higher: "A higher US 10-year yield raises the return investors can earn on a benchmark safe asset. That tends to raise global borrowing costs and can reduce appetite for emerging-market debt, including Pakistan's.",
       lower: "A lower US 10-year yield eases global borrowing costs and can support capital flows to emerging markets.",
     },
-    methodology: ["The figure is the market yield on US Treasury securities at 10-year constant maturity, from a market-data service and the Federal Reserve Bank of St. Louis (FRED). The long history is the monthly series."],
-    limitations: ["Daily yields are delayed quotes, not a live trading feed.", "A US yield does not set Pakistan's own borrowing cost; it is one external influence among many.", NO_FORECAST],
+    methodology: ["The figure is the market yield on US Treasury securities at 10-year constant maturity from the Federal Reserve Bank of St. Louis (FRED), daily. If FRED is unavailable, a market quote from Yahoo Finance is shown and the page's source label says so."],
+    limitations: ["FRED publishes the daily yield with a lag of a day or more, so it is not the current trading level.", "A US yield does not set Pakistan's own borrowing cost; it is one external influence among many.", NO_FORECAST],
   },
   "/fed-funds-rate": {
     reading: {
@@ -133,16 +133,16 @@ export const INDICATOR_PROFILES: Record<string, IndicatorProfile> = {
   // ── Inflation and prices ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   "/pakistan-core-inflation": {
     reading: {
-      higher: "Rising core inflation means price pressure is broad and persistent, not just from food and energy swings. This is the measure monetary policy watches most closely.",
-      lower: "Falling core inflation suggests underlying price pressure is easing. A gap between headline and core inflation points to food or energy prices as the main driver.",
+      higher: "Rising core inflation means price pressure is broad and persistent, not just from food and energy swings. The State Bank weighs it when setting the policy rate.",
+      lower: "Falling core inflation suggests underlying price pressure is easing (prices still rise while the rate is positive). A gap between headline and core inflation points to food or energy prices.",
     },
     methodology: ["The figure is urban non-food non-energy (NFNE) core inflation, year on year. It comes from the State Bank of Pakistan's EasyData service, and a newer figure from the Pakistan Bureau of Statistics replaces it once PBS has published it."],
     limitations: ["It excludes food and energy by design, so it can understate what households feel when those prices rise.", "It covers urban areas only.", "The latest month can be revised. " + NO_FORECAST],
   },
   "/pakistan-food-inflation": {
     reading: {
-      higher: "Rising food inflation raises the cost of the most essential spending, and it hurts lower-income households most because food takes a larger share of their budgets.",
-      lower: "Falling food inflation eases household budgets. A fall can also reflect a high base from a year earlier, so check the monthly change too.",
+      higher: "Higher food inflation means food prices are rising faster than before. It hurts lower-income households most because food takes a larger share of their budgets.",
+      lower: "Lower food inflation means food prices are rising more slowly, not that they have fallen (unless the rate is negative). It can also reflect a high base a year earlier, so check the monthly change.",
     },
     methodology: ["The figure is urban food price inflation, year on year, from the State Bank of Pakistan's EasyData service."],
     limitations: ["It covers urban food prices only. The national figure, rural prices and individual items can differ.", "Year-on-year changes depend on the base month a year earlier.", NO_FORECAST],
@@ -157,8 +157,8 @@ export const INDICATOR_PROFILES: Record<string, IndicatorProfile> = {
   },
   "/weekly-inflation-pakistan": {
     reading: {
-      higher: "A rising SPI means the prices of a basket of essential items are rising faster. It is an early signal of price pressure before the monthly CPI is published.",
-      lower: "A falling SPI suggests easing prices of those essentials. Weekly figures swing with perishable foods, so look at several weeks.",
+      higher: "A higher SPI inflation rate means the prices of a basket of essential items are rising faster than a year earlier. It is an early signal of price pressure before the monthly CPI.",
+      lower: "A lower rate means those prices are rising more slowly than before, not necessarily falling. Weekly figures swing with perishable foods, so look at several weeks.",
     },
     methodology: ["The Sensitive Price Indicator (SPI) is published weekly by the Pakistan Bureau of Statistics. PEIC reads the figure from the PBS spreadsheet."],
     limitations: ["The SPI covers a narrow basket of essential items and is not the official consumer price index.", "Weekly values are volatile because of seasonal and perishable items.", "If PBS does not publish, the page does not update and does not estimate a value."],
@@ -167,14 +167,14 @@ export const INDICATOR_PROFILES: Record<string, IndicatorProfile> = {
   // ── Money and rates ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   "/pakistan-money-supply": {
     reading: {
-      higher: "Faster money supply growth means more money in circulation relative to a year earlier. Over time, growth well above real output can add to inflation pressure.",
-      lower: "Slower money supply growth means tighter conditions. Very slow growth can restrain credit and activity.",
+      higher: "A larger money stock means more money in the economy. What matters is how fast it grows: growth well above the growth of real output can, over time, add to inflation pressure.",
+      lower: "A smaller stock, or slower growth, means tighter monetary conditions. Weekly values move for seasonal reasons, so compare with the same period a year earlier.",
     },
   },
   "/pakistan-private-credit-growth": {
     reading: {
-      higher: "Faster private credit growth means banks are lending more to businesses and households, which usually supports investment and activity, but it can also add to demand and inflation pressure.",
-      lower: "Slower private credit growth means tighter lending. It often follows higher interest rates and can cool investment and consumption.",
+      higher: "A higher growth rate means bank lending to the private sector is expanding faster, which usually supports investment and activity but can also add to demand and inflation pressure.",
+      lower: "A lower growth rate means lending is expanding more slowly. It often follows higher interest rates. A negative rate means the amount of credit is below its level a year earlier.",
     },
     methodology: ["The figure is the growth of bank credit to the private sector, from the State Bank of Pakistan's EasyData service."],
     limitations: ["It measures lending to the private sector only, not government borrowing from banks.", "Growth rates can be affected by the base period a year earlier.", "Recent values can be revised. " + NO_FORECAST],
@@ -237,38 +237,38 @@ export const INDICATOR_PROFILES: Record<string, IndicatorProfile> = {
   },
   "/fdi-in-pakistan": {
     reading: {
-      higher: "Rising foreign direct investment inflows mean foreign firms are committing more long-term capital, which finances the external gap without adding debt.",
-      lower: "Falling inflows reduce that financing. Check whether the fall comes from fewer new investments or from large one-off deals in the earlier period.",
+      higher: "Higher net foreign direct investment means more long-term capital came in than went out, which helps finance the external gap without adding debt.",
+      lower: "Lower net foreign direct investment means less of that financing. It can come from fewer new investments, from investors taking money out, or from a large one-off deal in the earlier period.",
     },
-    methodology: ["The figure is foreign direct investment inflows in US dollars from the State Bank of Pakistan's EasyData service, monthly."],
-    limitations: ["Inflows are not net investment: repatriated profits and disinvestment are separate figures.", "Large one-off transactions can dominate a single month.", "The latest month can be revised."],
+    methodology: ["The figure is net foreign direct investment into Pakistan in US dollars (investment coming in minus investment leaving), from the State Bank of Pakistan's EasyData service, monthly."],
+    limitations: ["A net figure can hide large inflows and outflows that offset each other.", "Large one-off transactions can dominate a single month.", "The latest month can be revised."],
   },
   "/pakistan-external-debt": {
     reading: {
       higher: "A rising external debt stock means larger future repayment obligations in foreign currency. A rising stock is not a problem in itself; compare it with reserves, exports and GDP.",
-      lower: "A falling stock means repayments exceeded new borrowing. Valuation changes in the currencies the debt is denominated in can also move it.",
+      lower: "A falling stock can mean repayments exceeded new borrowing, or that the currencies the debt is denominated in lost value against the dollar.",
     },
     methodology: ["The figure is Pakistan's total external debt and liabilities in US dollars, as published by the State Bank of Pakistan, quarterly."],
     limitations: ["It is a stock at a point in time, not a flow, and it does not show repayment schedules.", "It combines public and private debt and other liabilities; the components differ in risk.", "Recent quarters can be revised."],
   },
   "/pakistan-fiscal-deficit": {
     reading: {
-      higher: "A larger fiscal deficit means the government spent more than it raised and must borrow more, which adds to public debt and can push up interest rates.",
-      lower: "A smaller deficit (or surplus) reduces borrowing needs. Check whether it comes from higher revenue or from spending cuts.",
+      higher: "The page shows the fiscal balance, where a negative number is a deficit. A higher (less negative) figure means a smaller deficit, so the government needs to borrow less. Check whether it comes from higher revenue or from spending cuts.",
+      lower: "A lower (more negative) figure means a larger deficit: the government spent more than it raised by a wider margin and must borrow more, which adds to public debt.",
     },
   },
 
   // ── Growth and output ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   "/gdp-growth-pakistan": {
     reading: {
-      higher: "Higher GDP growth means the economy produced more output than a year earlier, which generally supports incomes, jobs and tax revenue.",
-      lower: "Lower or negative growth means weaker output. Compare it with population growth, since slow growth can mean falling output per person.",
+      higher: "A higher growth rate means total output expanded faster than in the earlier period, which generally supports incomes, jobs and tax revenue.",
+      lower: "A lower growth rate means output expanded more slowly; a negative rate means it shrank. Compare with population growth, since slow growth can mean falling output per person.",
     },
   },
   "/pakistan-lsm-growth": {
     reading: {
-      higher: "Faster large-scale manufacturing growth means industrial output is rising, which is often an early sign of stronger overall activity.",
-      lower: "Slower or negative growth means industrial output is falling, which often precedes weaker GDP growth.",
+      higher: "A higher growth rate means large-scale industrial output is expanding faster, or shrinking more slowly if the rate is still negative.",
+      lower: "A lower growth rate means industrial output is expanding more slowly; a negative rate means it is below its level a year earlier.",
     },
     methodology: ["The Large-Scale Manufacturing (LSM) quantum index is published by the Pakistan Bureau of Statistics and carried by the State Bank of Pakistan's EasyData service. PEIC calculates year-on-year growth as (latest / same month last year − 1) × 100."],
     limitations: ["LSM covers large manufacturers only, not small-scale industry, agriculture or services.", "Monthly values are volatile and the latest month can be revised.", "The growth rate is PEIC's calculation from the published index, not a separately published official figure."],

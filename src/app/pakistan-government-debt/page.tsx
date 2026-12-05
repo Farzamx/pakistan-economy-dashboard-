@@ -74,8 +74,8 @@ export default function GovernmentDebtPage() {
         <>
           How much the federal and provincial governments owe, at home and abroad, from the State Bank of Pakistan&rsquo;s quarterly debt statistics, with
           the Ministry of Finance&rsquo;s own figures alongside. Government debt is built up by borrowing to cover the{" "}
-          <Link href="/pakistan-fiscal-deficit" className="text-pe-accent hover:underline">fiscal deficit</Link>; the country&rsquo;s wider borrowing abroad is
-          on the <Link href="/pakistan-external-debt" className="text-pe-accent hover:underline">external debt</Link> page.
+          <Link href="/pakistan-fiscal-deficit" className="text-pe-accent underline underline-offset-2">fiscal deficit</Link>; the country&rsquo;s wider borrowing abroad is
+          on the <Link href="/pakistan-external-debt" className="text-pe-accent underline underline-offset-2">external debt</Link> page.
         </>
       }
       tiles={[
@@ -122,8 +122,8 @@ export default function GovernmentDebtPage() {
           </p>
           <p>
             About {Math.round(domShare)}% of the government&rsquo;s debt is owed at home, mostly in rupee securities such as{" "}
-            <Link href="/pakistan-t-bill-rates" className="text-pe-accent hover:underline">Treasury bills</Link> and{" "}
-            <Link href="/pakistan-bond-yields" className="text-pe-accent hover:underline">PIBs</Link>, so the interest rates set at those auctions drive much
+            <Link href="/pakistan-t-bill-rates" className="text-pe-accent underline underline-offset-2">Treasury bills</Link> and{" "}
+            <Link href="/pakistan-bond-yields" className="text-pe-accent underline underline-offset-2">PIBs</Link>, so the interest rates set at those auctions drive much
             of the government&rsquo;s interest bill. The external part, including {bn(last.imf)} owed to the IMF, is exposed to the exchange rate.
           </p>
         </div>

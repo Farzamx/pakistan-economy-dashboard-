@@ -37,10 +37,10 @@ export function OverviewAbout() {
       <p className="mt-1 max-w-3xl text-[14px] leading-relaxed text-pe-text-2">
         Pakistan&rsquo;s economic data is spread across many official publications. This overview brings the main indicators into one place, each with its own
         source and date, and links to a full page for every series, for example{" "}
-        <Link href="/inflation-rate-pakistan" className="text-pe-accent hover:underline">inflation</Link>,{" "}
-        <Link href="/pakistan-interest-rate" className="text-pe-accent hover:underline">the policy rate</Link>,{" "}
-        <Link href="/pakistan-government-debt" className="text-pe-accent hover:underline">government debt</Link> and{" "}
-        <Link href="/foreign-exchange-reserves-pakistan" className="text-pe-accent hover:underline">foreign exchange reserves</Link>.
+        <Link href="/inflation-rate-pakistan" className="text-pe-accent underline underline-offset-2">inflation</Link>,{" "}
+        <Link href="/pakistan-interest-rate" className="text-pe-accent underline underline-offset-2">the policy rate</Link>,{" "}
+        <Link href="/pakistan-government-debt" className="text-pe-accent underline underline-offset-2">government debt</Link> and{" "}
+        <Link href="/foreign-exchange-reserves-pakistan" className="text-pe-accent underline underline-offset-2">foreign exchange reserves</Link>.
       </p>
       <div className="mt-3">
         <FaqAccordion items={[...OVERVIEW_FAQ]} />

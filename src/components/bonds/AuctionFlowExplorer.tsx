@@ -213,7 +213,7 @@ export default function AuctionFlowExplorer({ tbills, pibs, def }: AuctionFlowEx
       {selected && (
         <div className="grid gap-3 lg:grid-cols-2">
           <div className="rounded-[var(--pe-radius)] border border-pe-border bg-pe-surface p-3.5" data-testid="flow-detail">
-            <h4 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-pe-text-3">{formatDate(selected.date)}{selected.auctionNo ? ` · auction ${selected.auctionNo}` : ""}</h4>
+            <h3 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-pe-text-3">{formatDate(selected.date)}{selected.auctionNo ? ` · auction ${selected.auctionNo}` : ""}</h3>
             <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-[14px] tabular-nums">
               <dt className="text-pe-text-3">Offered</dt><dd className="text-right text-pe-text">{bn(selected.offered)}</dd>
               <dt className="text-pe-text-3">Accepted</dt><dd className="text-right text-pe-text">{bn(selected.accepted)}</dd>
@@ -225,7 +225,7 @@ export default function AuctionFlowExplorer({ tbills, pibs, def }: AuctionFlowEx
             </dl>
           </div>
           <div className="rounded-[var(--pe-radius)] border border-pe-border bg-pe-surface p-3.5">
-            <h4 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-pe-text-3">Over the {rows.length} auctions shown</h4>
+            <h3 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-pe-text-3">Over the {rows.length} auctions shown</h3>
             <p className="mt-2 text-[14px] text-pe-text-2">
               {med !== null ? <>Bids offered were a median <strong className="font-semibold text-pe-text">{times(med)}</strong> the target{latestRatio !== null ? <>; the latest auction drew <strong className="font-semibold text-pe-text">{times(latestRatio)}</strong></> : null}. </> : "No target is published per tenor for these auctions, so bids cannot be set against it. "}
               {failedCount > 0 ? `${failedCount} of ${rows.length} had a tenor with nothing accepted.` : "Every auction accepted bids."}

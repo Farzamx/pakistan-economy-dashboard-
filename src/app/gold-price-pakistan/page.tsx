@@ -54,11 +54,11 @@ export default async function GoldPricePage() {
       canonicalPath={`/${SLUG}`}
       title="Gold Price in Pakistan"
       subtitle="The international gold price in Rupees, converted at the latest USD/PKR rate."
-      kpiLabel="Gold (Latest, International Spot Price)"
+      kpiLabel="Gold (Latest International Price)"
       kpiValue={`$${goldKpi.value}/oz`}
       kpiChange={goldKpi.change}
       kpiTrend={goldKpi.trend}
-      kpiSourceNote={`Source: ${goldKpi.source ?? "Twelve Data / Yahoo Finance"}${goldKpi.latestDate ? ` · ${goldKpi.latestDate}` : ""} — global spot price, not a local Sarafa Bazaar quote`}
+      kpiSourceNote={`Source: ${goldKpi.source ?? "Twelve Data / Yahoo Finance"}${goldKpi.latestDate ? ` · ${goldKpi.latestDate}` : ""} — international market price, not a local Sarafa Bazaar quote`}
       kpiQuality={goldKpi}
       chartTitle="Gold (USD/oz) — 10-Year Historical Trend"
       chartData={chartData}
@@ -84,7 +84,7 @@ export default async function GoldPricePage() {
       faq={[
         {
           question: "What is the gold price in Pakistan today?",
-          answer: `The international gold spot price is currently $${goldKpi.value} per troy ounce, which converts to approximately ₨${pkrPerGram.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per gram or ₨${pkrPerTola.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per tola at the latest USD/PKR rate. This is a computed conversion of the international price, not a local Sarafa Bazaar retail quote, which typically includes additional premiums.`,
+          answer: `The latest international gold price is $${goldKpi.value} per troy ounce, which converts to approximately ₨${pkrPerGram.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per gram or ₨${pkrPerTola.toLocaleString("en-PK", { maximumFractionDigits: 0 })} per tola at the latest USD/PKR rate. This is a computed conversion of the international price, not a local Sarafa Bazaar retail quote, which typically includes additional premiums.`,
         },
         {
           question: "Why might the historical chart not match the latest price?",

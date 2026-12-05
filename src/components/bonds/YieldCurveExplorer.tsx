@@ -405,7 +405,7 @@ export default function YieldCurveExplorer({ tbills, pibs, def }: YieldCurveExpl
       {/* reading panels */}
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="rounded-[var(--pe-radius)] border border-pe-border bg-pe-surface p-3.5" data-testid="curve-shape-panel">
-          <h4 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-pe-text-3">This curve</h4>
+          <h3 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-pe-text-3">This curve</h3>
           {instruments.map((ins) => {
             const b = of("B", ins);
             if (!b) return ins === "pib" && view === "pib" ? <p key={ins} className="mt-2 text-[14px] text-pe-text-2">No PIB auction on this date.</p> : null;
@@ -432,7 +432,7 @@ export default function YieldCurveExplorer({ tbills, pibs, def }: YieldCurveExpl
         </div>
 
         <div className="rounded-[var(--pe-radius)] border border-pe-border bg-pe-surface p-3.5" data-testid="curve-change-panel">
-          <h4 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-pe-text-3">{aDate ? `Change since ${formatDate(aDate)}` : "Change"}</h4>
+          <h3 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-pe-text-3">{aDate ? `Change since ${formatDate(aDate)}` : "Change"}</h3>
           {view === "both" && aRes && !aRes.pib && bRes.pib && aDate && <p className="mt-2 text-[14px] text-pe-text-2">No PIB auction within 14 days of {formatDate(aDate)}, so there is no PIB comparison for that date (SBP&apos;s detailed PIB archive starts in July 2024).</p>}
           {comparisons.length === 0 ? (
             <p className="mt-2 text-[14px] text-pe-text-2">{choice === "none" ? "Choose a date to compare with." : "No earlier auction to compare with for this selection."}</p>

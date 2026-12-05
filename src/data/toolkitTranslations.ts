@@ -296,7 +296,7 @@ const RAW: RawEntry[] = [
   },
   {
     key: "Gold",
-    what: "Spot price of gold per ounce in USD — a global safe-haven and inflation hedge.",
+    what: "International price of gold per ounce in USD — a global safe-haven and inflation hedge.",
     why: "Rising gold signals global uncertainty and increases Pakistan's import costs (Pakistan is a large gold consumer).",
     how: ["Rising = Global risk aversion or inflation fears", "Falling = Investor confidence improving", "Pakistan's household gold holdings are very large"],
     uWhat: "Sone ki qeemat per ounce, USD mein — duniya ka safe-haven aur Mehengai se bachne ka zariya.",
@@ -305,7 +305,7 @@ const RAW: RawEntry[] = [
   },
   {
     key: "Silver",
-    what: "Spot price of silver per ounce — both a precious metal and industrial material (electronics, solar).",
+    what: "International price of silver per ounce — both a precious metal and industrial material (electronics, solar).",
     why: "Tracks gold as a sentiment signal but is more volatile and sensitive to manufacturing trends.",
     how: ["Rising with gold = Safe-haven demand", "Rising faster than gold = Industrial demand pickup", "Gold/Silver ratio above 80 = Silver historically cheap"],
     uWhat: "Chandi ki qeemat per ounce — yeh ek qeemti dhaat bhi hai aur industrial material bhi (electronics, solar).",

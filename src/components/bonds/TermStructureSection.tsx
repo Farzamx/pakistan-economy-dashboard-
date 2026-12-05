@@ -65,7 +65,7 @@ export default function TermStructureSection({ tbills, pibs, def }: TermStructur
           Of {tSlopes.length} auctions with a slope: <strong className="font-semibold text-pe-text">{counts.inverted}</strong> inverted, <strong className="font-semibold text-pe-text">{counts.flat}</strong> flat, <strong className="font-semibold text-pe-text">{counts.upward}</strong> upward-sloping.
         </p>
         {longestInverted.length > 0 && (
-          <div className="mt-3 overflow-x-auto">
+          <div className="mt-3 overflow-x-auto" role="region" aria-label="Longest inverted runs" tabIndex={0}>
             <table className="w-full min-w-[420px] border-collapse text-left text-[13px] tabular-nums">
               <caption className="pb-1 text-left text-[13px] font-medium text-pe-text-2">Longest inverted runs</caption>
               <thead>

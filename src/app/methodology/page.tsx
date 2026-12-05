@@ -201,15 +201,17 @@ export default function MethodologyPage() {
 
             <SourceCard name="Markets, exchange rates and US data">
               <Field label="What's taken">
-                Gold, silver, Brent and WTI crude oil, natural gas, the US Dollar Index and the US 10-year Treasury yield
-                come from commercial market-data services (Yahoo Finance, with Twelve Data for some metals and the dollar
-                index). PKR cross-rates against the euro, pound and riyal come from Yahoo Finance; the US federal funds
-                rate and US CPI inflation come from FRED, the St. Louis Fed&apos;s public database, which also backs some
-                commodity series when a market feed is unavailable.
+                Gold, silver, Brent and WTI crude oil, natural gas and the US Dollar Index come from market-data
+                services, mainly Yahoo Finance; for the metals and energy these are exchange futures prices, not spot or
+                local prices, and FRED daily series stand in for energy if that feed is unavailable. PKR cross-rates against
+                the euro, pound and riyal come from Yahoo Finance. The US 10-year Treasury yield, the federal funds rate
+                and US CPI inflation come from FRED, the St. Louis Fed&apos;s public database. Each page names the source
+                actually used.
               </Field>
               <Field label="How often">
                 Market quotes are refreshed about once an hour while markets are open; they are delayed quotes, not a
-                tick-by-tick feed, and should not be used for trading. FRED series are monthly and are collected weekly.
+                tick-by-tick feed, and should not be used for trading. FRED publishes the US interest rates daily, with a lag of
+                a day or more, and US CPI monthly.
               </Field>
               <Field label="How it's transformed">
                 Shown as published by the provider. Gold in Pakistani rupees per tola is PEIC&apos;s own conversion of

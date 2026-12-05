@@ -30,8 +30,9 @@ const AppShell = dynamic(() => import("@/components/AppShell"));
 
 // WHICH CHROME (growth phase, 2 Dec 2026; docs/peic-technical-quality-audit.md). The choice used to be made from usePathname(). On Vercel, when the
 // root route "/" was regenerated at runtime, the server rendered the app header around the landing page (the build-time copy and "/home" were right), so
-// the browser logged React error #418 and a visitor without JavaScript saw the app header above the marketing hero. Whatever pathname value the
-// regeneration used, it was not "/". The choice is now made from the ROUTE TREE (useSelectedLayoutSegments), which describes which page was rendered
+// the browser logged React error #418 and a visitor without JavaScript saw the app header above the marketing hero. Vercel regenerates the root route
+// with the server pathname "/index" (read from the live page's flight data, "c":["","index"], on 4 Dec 2026), which was not in the marketing list; the
+// route tree in the same data is still the root page. The choice is now made from the ROUTE TREE (useSelectedLayoutSegments), which describes which page was rendered
 // and does not depend on the URL string: "/" has no child segment, the other marketing pages have exactly one.
 export const MARKETING_SEGMENTS: ReadonlySet<string> = new Set(["home", "about", "contact", "methodology"]);
 

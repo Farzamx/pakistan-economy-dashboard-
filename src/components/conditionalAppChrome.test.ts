@@ -1,6 +1,7 @@
 // Which chrome a page gets must not depend on the URL string (growth phase, 2 Dec 2026). On Vercel, regenerating the root route "/" at runtime rendered the
 // app header around the marketing landing page (React error #418, and the header above the hero without JavaScript). The decision now comes from the route
 // tree. These tests pin that: marketing routes are recognised from their segments, whatever pathname the server happens to see.
+// Proven on Production (4 Dec 2026): the regenerated "/" was rendered with pathname "/index" while its route tree was the root page.
 import fs from "node:fs";
 import path from "node:path";
 import { createElement } from "react";

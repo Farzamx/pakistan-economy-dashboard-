@@ -183,8 +183,53 @@ describe("ops/ingestion-wrapper/run-ingestion.cmd (an owner-run file; nothing re
     expect(cmd).toMatch(/scripts[\\/]%SCRIPT%\.ts/);
     expect(cmd.replace(/^rem .*$/gim, "")).not.toMatch(/\bset\s*$|echo\s+%[A-Z_]*(KEY|SECRET|TOKEN)|NOTIFICATION_WORKER_SECRET|FRED_API_KEY|SERVICE_ROLE/im);
   });
+  it("waits with ping, not timeout (timeout exits at once when input is redirected, which would skip the network wait unattended)", () => {
+    const code = cmd.replace(/^rem .*$/gim, "");
+    expect(code).not.toMatch(/^s*timeouts/im);
+    expect(code).toMatch(/ping -n 11 127.0.0.1/);
+  });
+
   it("is not referenced by any committed task definition or script (the owner opts in)", () => {
     const xml = read("ops/scheduled-tasks/peic-pbs-cpi-groups-ingestion.xml");
     expect(xml).not.toMatch(/run-ingestion\.cmd/);
+  });
+});
+
+// Pre-deployment review (4 Dec 2026): the earlier tests checked that guidance EXISTS, not that it agrees with what the page shows. These encode the
+// errors that review found by reading each page's figure and its code.
+describe("indicator guidance agrees with what each page actually shows", () => {
+  const prof = (p: string) => getIndicatorProfile(p)!;
+
+  it("signed balances (negative = deficit): a higher figure is the SMALLER deficit, never the larger one", () => {
+    for (const p of ["/pakistan-fiscal-deficit", "/current-account-deficit-pakistan", "/pakistan-trade-deficit"]) {
+      expect(prof(p).reading.higher, p).toMatch(/smaller (trade )?deficit/);
+      expect(prof(p).reading.higher, p).not.toMatch(/larger deficit|wider (trade )?deficit/);
+      expect(prof(p).reading.lower, p).toMatch(/larger deficit|wider trade deficit/);
+    }
+  });
+
+  it("the FDI page shows NET foreign direct investment, and the guidance says so", () => {
+    expect(read("src/app/fdi-in-pakistan/page.tsx")).toMatch(/Net FDI/);
+    const f = prof("/fdi-in-pakistan");
+    expect(f.methodology!.join(" ")).toMatch(/net foreign direct investment/);
+    expect(JSON.stringify(f)).not.toMatch(/Inflows are not net investment/);
+  });
+
+  it("inflation pages: a lower rate means slower price rises, not cheaper goods", () => {
+    for (const p of ["/pakistan-food-inflation", "/weekly-inflation-pakistan", "/pakistan-core-inflation"]) expect(prof(p).reading.lower, p).toMatch(/slowly|still rise/);
+  });
+
+  it("no claim that the State Bank targets core inflation (its target is for headline CPI)", () => {
+    expect(read("src/app/pakistan-core-inflation/page.tsx")).not.toMatch(/State Bank targets|SBP targets/);
+    expect(prof("/pakistan-core-inflation").reading.higher).not.toMatch(/targets/);
+  });
+
+  it("gold and silver are not called spot prices (the source today is COMEX futures)", () => {
+    for (const f of ["src/app/gold-price-pakistan/page.tsx", "src/app/silver-price-pakistan/page.tsx"]) expect(read(f), f).not.toMatch(/spot price|International Spot/i);
+    for (const p of ["/gold-price-pakistan", "/silver-price-pakistan"]) expect(prof(p).methodology!.join(" "), p).toMatch(/futures/);
+  });
+
+  it("energy pages say which source stands in when the futures quote is unavailable", () => {
+    for (const p of ["/brent-crude-oil-price", "/wti-crude-oil-price", "/natural-gas-price"]) expect(prof(p).methodology!.join(" "), p).toMatch(/FRED/);
   });
 });

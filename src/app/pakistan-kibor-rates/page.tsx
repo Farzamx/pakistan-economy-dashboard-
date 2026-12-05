@@ -72,7 +72,7 @@ export default function KiborPage() {
         <>
           The Karachi Interbank Offered Rate (KIBOR) is the rate at which banks in Pakistan offer to lend to each other, from one week to one year. It is the
           benchmark most variable-rate loans are priced on. It follows the{" "}
-          <Link href="/pakistan-interest-rate" className="text-pe-accent hover:underline">SBP policy rate</Link> closely but is quoted by banks, not set by
+          <Link href="/pakistan-interest-rate" className="text-pe-accent underline underline-offset-2">SBP policy rate</Link> closely but is quoted by banks, not set by
           the State Bank.
         </>
       }

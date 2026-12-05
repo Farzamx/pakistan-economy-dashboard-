@@ -90,7 +90,7 @@ function Section({ title, links }: { title: React.ReactNode; links: { href: stri
                 rel={members ? "nofollow" : undefined}
                 className="block text-sm text-white/65 light:text-slate-600 hover:text-neon-blue transition-colors"
               >
-                {link.label} →{members && <span className="ms-1.5 text-xs text-white/40 light:text-slate-400">members</span>}
+                {link.label} →{members && <span className="ms-1.5 text-xs text-white/40 light:text-slate-500">members</span>}
               </Link>
             </li>
           );
@@ -134,11 +134,11 @@ export default function SiteMapPage() {
         <div className="flex items-center justify-between">
           <Link
             href="/overview"
-            className="flex items-center gap-2 text-xs font-medium text-white/50 light:text-slate-500 transition-colors hover:text-white light:hover:text-slate-900"
+            className="flex items-center gap-2 text-xs font-medium text-white/50 light:text-slate-600 transition-colors hover:text-white light:hover:text-slate-900"
           >
             <span aria-hidden="true">←</span> {SITE_NAME}
           </Link>
-          <span className="min-w-0 shrink break-all text-right text-[11px] uppercase tracking-widest text-white/25 light:text-slate-400">
+          <span className="min-w-0 shrink break-all text-right text-[11px] uppercase tracking-widest text-white/25 light:text-slate-600">
             pakeconintel.com/site-map
           </span>
         </div>
