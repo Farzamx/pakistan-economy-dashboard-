@@ -21,10 +21,12 @@ export interface ConfirmationPageOptions {
   buttonHref?: string;
   secondaryButtonLabel?: string;
   secondaryButtonHref?: string;
+  /** One button that POSTs a hidden `token` field: for steps that must not happen just because a link was opened. */
+  form?: { action: string; token: string; submitLabel: string };
 }
 
 function escapeHtml(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 export function renderConfirmationPage(opts: ConfirmationPageOptions): string {
@@ -37,6 +39,11 @@ export function renderConfirmationPage(opts: ConfirmationPageOptions): string {
   const buttons: string[] = [];
   if (opts.buttonLabel && opts.buttonHref) buttons.push(`<a href="${opts.buttonHref}" class="btn btn-primary">${escapeHtml(opts.buttonLabel)}</a>`);
   if (opts.secondaryButtonLabel && opts.secondaryButtonHref) buttons.push(`<a href="${opts.secondaryButtonHref}" class="btn btn-secondary">${escapeHtml(opts.secondaryButtonLabel)}</a>`);
+  if (opts.form) {
+    buttons.push(
+      `<form method="post" action="${escapeHtml(opts.form.action)}"><input type="hidden" name="token" value="${escapeHtml(opts.form.token)}"><button type="submit" class="btn btn-primary">${escapeHtml(opts.form.submitLabel)}</button></form>`,
+    );
+  }
   if (buttons.length === 0) buttons.push(`<a href="https://www.pakeconintel.com/economic-calendar" class="link">Back to the Economic Calendar</a>`);
 
   return `<!DOCTYPE html>
@@ -66,6 +73,8 @@ export function renderConfirmationPage(opts: ConfirmationPageOptions): string {
   .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 26px; }
   .btn { display: inline-block; padding: 13px 28px; border-radius: 10px; font-weight: 700; font-size: 14px; text-decoration: none; }
   .btn-primary { background: #38bdf8; color: #05060f; }
+  .actions form { flex: 1; margin: 0; }
+  button.btn { width: 100%; border: 0; cursor: pointer; font-family: inherit; }
   .btn-secondary { background: transparent; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); }
   .btn:focus-visible { outline: 2px solid #38bdf8; outline-offset: 3px; }
   .link { display: inline-block; margin-top: 20px; font-size: 13px; color: #6b7280; text-decoration: underline; }

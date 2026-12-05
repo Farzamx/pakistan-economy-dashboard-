@@ -1,70 +1,41 @@
-import { NextResponse } from "next/server";
-import { createPublicDataClient } from "@/lib/supabase/publicDataClient";
-import { subscribeEmail } from "@/lib/notifications/subscribers";
+import { after, NextResponse } from "next/server";
+import { requestSubscription } from "@/lib/notifications/subscribers";
+import { clientIp } from "@/lib/notifications/clientIp";
 
-// The Subscription Experience feature's public entry point — the only HTTP
-// route that can trigger subscribeEmail() (which sends a real email via
-// Resend), so it's the one genuinely new endpoint this feature needs.
-// subscribe_email itself (the RPC) has no rate limiting of its own — it's
-// a narrow, idempotent primitive, not a gatekeeper — so this route enforces
-// it before ever calling through, via check_subscribe_rate_limit()
-// (0015_subscribe_rate_limiting.sql): max 5 attempts per IP per 10
-// minutes, max 1 attempt per email per 60 seconds. Both are durable
-// (table-backed), not in-memory, since this runs across many independent
-// Vercel serverless instances that share no memory.
-
-interface RateLimitResult {
-  allowed: boolean;
-  reason?: "ip_rate_limited" | "email_cooldown";
-  retry_after_seconds?: number;
-}
-
-function getClientIp(request: Request): string {
-  // Vercel sets x-forwarded-for to "client, proxy1, proxy2..." — the first
-  // entry is the original client. Falls back to a constant rather than a
-  // per-request-random value so a missing header still groups requests
-  // together under the rate limit instead of silently bypassing it.
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) return forwardedFor.split(",")[0].trim();
-  return request.headers.get("x-real-ip") ?? "unknown";
-}
+// The subscription form's endpoint (members only: src/lib/accessPolicy.ts). The rate limits live inside the database function that records the request
+// (supabase/proposed/0060a), so they apply to every caller and are shared by all server instances.
+//
+// Every accepted request gets the SAME answer, whether the address is new, pending, confirmed or unsubscribed, and the e-mail is sent after the response so
+// that its duration says nothing either.
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const MAX_EMAIL_LENGTH = 254;
+
+const failure = (error: string, status: number) => NextResponse.json({ success: false, error }, { status });
 
 export async function POST(request: Request) {
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ success: false, error: "invalid_request" }, { status: 400 });
+    return failure("invalid_request", 400);
   }
 
-  const email = typeof (body as { email?: unknown })?.email === "string" ? (body as { email: string }).email.trim() : "";
-  if (!email || !EMAIL_PATTERN.test(email)) {
-    return NextResponse.json({ success: false, error: "invalid_email" }, { status: 400 });
-  }
+  const raw = (body as { email?: unknown } | null)?.email;
+  const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (email.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(email)) return failure("invalid_email", 400);
 
-  const ip = getClientIp(request);
-  const supabase = createPublicDataClient();
-  const { data: rateLimitData, error: rateLimitError } = await supabase.rpc("check_subscribe_rate_limit", { p_ip: ip, p_email: email });
+  const result = await requestSubscription({ email, ip: clientIp(request), source: "economic-calendar-page" });
 
-  if (rateLimitError) {
-    console.error(`[Subscribe] check_subscribe_rate_limit failed: ${rateLimitError.message}`);
-    return NextResponse.json({ success: false, error: "server_error" }, { status: 500 });
-  }
-
-  const rateLimit = rateLimitData as RateLimitResult;
-  if (!rateLimit.allowed) {
+  if (result.outcome === "invalid_email") return failure("invalid_email", 400);
+  if (result.outcome === "error") return failure("server_error", 500);
+  if (result.outcome === "rate_limited") {
     return NextResponse.json(
-      { success: false, error: rateLimit.reason, retryAfterSeconds: rateLimit.retry_after_seconds },
-      { status: 429, headers: rateLimit.retry_after_seconds ? { "Retry-After": String(rateLimit.retry_after_seconds) } : undefined },
+      { success: false, error: result.reason, retryAfterSeconds: result.retryAfterSeconds },
+      { status: 429, headers: result.retryAfterSeconds ? { "Retry-After": String(result.retryAfterSeconds) } : undefined },
     );
   }
 
-  const result = await subscribeEmail(email, "economic-calendar-page");
-  if (!result.success) {
-    return NextResponse.json({ success: false, error: result.error ?? "subscribe_failed" }, { status: 400 });
-  }
-
-  return NextResponse.json({ success: true, alreadyVerified: result.alreadyVerified ?? false });
+  if (result.deliver) after(result.deliver);
+  return NextResponse.json({ success: true });
 }

@@ -282,7 +282,6 @@ export interface Translations {
     audienceText: string;
     errInvalidEmail: string; errTooMany: string; errAlreadyConfirmed: string;
     errBlocked: string; errServer: string; tryAgainIn: string;
-    alreadySubscribed: string; alreadySubscribedDesc: string;
     checkInbox: string; checkInboxDesc: string;
     resent: string; resending: string; resendBtn: string; changeEmail: string;
     privacyNote: string; manageLink: string; managePrompt: string;

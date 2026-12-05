@@ -21,6 +21,9 @@ const DEFAULT_REPLY_TO = "farzamarif786@gmail.com";
 
 let cachedClient: Resend | null = null;
 
+/** For log lines only: the mail service can quote an address inside an error message. */
+const withoutAddresses = (text: string) => text.replace(/[^\s<>"'(),;:]+@[^\s<>"'(),;:]+/g, "[address]");
+
 function getClient(): Resend {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
@@ -105,15 +108,15 @@ export async function sendEmail(params: SendEmailParams, idempotencyKey?: string
     );
 
     if (error) {
-      console.error(`[Email] Send failed: ${error.message}`);
+      console.error(`[Email] Send failed: ${withoutAddresses(error.message)}`);
       return { success: false, error: error.message };
     }
 
-    console.log(`[Email] Sent — id=${data?.id} to=${Array.isArray(params.to) ? params.to.join(",") : params.to}`);
+    console.log(`[Email] Sent — id=${data?.id}`); // never the address: logs are not a place for personal data
     return { success: true, id: data?.id };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error(`[Email] Send failed: ${message}`);
+    console.error(`[Email] Send failed: ${withoutAddresses(message)}`);
     return { success: false, error: message };
   }
 }
@@ -191,7 +194,7 @@ export async function sendEmailBatch(items: BatchEmailItem[], batchIdempotencyKe
           await sleep(delay);
           continue;
         }
-        console.warn(`[Email] Batch send failed (${items.length} emails): ${error.message} — falling back to individual sends`);
+        console.warn(`[Email] Batch send failed (${items.length} emails): ${withoutAddresses(error.message)} — falling back to individual sends`);
         return await sendIndividually(items);
       }
 
@@ -199,7 +202,7 @@ export async function sendEmailBatch(items: BatchEmailItem[], batchIdempotencyKe
       return items.map((item, i) => ({ key: item.key, success: true, id: data?.data[i]?.id }));
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      console.warn(`[Email] Batch send threw (${items.length} emails): ${message} — falling back to individual sends`);
+      console.warn(`[Email] Batch send threw (${items.length} emails): ${withoutAddresses(message)} — falling back to individual sends`);
       return await sendIndividually(items);
     }
   }

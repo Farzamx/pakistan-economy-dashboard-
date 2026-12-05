@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSafeReducedMotion } from "@/hooks/useSafeReducedMotion";
 import { useLanguage } from "@/components/LanguageProvider";
 
-type Phase = "form" | "success" | "already-verified";
+type Phase = "form" | "success";
 type FormStatus = "idle" | "submitting" | "error";
 type ResendStatus = "idle" | "sending" | "sent" | "error";
 
@@ -17,7 +17,6 @@ interface ErrorInfo {
 
 interface SubscribeResponse {
   success: boolean;
-  alreadyVerified?: boolean;
   error?: string;
   retryAfterSeconds?: number;
 }
@@ -27,7 +26,7 @@ const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ERROR_MESSAGES: Record<string, string> = {
   invalid_email: "That doesn't look like a valid email address.",
   ip_rate_limited: "Too many attempts from this connection. Please try again in a few minutes.",
-  email_cooldown: "A verification email was just sent to this address. Please check your inbox before requesting another.",
+  email_cooldown: "That address was just submitted. Please wait a minute before asking again.",
   server_error: "Something went wrong on our end. Please try again shortly.",
   subscribe_failed: "We couldn't process that subscription. Please try again.",
 };
@@ -49,11 +48,13 @@ const phaseTransition = { duration: 0.35, ease: "easeOut" as const };
  * new endpoint this feature needed, POST /api/subscribers/subscribe
  * (rate-limited server-side; see that route and
  * 0015_subscribe_rate_limiting.sql). No client accounts, no preferences —
- * an email address is the entire signup surface.
+ * an email address is the entire signup surface. The server answers every
+ * accepted address the same way, so this form never says whether an address
+ * is already subscribed.
  *
  * `phase` and the form/resend statuses are deliberately separate state:
- * once a submission succeeds, `phase` moves to "success" (or
- * "already-verified") and STAYS there — a later "Resend" click only
+ * once a submission succeeds, `phase` moves to "success" and STAYS
+ * there — a later "Resend" click only
  * toggles `resendStatus`, so the success screen never flips back to
  * showing the email input while a resend is in flight.
  */
@@ -71,7 +72,7 @@ export default function SubscriptionForm() {
   const errorId = useId();
   const prefersReducedMotion = useSafeReducedMotion();
 
-  async function postSubscribe(targetEmail: string): Promise<{ ok: true; alreadyVerified: boolean } | { ok: false; error: ErrorInfo }> {
+  async function postSubscribe(targetEmail: string): Promise<{ ok: true } | { ok: false; error: ErrorInfo }> {
     try {
       const res = await fetch("/api/subscribers/subscribe", {
         method: "POST",
@@ -80,7 +81,7 @@ export default function SubscriptionForm() {
       });
       const data: SubscribeResponse = await res.json();
       if (!res.ok || !data.success) return { ok: false, error: describeError(data) };
-      return { ok: true, alreadyVerified: data.alreadyVerified ?? false };
+      return { ok: true };
     } catch {
       return { ok: false, error: { message: "Couldn't reach the server. Please check your connection and try again." } };
     }
@@ -109,7 +110,7 @@ export default function SubscriptionForm() {
       }
       setSubmittedEmail(trimmed);
       setFormStatus("idle");
-      setPhase(result.alreadyVerified ? "already-verified" : "success");
+      setPhase("success");
     });
   }
 
@@ -147,51 +148,36 @@ export default function SubscriptionForm() {
 
   return (
     <AnimatePresence mode="wait" initial={false}>
-      {phase === "success" || phase === "already-verified" ? (
+      {phase === "success" ? (
         <motion.div key="result" {...animProps} className="flex flex-col gap-4 text-center" role="status" aria-live="polite">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-sky-400/10 text-3xl" aria-hidden="true">
-            {phase === "already-verified" ? "✅" : "📩"}
+            📩
           </div>
-          {phase === "already-verified" ? (
-            <>
-              <h3 className="text-lg font-semibold text-white">{t("subscription.alreadySubscribed")}</h3>
-              <p className="text-sm leading-relaxed text-slate-400">
-                <span className="font-medium text-slate-200">{submittedEmail}</span> {t("subscription.alreadySubscribedDesc")}
-              </p>
-            </>
-          ) : (
-            <>
-              <h3 className="text-lg font-semibold text-white">{t("subscription.checkInbox")}</h3>
-              <p className="text-sm leading-relaxed text-slate-400">
-                {t("subscription.checkInboxDesc")} <span className="font-medium text-slate-200">{submittedEmail}</span>.
-              </p>
-            </>
-          )}
+          <h3 className="text-lg font-semibold text-white">{t("subscription.checkInbox")}</h3>
+          <p className="text-sm leading-relaxed text-slate-400">
+            {t("subscription.checkInboxDesc")} <span className="font-medium text-slate-200">{submittedEmail}</span>.
+          </p>
 
-          {phase === "success" && (
-            <div aria-live="polite">
-              {resendStatus === "sent" && <p className="text-sm text-emerald-400">{t("subscription.resent")}</p>}
-              {resendStatus === "error" && resendError && (
-                <p role="alert" className="text-sm text-rose-400">
-                  {resendError.message}
-                  {resendError.retryAfterSeconds ? formatRetry(resendError.retryAfterSeconds) : ""}
-                </p>
-              )}
-            </div>
-          )}
+          <div aria-live="polite">
+            {resendStatus === "sent" && <p className="text-sm text-emerald-400">{t("subscription.resent")}</p>}
+            {resendStatus === "error" && resendError && (
+              <p role="alert" className="text-sm text-rose-400">
+                {resendError.message}
+                {resendError.retryAfterSeconds ? formatRetry(resendError.retryAfterSeconds) : ""}
+              </p>
+            )}
+          </div>
 
           <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:justify-center">
-            {phase === "success" && (
-              <button
-                type="button"
-                onClick={handleResend}
-                disabled={resendStatus === "sending"}
-                aria-busy={resendStatus === "sending"}
-                className="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-3 text-sm font-medium text-slate-300 transition-colors hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {resendStatus === "sending" ? t("subscription.resending") : t("subscription.resendBtn")}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={resendStatus === "sending"}
+              aria-busy={resendStatus === "sending"}
+              className="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-3 text-sm font-medium text-slate-300 transition-colors hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {resendStatus === "sending" ? t("subscription.resending") : t("subscription.resendBtn")}
+            </button>
             <button
               type="button"
               onClick={handleChangeEmail}
