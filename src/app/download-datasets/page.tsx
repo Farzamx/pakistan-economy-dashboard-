@@ -66,7 +66,8 @@ export default async function DownloadDatasetsPage() {
   const downloadable = rows.filter((r) => r.observations > 0).length;
 
   return (
-    <div className="min-h-screen w-full bg-pe-bg">
+    // The page's one <main> landmark and the target of the header's "Skip to main content" link (#main-content).
+    <main id="main-content" tabIndex={-1} className="min-h-screen w-full bg-pe-bg">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-3 py-6 sm:px-4 lg:gap-10 lg:px-6">
         <header className="flex flex-col gap-4 border-b border-pe-border pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -106,6 +107,6 @@ export default async function DownloadDatasetsPage() {
 
         <UnavailableSeries />
       </div>
-    </div>
+    </main>
   );
 }

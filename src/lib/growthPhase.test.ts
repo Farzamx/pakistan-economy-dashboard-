@@ -158,8 +158,11 @@ describe("accessibility: the skip link has a target and every app page has one m
   });
 
   it("the shared layouts use a real <main> element and keep the page header inside it", () => {
-    for (const f of ["src/components/seo/SeoPageLayout.tsx", "src/components/seo/DataPageShell.tsx", "src/app/inflation-rate-pakistan/page.tsx", "src/app/pakistan-interest-rate/page.tsx", "src/app/pakistan-bond-yields/page.tsx"]) {
+    // /download-datasets: found without a landmark in the signed-in Preview check (5 Dec 2026).
+    for (const f of ["src/components/seo/SeoPageLayout.tsx", "src/components/seo/DataPageShell.tsx", "src/app/inflation-rate-pakistan/page.tsx", "src/app/pakistan-interest-rate/page.tsx", "src/app/pakistan-bond-yields/page.tsx", "src/app/download-datasets/page.tsx"]) {
       const src = read(f);
+      const markup = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, ""); // comments may mention the element
+      expect((markup.match(/<main\b/g) ?? []).length, f).toBe(1);
       expect(src, f).toMatch(/<main id="main-content" tabIndex=\{-1\}/);
       expect(src, f).toMatch(/<\/main>/);
     }

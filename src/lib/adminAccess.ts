@@ -54,6 +54,20 @@ export function decideAdminAccess(user: AdminCandidate | null | undefined, admin
 }
 
 /**
+ * Called by the admin section's LAYOUT (src/app/admin/layout.tsx), which renders OUTSIDE the section's loading boundary (src/app/admin/loading.tsx).
+ * A check inside the page runs only after that boundary's skeleton has been sent, and once anything is sent the status is fixed at 200, so a
+ * non-administrator got the not-found page with HTTP 200. Refusing here, before anything is streamed, gives a real HTTP 404.
+ * Only the "denied" outcome is handled here. A guest is left to the page's requireAdmin, which knows the page path and sends the guest to sign in;
+ * the proxy normally redirects guests before this runs. The pages MUST keep their own requireAdmin call as their first statement: a layout and its page
+ * render in parallel, so this check sets the status code but cannot stop a page's output from reaching the response. requireAdmin is the content gate.
+ */
+export async function refuseNonAdministrator(): Promise<void> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (decideAdminAccess(user).outcome === "denied") notFound();
+}
+
+/**
  * Call first in an administrator page. Returns only for the confirmed administrator; otherwise it redirects a guest to /login?redirect=<path> or throws the
  * ordinary not-found. `path` is the page's own path (for the return trip after signing in). Returns the administrator's own e-mail address, which a page may
  * show to that administrator (never the id).

@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
   notFound: () => { h.calls.push("notFound"); throw new Error("NEXT_NOT_FOUND"); },
 }));
 
-import { configuredAdminUserId, decideAdminAccess, requireAdmin, type AdminCandidate } from "./adminAccess";
+import { configuredAdminUserId, decideAdminAccess, refuseNonAdministrator, requireAdmin, type AdminCandidate } from "./adminAccess";
 
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const OTHER_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -128,6 +128,38 @@ describe("requireAdmin (what an admin page does)", () => {
   });
 });
 
+describe("refuseNonAdministrator (what the admin layout does, before the loading boundary)", () => {
+  beforeEach(() => { h.calls.length = 0; h.user = null; vi.stubEnv("ADMIN_USER_ID", ADMIN_ID); });
+
+  it("gives an ordinary registered user not-found", async () => {
+    h.user = admin({ id: OTHER_ID });
+    await expect(refuseNonAdministrator()).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(h.calls).toEqual(["notFound"]);
+  });
+
+  it("gives an unconfirmed administrator not-found", async () => {
+    h.user = admin({ email_confirmed_at: null });
+    await expect(refuseNonAdministrator()).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("gives everyone not-found when ADMIN_USER_ID is not set", async () => {
+    vi.stubEnv("ADMIN_USER_ID", "");
+    h.user = admin();
+    await expect(refuseNonAdministrator()).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("leaves a guest to the page (which sends them to sign in with the return path)", async () => {
+    await expect(refuseNonAdministrator()).resolves.toBeUndefined();
+    expect(h.calls).toEqual([]);
+  });
+
+  it("lets the confirmed administrator through", async () => {
+    h.user = admin();
+    await expect(refuseNonAdministrator()).resolves.toBeUndefined();
+    expect(h.calls).toEqual([]);
+  });
+});
+
 describe("the administrator pages and the id's confinement to the server", () => {
   const SRC = path.resolve(__dirname, "..");
   const read = (rel: string) => fs.readFileSync(path.join(SRC, rel), "utf8");
@@ -153,6 +185,22 @@ describe("the administrator pages and the id's confinement to the server", () =>
     expect(src).not.toMatch(/ADMIN_EMAIL|adminEmail|user\.email !==/);
     // the guard runs before anything is fetched for the page
     expect(src.indexOf("requireAdmin(")).toBeLessThan(src.indexOf("getSystemHealthSnapshot()") === -1 ? Number.MAX_SAFE_INTEGER : src.indexOf("getSystemHealthSnapshot()"));
+  });
+
+  it("the admin section's layout refuses non-administrators before the loading boundary (real HTTP 404, not a streamed 200)", () => {
+    const src = code(path.join(SRC, "app/admin/layout.tsx"));
+    expect(src).toMatch(/await refuseNonAdministrator\(\)/);
+    expect(src).not.toMatch(/Suspense|"use client"/);
+    expect(src.indexOf("await refuseNonAdministrator()")).toBeLessThan(src.indexOf("return children"));
+    // the loading boundary is still there for administrators, and the layout is a sibling of it, not inside a page
+    expect(fs.existsSync(path.join(SRC, "app/admin/loading.tsx"))).toBe(true);
+  });
+
+  it.each(["app/admin/system-health/page.tsx", "app/admin/sync-status/page.tsx"])("%s still calls requireAdmin as the first statement of the page (the layout cannot stop a parallel-rendered page's output)", (f) => {
+    const src = code(path.join(SRC, f));
+    const body = src.slice(src.indexOf("export default async function"));
+    const firstStatement = body.slice(body.indexOf("{") + 1).trim().split(/;\s*\n/)[0];
+    expect(firstStatement).toMatch(/await requireAdmin\("\/admin\/(system-health|sync-status)"\)/);
   });
 
   it("ADMIN_USER_ID is read in exactly one source file, and is never a NEXT_PUBLIC variable", () => {
