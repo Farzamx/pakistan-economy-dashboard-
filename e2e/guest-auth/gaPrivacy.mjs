@@ -90,7 +90,7 @@ console.log(`GA privacy against ${BASE} (build ID ${BUILD_ID})`);
   const ctx = await newCtx(); const page = await ctx.newPage();
   await page.goto(`${BASE}/login`, { waitUntil: "domcontentloaded", timeout: 240000 });
   await page.locator('input[name="email"]').fill(MEMBER.email); await page.locator('input[name="password"]').fill(MEMBER.password);
-  await page.locator('button[type="submit"]').click();
+  await page.locator('form:has(input[name="password"]) button[type="submit"]').click();
   await page.waitForURL((u) => u.pathname !== "/login", { timeout: 120000, waitUntil: "commit" }); await page.waitForTimeout(1500);
   const h0 = hits.length;
   await page.goto(`${BASE}/subscriptions/manage?token=${SECRET}#${FRAG}`, { waitUntil: "load", timeout: 240000 });

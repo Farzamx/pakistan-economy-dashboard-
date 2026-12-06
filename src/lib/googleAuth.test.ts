@@ -110,7 +110,7 @@ describe("probeAuthorizeUrl", () => {
     expect(await probe(() => { throw new Error("boom"); })).toBe("failed");
   });
   it("requests the URL once, without following redirects", async () => {
-    const f = vi.fn(async (_url: string, _init?: RequestInit) => new Response(null, { status: 302 }));
+    const f = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => new Response(null, { status: 302 }));
     await probeAuthorizeUrl(url, f as unknown as typeof fetch);
     expect(f).toHaveBeenCalledTimes(1);
     expect(f.mock.calls[0][1]).toMatchObject({ redirect: "manual", method: "GET" });

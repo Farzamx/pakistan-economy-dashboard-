@@ -23,6 +23,8 @@ const CHROME = process.env.PEIC_E2E_CHROME ?? "C:/Program Files/Google/Chrome/Ap
 const NAV_JSON = process.env.PEIC_E2E_NAV_JSON ?? path.join(process.env.PEIC_E2E_OUT ?? path.join(os.tmpdir(), "peic-e2e"), "nav-links.json");
 const NAV = fs.existsSync(NAV_JSON) ? JSON.parse(fs.readFileSync(NAV_JSON, "utf8")).map((x) => x.split("#")[0]).filter((x) => x && x !== "/home") : [];
 const MEMBER = { email: "member@peic.test", password: "correct-horse-1" };
+// The e-mail/password form's own submit button. With Google sign-in switched on there is a second submit button (in its own form), so a bare button[type="submit"] would be ambiguous.
+const PASSWORD_SUBMIT = 'form:has(input[name="password"]) button[type="submit"]';
 const RESTORED = ["/pakistan-core-inflation", "/pakistan-food-inflation", "/fed-funds-rate", "/budget/where-does-tax-money-go", "/budget/debt-servicing-vs-defence"];
 const NAMED = ["/overview", "/pakistan-bond-yields", "/budget", "/download-datasets", "/macro-intelligence", "/comparisons", "/decision-support-lab", "/economic-calendar", "/pakistan-interest-rate", ...RESTORED];
 
@@ -210,13 +212,13 @@ const resultLink = (page, href) => page.locator(`[role="listbox"] a[href="${href
   // invalid login
   await page.goto(`${BASE}/login?redirect=${encodeURIComponent("/budget?tab=sankey")}`, { waitUntil: "domcontentloaded" });
   await page.locator('input[name="email"]').fill(MEMBER.email); await page.locator('input[name="password"]').fill("wrong-password");
-  await page.locator('button[type="submit"]').click(); await page.waitForTimeout(2200);
+  await page.locator(PASSWORD_SUBMIT).click(); await page.waitForTimeout(2200);
   check(pathOf(page) === "/login" && /invalid login credentials/i.test(await page.locator("body").innerText()), "an invalid login shows an error and stays on /login");
   check((await ctx.cookies()).filter((c) => /^sb-.*-auth-token/.test(c.name)).length === 0, "…and sets no session cookie");
   check((await page.locator('input[name="email"]').count()) === 1 && /redirect=%2Fbudget%3Ftab%3Dsankey/.test(page.url()), "…and keeps the requested destination in the address");
   // valid login returns to the typed URL, query included
   await page.locator('input[name="email"]').fill(MEMBER.email); await page.locator('input[name="password"]').fill(MEMBER.password);
-  await page.locator('button[type="submit"]').click();
+  await page.locator(PASSWORD_SUBMIT).click();
   await page.waitForURL((u) => u.pathname === "/budget", { timeout: 120000, waitUntil: "commit" }); await page.waitForTimeout(1500);
   check(fullPath(page) === "/budget?tab=sankey", "a successful login returns to /budget?tab=sankey (path and query)");
   await ctx.close();
@@ -225,7 +227,7 @@ const resultLink = (page, href) => page.locator(`[role="listbox"] a[href="${href
     const c2 = await newCtx(); const p2 = await c2.newPage();
     await p2.goto(`${BASE}/login?redirect=${encodeURIComponent(evil)}`, { waitUntil: "domcontentloaded", timeout: 240000 });
     await p2.locator('input[name="email"]').fill(MEMBER.email); await p2.locator('input[name="password"]').fill(MEMBER.password);
-    await p2.locator('button[type="submit"]').click();
+    await p2.locator(PASSWORD_SUBMIT).click();
     await p2.waitForURL((u) => u.pathname !== "/login", { timeout: 120000, waitUntil: "commit" }).catch(() => {});
     await p2.waitForTimeout(800);
     const u = new URL(p2.url());
@@ -246,7 +248,7 @@ const resultLink = (page, href) => page.locator(`[role="listbox"] a[href="${href
   check((await page.locator("[role=dialog]").count()) === 0, "…and no dialog is left open over the sign-in form");
   await page.screenshot({ path: `${OUT}/login_from_search.png` });
   await page.locator('input[name="email"]').fill(MEMBER.email); await page.locator('input[name="password"]').fill(MEMBER.password);
-  await page.locator('button[type="submit"]').click();
+  await page.locator(PASSWORD_SUBMIT).click();
   await page.waitForURL((u) => u.pathname === "/budget/where-does-tax-money-go", { timeout: 120000, waitUntil: "commit" });
   await page.locator("h1").first().waitFor({ timeout: 120000 }); await page.waitForTimeout(1500);
   check(pathOf(page) === "/budget/where-does-tax-money-go" && !(await page.getByTestId("login-required-notice").isVisible().catch(() => false)), "after login the member lands on the page chosen in search");
@@ -322,7 +324,7 @@ const verifierCookies = async (ctx) => (await ctx.cookies()).filter((c) => /code
 const notes = [];
 async function fillSubmit(page, fields) {
   for (const [name, value] of Object.entries(fields)) await page.locator(`input[name="${name}"]`).fill(value);
-  await page.locator('button[type="submit"]').click();
+  await page.locator(PASSWORD_SUBMIT).click();
 }
 async function requestResetEmail(ctx, email = "member@peic.test") {
   const page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(String(e).slice(0, 160)));
