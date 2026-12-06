@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
     updateUser: vi.fn(),
     signOut: vi.fn(),
     exchangeCodeForSession: vi.fn(),
+    signInWithOAuth: vi.fn(),
   },
   headers: { host: "www.pakeconintel.com", "x-forwarded-proto": "https" } as Record<string, string>,
 }));
@@ -34,7 +35,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: h.auth }) }));
 
-import { requestPasswordReset, signIn, signOutAction, signUp, updatePassword } from "./actions";
+import { requestPasswordReset, signIn, signInWithGoogle, signOutAction, signUp, updatePassword } from "./actions";
 import { GET as callback } from "./callback/route";
 
 const form = (o: Record<string, string>) => {
@@ -53,6 +54,7 @@ async function redirectedTo(run: () => Promise<unknown>): Promise<{ to: string |
   }
 }
 const INIT = { error: null };
+const SUPABASE = "https://abcd1234.supabase.co";
 const cookie = (name: string): CookieRecord | undefined => h.jar.get(name);
 
 beforeEach(() => {
@@ -64,8 +66,12 @@ beforeEach(() => {
   h.auth.updateUser.mockResolvedValue({ error: null });
   h.auth.signOut.mockResolvedValue({ error: null });
   h.auth.exchangeCodeForSession.mockResolvedValue({ error: null });
+  h.auth.signInWithOAuth.mockResolvedValue({ data: { url: `${SUPABASE}/auth/v1/authorize?provider=google` }, error: null });
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe("login (signIn)", () => {
   it("a wrong password returns Supabase's message, does not redirect and sets no destination cookie", async () => {
@@ -237,5 +243,229 @@ describe("the e-mail link (/auth/callback)", () => {
     const r = await get("");
     expect(loc(r)).toBe("https://www.pakeconintel.com/login?error=auth-callback-failed");
     expect(h.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+});
+
+// ── Continue with Google ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Supabase's own PKCE OAuth flow, with a faked client: no Google, no network. Real Google sign-in needs the provider configured in Supabase and is verified by hand
+// (docs/google-signin.md).
+
+describe("Continue with Google (signInWithGoogle)", () => {
+  const enable = () => {
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_SIGNIN_ENABLED", "true");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", SUPABASE);
+    // Supabase's authorize endpoint answers a configured provider with a redirect to Google; the preflight looks at that status and does not follow it
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 302, headers: { location: "https://accounts.google.com/o/oauth2/v2/auth?x=1" } })));
+  };
+
+  it("does nothing, and never calls Supabase, while the feature switch is off", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", SUPABASE);
+    const r = await signInWithGoogle(INIT, form({ redirectTo: "/budget" }));
+    expect(r).toEqual({ error: "google-unavailable" });
+    expect(h.auth.signInWithOAuth).not.toHaveBeenCalled();
+    expect(h.jar.size).toBe(0);
+  });
+
+  it("asks Supabase for Google with exactly <site>/auth/callback (the allow-list entry) and always offers the account chooser", async () => {
+    enable();
+    await redirectedTo(() => signInWithGoogle(INIT, form({ redirectTo: "/budget" })));
+    expect(h.auth.signInWithOAuth).toHaveBeenCalledTimes(1);
+    const arg = h.auth.signInWithOAuth.mock.calls[0][0];
+    expect(arg.provider).toBe("google");
+    expect(arg.options.redirectTo).toBe("https://www.pakeconintel.com/auth/callback");
+    expect(arg.options.skipBrowserRedirect).toBe(true);
+    expect(arg.options.queryParams).toEqual({ prompt: "select_account" });
+    // no scopes beyond Supabase's defaults, and nothing from the form other than the destination reaches the provider call
+    expect(arg.options.scopes).toBeUndefined();
+  });
+
+  it("sends the member to Supabase's authorize URL and remembers the page they wanted and the Google attempt, in httpOnly SameSite=Lax cookies", async () => {
+    enable();
+    const { to } = await redirectedTo(() => signInWithGoogle(INIT, form({ redirectTo: "/budget?tab=2" })));
+    expect(to).toBe(`${SUPABASE}/auth/v1/authorize?provider=google`);
+    expect(cookie("peic_after_auth")?.value).toBe("/budget?tab=2");
+    expect(cookie("peic_after_auth")?.options).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/", maxAge: 3600 });
+    expect(cookie("peic_oauth")?.value).toBe("google");
+    expect(cookie("peic_oauth")?.options).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/", maxAge: 600 });
+  });
+
+  it("the cookies are Secure in production only", async () => {
+    enable();
+    vi.stubEnv("NODE_ENV", "production");
+    await redirectedTo(() => signInWithGoogle(INIT, form({ redirectTo: "/budget" })));
+    expect(cookie("peic_oauth")?.options?.secure).toBe(true);
+    expect(cookie("peic_after_auth")?.options?.secure).toBe(true);
+  });
+
+  it.each(["https://evil.example", "//evil.example", "/\\evil.example", "/login", "javascript:alert(1)", ""])("a hostile destination %j is replaced by /overview", async (evil) => {
+    enable();
+    await redirectedTo(() => signInWithGoogle(INIT, form({ redirectTo: evil })));
+    expect(cookie("peic_after_auth")?.value).toBe("/overview");
+  });
+
+  it("the return URL follows the request's own origin, so previews and production each use their own allow-listed address", async () => {
+    enable();
+    h.headers.host = "pakistan-economy-dashboard-abc-farzam-arif-s-projects.vercel.app";
+    await redirectedTo(() => signInWithGoogle(INIT, form({ redirectTo: "/budget" })));
+    expect(h.auth.signInWithOAuth.mock.calls[0][0].options.redirectTo).toBe("https://pakistan-economy-dashboard-abc-farzam-arif-s-projects.vercel.app/auth/callback");
+    h.headers.host = "www.pakeconintel.com";
+  });
+
+  it("a provider that is not enabled in Supabase gives the fixed 'unavailable' message, never Supabase's text, and sets no cookie", async () => {
+    enable();
+    h.auth.signInWithOAuth.mockResolvedValue({ data: { url: null }, error: { message: "Unsupported provider: provider is not enabled", code: "validation_failed" } });
+    const r = await signInWithGoogle(INIT, form({ redirectTo: "/budget" }));
+    expect(r).toEqual({ error: "google-unavailable" });
+    expect(h.jar.size).toBe(0);
+  });
+
+  it("any other Supabase error gives the fixed 'failed' message and sets no cookie", async () => {
+    enable();
+    h.auth.signInWithOAuth.mockResolvedValue({ data: { url: null }, error: { message: "internal project detail xyz", code: "unexpected_failure" } });
+    const r = await signInWithGoogle(INIT, form({ redirectTo: "/budget" }));
+    expect(r).toEqual({ error: "google-failed" });
+    expect(JSON.stringify(r)).not.toContain("xyz");
+    expect(h.jar.size).toBe(0);
+  });
+
+  it("looks at the authorize URL once, without following it, and sends nothing but the request", async () => {
+    enable();
+    await redirectedTo(() => signInWithGoogle(INIT, form({ redirectTo: "/budget" })));
+    const f = vi.mocked(fetch);
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(f.mock.calls[0][0]).toBe(`${SUPABASE}/auth/v1/authorize?provider=google`);
+    expect(f.mock.calls[0][1]).toMatchObject({ method: "GET", redirect: "manual" });
+  });
+
+  it("a provider switched off in Supabase (the authorize endpoint answers 400 validation_failed) gives the fixed 'unavailable' message, no redirect and no cookie", async () => {
+    enable();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ code: 400, error_code: "validation_failed", msg: "Unsupported provider: provider is not enabled" }), { status: 400 })));
+    const { to, result } = await redirectedTo(() => signInWithGoogle(INIT, form({ redirectTo: "/budget" })));
+    expect(to).toBeNull();
+    expect(result).toEqual({ error: "google-unavailable" });
+    expect(h.jar.size).toBe(0);
+  });
+
+  it.each([
+    ["another 400", () => new Response("{}", { status: 400 })],
+    ["a server error", () => new Response("oops", { status: 500 })],
+    ["a success page instead of a redirect", () => new Response("<html></html>", { status: 200 })],
+  ])("%s from the authorize endpoint gives the fixed 'failed' message and no cookie", async (_name, make) => {
+    enable();
+    vi.stubGlobal("fetch", vi.fn(async () => make()));
+    const { to, result } = await redirectedTo(() => signInWithGoogle(INIT, form({ redirectTo: "/budget" })));
+    expect(to).toBeNull();
+    expect(result).toEqual({ error: "google-failed" });
+    expect(h.jar.size).toBe(0);
+  });
+
+  it("a network failure or timeout reaching Supabase gives the fixed 'failed' message and no cookie", async () => {
+    enable();
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("network down: secret-host-detail"); }));
+    const r = await signInWithGoogle(INIT, form({ redirectTo: "/budget" }));
+    expect(r).toEqual({ error: "google-failed" });
+    expect(JSON.stringify(r)).not.toContain("secret-host-detail");
+    expect(h.jar.size).toBe(0);
+  });
+
+  it.each([
+    "https://evil.example/auth/v1/authorize?provider=google",
+    "https://abcd1234.supabase.co.evil.example/auth/v1/authorize",
+    "javascript:alert(1)",
+    "http://abcd1234.supabase.co/auth/v1/authorize",
+  ])("refuses to follow an authorize URL that is not the project's own (%s)", async (url) => {
+    enable();
+    h.auth.signInWithOAuth.mockResolvedValue({ data: { url }, error: null });
+    const { to, result } = await redirectedTo(() => signInWithGoogle(INIT, form({ redirectTo: "/budget" })));
+    expect(to).toBeNull();
+    expect(result).toEqual({ error: "google-failed" });
+    expect(h.jar.size).toBe(0);
+    expect(fetch).not.toHaveBeenCalled(); // an untrusted address is never even requested
+  });
+});
+
+describe("the return from Google (/auth/callback)", () => {
+  const get = (qs: string) => callback(new Request(`https://www.pakeconintel.com/auth/callback${qs}`));
+  const loc = (r: Response) => r.headers.get("location");
+  const googleUser = (verified: unknown) => ({ identities: [{ provider: "google", identity_data: { email_verified: verified } }], app_metadata: { provider: "google" } });
+  const startedGoogle = () => h.jar.set("peic_oauth", { value: "google" });
+
+  it("a verified Google user lands on the page they asked for; the destination and the Google marker are used up", async () => {
+    startedGoogle();
+    h.jar.set("peic_after_auth", { value: "/budget" });
+    h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: googleUser(true) }, error: null });
+    const r = await get("?code=abc");
+    expect(h.auth.exchangeCodeForSession).toHaveBeenCalledWith("abc");
+    expect(loc(r)).toBe("https://www.pakeconintel.com/budget");
+    expect(h.jar.has("peic_after_auth")).toBe(false);
+    expect(h.jar.has("peic_oauth")).toBe(false);
+    expect(h.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it("with no remembered page it lands on the Overview", async () => {
+    startedGoogle();
+    h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: googleUser(true) }, error: null });
+    expect(loc(await get("?code=abc"))).toBe("https://www.pakeconintel.com/overview");
+  });
+
+  it("a hostile remembered destination or `next` is not followed", async () => {
+    startedGoogle();
+    h.jar.set("peic_after_auth", { value: "https://evil.example" });
+    h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: googleUser(true) }, error: null });
+    expect(loc(await get("?code=abc&next=//evil.example"))).toBe("https://www.pakeconintel.com/overview");
+  });
+
+  it("a Google identity whose address Google did not verify is signed out at once and sent to the failure notice", async () => {
+    startedGoogle();
+    h.jar.set("peic_after_auth", { value: "/budget" });
+    h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: googleUser(false) }, error: null });
+    const r = await get("?code=abc");
+    expect(h.auth.signOut).toHaveBeenCalledTimes(1);
+    expect(loc(r)).toBe("https://www.pakeconintel.com/login?error=google-failed");
+    expect(h.jar.has("peic_after_auth")).toBe(true); // nothing was accepted, nothing is used up
+  });
+
+  it("pressing Cancel or declining consent shows the cancellation notice and exchanges no code", async () => {
+    startedGoogle();
+    const r = await get("?error=access_denied&error_code=access_denied&error_description=The+user+denied+access");
+    expect(loc(r)).toBe("https://www.pakeconintel.com/login?error=google-cancelled");
+    expect(h.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+    expect(h.jar.has("peic_oauth")).toBe(false);
+  });
+
+  it("any other provider error shows the failure notice and never repeats the provider's text", async () => {
+    startedGoogle();
+    const r = await get("?error=server_error&error_description=secret+project+detail&code=abc");
+    expect(loc(r)).toBe("https://www.pakeconintel.com/login?error=google-failed");
+    expect(loc(r)).not.toContain("secret");
+    expect(h.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+
+  it("an invalid, used (replayed), expired or other-browser code shows the Google failure notice, and a replay gets no session", async () => {
+    startedGoogle();
+    h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: null }, error: { message: "invalid flow state, no valid flow state found" } });
+    expect(loc(await get("?code=bad"))).toBe("https://www.pakeconintel.com/login?error=google-failed");
+    // the same URL visited again: the marker was used up and the code is refused again, so the member sees the generic link-failure notice
+    expect(loc(await get("?code=bad"))).toBe("https://www.pakeconintel.com/login?error=auth-callback-failed");
+    expect(h.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it("a visit that did not start from the Google button never gets a Google message", async () => {
+    // an expired e-mail link that arrives with error parameters keeps the e-mail-link behaviour: no code, so the generic notice
+    const r = await get("?error=access_denied&error_code=otp_expired");
+    expect(loc(r)).toBe("https://www.pakeconintel.com/login?error=auth-callback-failed");
+    expect(h.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+
+  it("a Google callback with no code and no error fails closed", async () => {
+    startedGoogle();
+    expect(loc(await get(""))).toBe("https://www.pakeconintel.com/login?error=auth-callback-failed");
+    expect(h.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+
+  it("the e-mail confirmation and password-reset links behave exactly as before (a user with no Google identity is not judged)", async () => {
+    h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: { identities: [{ provider: "email", identity_data: { email_verified: false } }], app_metadata: { provider: "email" } } }, error: null });
+    expect(loc(await get("?code=abc&next=/reset-password"))).toBe("https://www.pakeconintel.com/reset-password");
+    expect(h.auth.signOut).not.toHaveBeenCalled();
   });
 });

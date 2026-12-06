@@ -6,6 +6,7 @@ Companion to [access-policy.md](access-policy.md) (who may open what). This page
 
 | Flow | Code | What happens |
 |---|---|---|
+| Continue with Google | `signInWithGoogle` in `src/app/auth/actions.ts`, `GoogleSignInButton` on `/login` and `/signup`; `GET /auth/callback` | Supabase's Google provider with PKCE; shown only when `NEXT_PUBLIC_GOOGLE_SIGNIN_ENABLED=true`. Same callback and allow-list entry as the e-mail links. Full description, provider setup and checks: `docs/google-signin.md`. |
 | Sign-up | `signUp` in `src/app/auth/actions.ts`, `/signup` | Validates (passwords match, at least 8 characters), calls `auth.signUp` with `emailRedirectTo = <site>/auth/callback`. The page the visitor asked for is kept in the `peic_after_auth` cookie (httpOnly, SameSite=Lax, 1 hour, Secure in production) and the member is sent to `/login?confirm=1&redirect=<page>`. |
 | Confirmation e-mail link | `GET /auth/callback` | Exchanges the one-time `code` for a session (PKCE: only works in the browser that started the flow), then redirects to `next`, else the remembered page, else `/overview`. A bad, used, expired or other-browser code goes to `/login?error=auth-callback-failed`, which **explains** it (G.23): the link is invalid, has expired, or was opened in a different browser; if the address was just confirmed, log in below, otherwise request a new link. |
 | Login | `signIn`, `/login` | `signInWithPassword`; a wrong password returns Supabase's message and stays on the page; success redirects to the validated `redirect` (query kept), else `/overview`. |

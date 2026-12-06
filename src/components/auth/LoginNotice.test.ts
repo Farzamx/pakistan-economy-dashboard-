@@ -69,8 +69,12 @@ describe("LoginForm notices", () => {
 describe("the login page chooses the notice only from exact values", () => {
   const src = fs.readFileSync(path.resolve(__dirname, "..", "..", "app", "login", "page.tsx"), "utf8");
 
-  it("maps error=auth-callback-failed and reset=1 and nothing else", () => {
-    expect(src).toContain('params.error === "auth-callback-failed" ? "callback-failed" : params.reset === "1" ? "password-updated" : null');
+  it("maps error=auth-callback-failed, the two Google values, and reset=1, and nothing else", () => {
+    // the chain of exact comparisons, in this order; any other query text falls through to null
+    const chain = src.slice(src.indexOf("const notice: LoginNotice"), src.indexOf("null;", src.indexOf("const notice: LoginNotice")) + 5).replace(/\s+/g, " ");
+    expect(chain).toBe(
+      'const notice: LoginNotice = params.error === "auth-callback-failed" ? "callback-failed" : params.error === "google-cancelled" || params.error === "google-failed" ? params.error : params.reset === "1" ? "password-updated" : null;',
+    );
     expect(src).toContain("notice={notice}");
   });
 

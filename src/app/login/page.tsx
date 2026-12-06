@@ -27,7 +27,11 @@ export default async function LoginPage({ searchParams }: PageProps) {
   const toSignup = params.redirect !== undefined ? `/signup?redirect=${encodeURIComponent(redirectTo)}` : "/signup";
   const confirmed = params.confirm === "1";
   // One notice at most, and only for the exact values the app itself sends (never the raw query text): a failed e-mail link, or a finished password change.
-  const notice: LoginNotice = params.error === "auth-callback-failed" ? "callback-failed" : params.reset === "1" ? "password-updated" : null;
+  const notice: LoginNotice =
+    params.error === "auth-callback-failed" ? "callback-failed"
+    : params.error === "google-cancelled" || params.error === "google-failed" ? params.error
+    : params.reset === "1" ? "password-updated"
+    : null;
 
   // Found live during the authenticated-user navigation audit: pressing
   // Back after a successful login lands here (it's a real browser-history

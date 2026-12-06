@@ -10,6 +10,7 @@
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { AFTER_AUTH_COOKIE, safeRedirectPath } from "@/lib/accessPolicy";
+import { GOOGLE_ERROR_FAILED, GOOGLE_ERROR_UNAVAILABLE, GOOGLE_FLOW_COOKIE, googleSignInEnabled, isTrustedAuthorizeUrl, probeAuthorizeUrl } from "@/lib/googleAuth";
 import { createClient } from "@/lib/supabase/server";
 
 export interface AuthActionResult {
@@ -38,6 +39,48 @@ export async function signIn(_prevState: AuthActionResult, formData: FormData): 
   if (error) return { error: error.message };
 
   redirect(redirectTo);
+}
+
+/**
+ * "Continue with Google": one action for new and returning members (Supabase creates the account on first sign-in and recognises it afterwards).
+ *
+ * Supabase's own PKCE OAuth flow: signInWithOAuth() stores the code verifier in a cookie on THIS browser and returns the authorize URL; the member goes
+ * to Google and back through Supabase to /auth/callback, which exchanges the code. The return URL is exactly <site>/auth/callback (the entry already on the
+ * Redirect URLs allow-list), the same one the e-mail links use. As for sign-up, the page the member was trying to open is kept in the short-lived
+ * peic_after_auth cookie (the callback's own `next` would have to go through the allow-list); it is validated again when it is used.
+ *
+ * Nothing about the member is trusted from the form except the destination path, which safeRedirectPath() reduces to a path on this site.
+ */
+export async function signInWithGoogle(_prevState: AuthActionResult, formData: FormData): Promise<AuthActionResult> {
+  if (!googleSignInEnabled()) return { error: GOOGLE_ERROR_UNAVAILABLE };
+
+  const destination = safeRedirectPath(formData.get("redirectTo"));
+  const supabase = await createClient();
+  const origin = await getSiteOrigin();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${origin}/auth/callback`,
+      skipBrowserRedirect: true, // this is server code: hand the URL back and redirect ourselves
+      queryParams: { prompt: "select_account" }, // always let the member choose the account, so a shared browser never silently reuses the last one
+    },
+  });
+
+  // The provider's message is never shown (it can name the project or the provider's settings): the member sees a fixed message.
+  if (error || !isTrustedAuthorizeUrl(data?.url, process.env.NEXT_PUBLIC_SUPABASE_URL)) {
+    return { error: error?.code === "validation_failed" || /not enabled|unsupported provider/i.test(error?.message ?? "") ? GOOGLE_ERROR_UNAVAILABLE : GOOGLE_ERROR_FAILED };
+  }
+
+  // signInWithOAuth only BUILDS the URL: whether Supabase will really start the Google flow is learned by asking it (without following it). A provider that is
+  // not switched on in Supabase then gives the fixed "unavailable" message here, instead of a bare error page after the redirect.
+  const probe = await probeAuthorizeUrl(data.url);
+  if (probe !== "ready") return { error: probe === "unavailable" ? GOOGLE_ERROR_UNAVAILABLE : GOOGLE_ERROR_FAILED };
+
+  const jar = await cookies();
+  const cookieOptions ={ httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" } as const;
+  jar.set(AFTER_AUTH_COOKIE, destination, { ...cookieOptions, maxAge: 60 * 60 });
+  jar.set(GOOGLE_FLOW_COOKIE, "google", { ...cookieOptions, maxAge: 10 * 60 }); // single-use marker: the callback uses it up (it tells a Google return from an e-mail link)
+  redirect(data.url);
 }
 
 export async function signUp(_prevState: AuthActionResult, formData: FormData): Promise<AuthActionResult> {
