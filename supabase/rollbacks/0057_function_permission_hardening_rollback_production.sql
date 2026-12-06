@@ -2,6 +2,11 @@
 -- as captured from the production catalog at 2026-11-28 11:4x UTC (read-only catalog). The previous grants differ between staging and Production, so each environment has its own file.
 -- Re-opens the unneeded grants that 0057 removed (no secret-check bypass: S-1 stays fixed). Not a routine test against Production.
 -- Generated from the catalog; 121 grants.
+--
+-- WARNING (read before running): this file re-grants subscribe_email, verify_subscriber and check_subscribe_rate_limit to anon. If migration 0060b
+-- has been applied, running this file UNDOES 0060b and reopens the legacy newsletter verification-token weakness (subscribe_email returns the
+-- verification token to any caller holding the public key). After 0060b, do not run this file as is: remove those three grants from it, or
+-- re-apply 0060b immediately afterwards. It does not touch 0056b (the old market writer stays closed). Before 0060b it is safe to use.
 begin;
 set local lock_timeout = '5s';
 grant execute on function public.create_missing_scheduled_event(text, text, date, text, time without time zone, text, text, text, text, date, integer) to anon, authenticated, service_role;
