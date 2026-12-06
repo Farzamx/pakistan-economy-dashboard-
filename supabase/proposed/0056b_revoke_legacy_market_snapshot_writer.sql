@@ -9,6 +9,9 @@
 --
 -- The old function is NOT dropped here, so this phase can be rolled back with one GRANT (0056b_revoke_legacy_market_snapshot_writer_rollback.sql). Drop it in a later cleanup once stable.
 -- Only the old writer's EXECUTE changes. The read function, the table, its row level security and every other object are untouched.
+--
+-- Order: apply BEFORE 0057. Its last check requires signed-in members to execute the read function, which 0057 removes, so after 0057 this script
+-- aborts (and changes nothing). service_role keeps EXECUTE on the old writer; nothing in the application uses that.
 
 begin;
 set local lock_timeout = '5s';
