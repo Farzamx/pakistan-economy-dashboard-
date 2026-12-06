@@ -385,7 +385,7 @@ export const en: Translations = {
     continueWithGoogle: "Continue with Google", redirectingToGoogle: "Opening Google…", orUseEmail: "or use your email",
     googleCancelled: "Google sign-in was cancelled. Nothing was changed — try again, or use your email and password below.",
     googleFailed: "We could not complete the Google sign-in. Please try again, or use your email and password.",
-    googleUnavailable: "Google sign-in is not available right now. Please use your email and password.",
+    googleUnavailable: "Google sign-in is not available right now. Please use your email and password.", googleNeedsVerification: "An account for this email already exists, but ownership of that email has not been verified yet. It must be verified before Google sign-in can be used. You were not signed in — for now, sign in with your email and password.",
     resetEmailSent: "If an account exists for that email, a password reset link is on its way.",
     termsNote: "By signing up, you agree this is a free account for accessing dashboard features — no payment is collected.",
     benefitBudget: "Access Budget Workshops", benefitCompare: "Compare Economic Indicators",

@@ -30,7 +30,16 @@ const userFromToken = (tok) => {
 // The redirect_to values the app sends with sign-up and password-reset requests: these are exactly the URLs Supabase's allow-list must accept (GET /__mock/redirects).
 const REDIRECTS = [];
 export const VALID_CODE = "mock-valid-code";
-const session = () => ({ access_token: mintToken(), token_type: "bearer", expires_in: 3600, expires_at: now() + 3600, refresh_token: "mock-refresh", user: USER });
+// Codes for the Google account-linking guard: each stands for a different user the exchange returns (identity-level data as Supabase reports it).
+const GOOGLE_CODES = {
+  "mock-google-only-code": { identities: [{ provider: "google", identity_data: { email_verified: true } }], app_metadata: { provider: "google", providers: ["google"] } },
+  "mock-google-verified-email-code": { identities: [{ provider: "email", identity_data: { email_verified: true } }, { provider: "google", identity_data: { email_verified: true } }], app_metadata: { provider: "email", providers: ["email", "google"] } },
+  "mock-google-unverified-email-code": { identities: [{ provider: "email", identity_data: { email_verified: false } }, { provider: "google", identity_data: { email_verified: true } }], app_metadata: { provider: "email", providers: ["email", "google"] }, user_metadata: { email_verified: true } },
+  "mock-google-no-identities-code": { app_metadata: { provider: "google", providers: ["google"] } },
+};
+// every sign-out the app asks for (scope only), so a test can see that a refused Google attempt used the local scope
+const LOGOUTS = [];
+const session = (extra = {}) => ({ access_token: mintToken(), token_type: "bearer", expires_in: 3600, expires_at: now() + 3600, refresh_token: "mock-refresh", user: { ...USER, ...extra } });
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
@@ -46,6 +55,7 @@ const server = http.createServer((req, res) => {
       "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
     };
     if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
+    if (req.method === "GET" && url.pathname === "/__mock/logouts") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify(LOGOUTS)); }
     if (req.method === "GET" && url.pathname === "/__mock/redirects") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify(REDIRECTS)); }
     const send = (code, obj) => { res.writeHead(code, { "content-type": "application/json", ...cors }); res.end(obj === null ? "" : JSON.stringify(obj)); };
 
@@ -62,6 +72,7 @@ const server = http.createServer((req, res) => {
       if (grant === "pkce") {
         // the code a confirmation / reset e-mail link carries; only VALID_CODE is accepted (a wrong, used or expired code is refused as Supabase does)
         let b = {}; try { b = JSON.parse(body); } catch { /* not JSON */ }
+        if (GOOGLE_CODES[b.auth_code] && b.code_verifier) return send(200, session(GOOGLE_CODES[b.auth_code]));
         return b.auth_code === VALID_CODE && b.code_verifier ? send(200, session()) : send(400, { code: 400, error_code: "validation_failed", msg: "invalid flow state, no valid flow state found" });
       }
       if (grant === "password") {
@@ -77,7 +88,7 @@ const server = http.createServer((req, res) => {
     }
     if (req.method === "POST" && url.pathname === "/auth/v1/signup") REDIRECTS.push({ flow: "signup", redirect_to: url.searchParams.get("redirect_to") });
     if (req.method === "POST" && url.pathname === "/auth/v1/signup") return send(200, { ...USER, id: "22222222-2222-4222-8222-222222222222", email: "new@peic.test", email_confirmed_at: null, confirmation_sent_at: new Date().toISOString() });
-    if (url.pathname === "/auth/v1/logout") return send(204, null);
+    if (url.pathname === "/auth/v1/logout") { LOGOUTS.push(url.searchParams.get("scope") ?? "global"); return send(204, null); }
     return send(404, { code: 404, message: "mock: not found" });
   });
 });

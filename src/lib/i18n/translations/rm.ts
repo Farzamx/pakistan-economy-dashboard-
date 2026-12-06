@@ -389,7 +389,7 @@ export const rm: Translations = {
     continueWithGoogle: "Google ke saath jaari rakhein", redirectingToGoogle: "Google khul raha hai…", orUseEmail: "ya apna email istemal karein",
     googleCancelled: "Google sign-in cancel kar diya gaya. Kuch nahin badla — dobara koshish karein, ya neeche email aur password istemal karein.",
     googleFailed: "Hum Google sign-in mukammal nahin kar sake. Dobara koshish karein, ya email aur password istemal karein.",
-    googleUnavailable: "Google sign-in abhi dastiyab nahin. Barah-e-karam email aur password istemal karein.",
+    googleUnavailable: "Google sign-in abhi dastiyab nahin. Barah-e-karam email aur password istemal karein.", googleNeedsVerification: "Is email ka account pehle se maujood hai, lekin is email ki ownership ki tasdeeq abhi nahin hui. Google sign-in istemal karne se pehle tasdeeq zaroori hai. Aap sign in nahin hue — filhal apni email aur password se sign in karein.",
     resetEmailSent: "Agar is email ka account maujood hai to password reset link bhej diya gaya hai.",
     termsNote: "Sign up kar ke aap tasdeeq karte hain ke yeh dashboard tak rasaai ke liye muft account hai — koi adaayegi nahin li jaati.",
     benefitBudget: "Budget Workshop tak Rasaai", benefitCompare: "Maashi Ashariyoon ka Mawazna",

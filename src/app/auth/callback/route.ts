@@ -7,12 +7,19 @@
 // Google: the visitor arrives here from Supabase after Google, with either a one-time `code` (exchanged below; the PKCE verifier cookie set when they pressed the
 // button makes it work only in that browser, and only once) or an `error` (they cancelled or declined). The Google messages are shown only for a visit that
 // really started from the Google button (the short-lived peic_oauth cookie), so an ordinary expired e-mail link keeps its own message.
+//
+// Account-linking guard (docs/google-signin.md): Supabase links a Google identity to an existing account with the same address BEFORE this route runs, and it does
+// not check whether that account's own e-mail identity was ever verified. So right after the exchange the user is judged (googleLinkVerdict). A session is kept
+// only for an allowed user; otherwise it is revoked (this session only: other devices stay signed in), the session cookies and the one-use cookies are cleared,
+// and the visitor goes to a fixed login notice. Nothing that follows the exchange (the destination, the Overview, any API) is reached for a refused user.
 
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { AFTER_AUTH_COOKIE, safeRedirectPath } from "@/lib/accessPolicy";
-import { GOOGLE_FLOW_COOKIE, googleIdentityAcceptable, googleReturnProblem } from "@/lib/googleAuth";
+import { GOOGLE_FLOW_COOKIE, GOOGLE_NEEDS_VERIFICATION, GOOGLE_ERROR_FAILED, googleLinkVerdict, googleReturnProblem, hasGoogleSign } from "@/lib/googleAuth";
 import { createClient } from "@/lib/supabase/server";
+
+const RESET_PATH = "/reset-password";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -30,22 +37,49 @@ export async function GET(request: Request) {
 
   // The password-reset e-mail lands on /reset-password (a sign-in page, which safeRedirectPath refuses as a destination), so that one value is accepted as is.
   const requested = searchParams.get("next");
-  const next = requested === "/reset-password" ? requested : safeRedirectPath(requested ?? jar.get(AFTER_AUTH_COOKIE)?.value);
+  const next = requested === RESET_PATH ? requested : safeRedirectPath(requested ?? jar.get(AFTER_AUTH_COOKIE)?.value);
 
   if (code) {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      // A Google session is kept only when Google vouched for the address. Otherwise it is ended at once and nothing is remembered.
-      if (!googleIdentityAcceptable(data?.user)) {
-        await supabase.auth.signOut();
-        return NextResponse.redirect(`${origin}/login?error=google-failed`);
+      // The guard. A visit that started at the Google button is always judged. Any other return (e-mail link) is judged too when the account carries a Google
+      // identity, except the password-reset link: that one proves the mailbox to its owner, lands on the page that sets a new password, and must keep working
+      // for a member who is locked out of Google by this very guard.
+      const judged = viaGoogle || (requested !== RESET_PATH && hasGoogleSign(data?.user));
+      if (judged) {
+        const verdict = googleLinkVerdict(data?.user, viaGoogle);
+        if (verdict === "needs-verification") return refuse(supabase, jar, origin, GOOGLE_NEEDS_VERIFICATION);
+        if (verdict !== "allowed") return refuse(supabase, jar, origin, GOOGLE_ERROR_FAILED);
       }
       jar.delete(AFTER_AUTH_COOKIE);
       return NextResponse.redirect(`${origin}${next}`);
     }
-    if (viaGoogle) return NextResponse.redirect(`${origin}/login?error=google-failed`);
+    if (viaGoogle) return NextResponse.redirect(`${origin}/login?error=${GOOGLE_ERROR_FAILED}`);
   }
 
   return NextResponse.redirect(`${origin}/login?error=auth-callback-failed`);
+}
+
+type ServerClient = Awaited<ReturnType<typeof createClient>>;
+type Jar = Awaited<ReturnType<typeof cookies>>;
+
+/**
+ * Ends the session the exchange just created, without leaving anything of it behind, and sends the visitor to a fixed login notice.
+ *  - Local scope: revokes only THIS session. A global sign-out would also end the member's sessions on every other device, which a refused Google attempt
+ *    (possibly made by someone else) must not be able to do. The password identity is untouched.
+ *  - The server's sign-out already clears the session cookies; they are deleted here again by name as a fail-safe, so that even if the revocation call fails
+ *    this browser holds no session. (A session that could not be revoked has no cookie to be used from here.)
+ *  - The remembered destination and the Google marker are cleared, so nothing from the refused attempt is carried into the next one.
+ */
+async function refuse(supabase: ServerClient, jar: Jar, origin: string, notice: string) {
+  try {
+    await supabase.auth.signOut({ scope: "local" });
+  } catch {
+    // The cookie removal below still applies; the notice is shown either way.
+  }
+  for (const c of jar.getAll()) if (c.name.startsWith("sb-")) jar.delete(c.name);
+  jar.delete(AFTER_AUTH_COOKIE);
+  jar.delete(GOOGLE_FLOW_COOKIE);
+  return NextResponse.redirect(`${origin}/login?error=${notice}`);
 }

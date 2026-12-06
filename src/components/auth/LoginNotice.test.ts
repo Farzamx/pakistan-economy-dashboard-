@@ -69,11 +69,11 @@ describe("LoginForm notices", () => {
 describe("the login page chooses the notice only from exact values", () => {
   const src = fs.readFileSync(path.resolve(__dirname, "..", "..", "app", "login", "page.tsx"), "utf8");
 
-  it("maps error=auth-callback-failed, the two Google values, and reset=1, and nothing else", () => {
+  it("maps error=auth-callback-failed, the three Google values, and reset=1, and nothing else", () => {
     // the chain of exact comparisons, in this order; any other query text falls through to null
     const chain = src.slice(src.indexOf("const notice: LoginNotice"), src.indexOf("null;", src.indexOf("const notice: LoginNotice")) + 5).replace(/\s+/g, " ");
     expect(chain).toBe(
-      'const notice: LoginNotice = params.error === "auth-callback-failed" ? "callback-failed" : params.error === "google-cancelled" || params.error === "google-failed" ? params.error : params.reset === "1" ? "password-updated" : null;',
+      'const notice: LoginNotice = params.error === "auth-callback-failed" ? "callback-failed" : params.error === "google-cancelled" || params.error === "google-failed" || params.error === "google-needs-verification" ? params.error : params.reset === "1" ? "password-updated" : null;',
     );
     expect(src).toContain("notice={notice}");
   });
@@ -84,5 +84,34 @@ describe("the login page chooses the notice only from exact values", () => {
 
   it("keeps the validated return destination", () => {
     expect(src).toContain("safeRedirectPath(params.redirect)");
+  });
+});
+
+describe("the account-linking notice (google-needs-verification)", () => {
+  it("shows one fixed alert, and keeps the password form, the forgot-password link and the Google button", () => {
+    const html = render("google-needs-verification");
+    expect(html).toContain('data-testid="login-notice-google-needs-verification"');
+    expect(html).toContain('role="alert"');
+    expect(decode(html)).toContain(en.auth.googleNeedsVerification);
+    expect(html).not.toContain("login-notice-google-failed");
+    expect(html).not.toContain("login-notice-callback-failed");
+    expect(html).toContain('name="email"');
+    expect(html).toContain('name="password"');
+    expect(html).toContain('href="/forgot-password"');
+  });
+
+  it("exists in English, Roman Urdu and Urdu, all different, and says verification is needed", () => {
+    const all = [en, rm, ur].map((l) => l.auth.googleNeedsVerification);
+    for (const text of all) expect(text.length).toBeGreaterThan(60);
+    expect(new Set(all).size).toBe(3);
+    expect(en.auth.googleNeedsVerification).toMatch(/verified/i);
+    expect(rm.auth.googleNeedsVerification).toMatch(/tasdeeq/i);
+    expect(ur.auth.googleNeedsVerification).toContain("تصدیق");
+  });
+
+  it("reveals no provider detail, identity information, address, token or error code in any language", () => {
+    for (const text of [en, rm, ur].map((l) => l.auth.googleNeedsVerification)) {
+      expect(text).not.toMatch(/identity|identities|provider|supabase|token|PKCE|google-needs|email_verified|@|\d{3,}/i);
+    }
   });
 });

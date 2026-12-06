@@ -258,7 +258,7 @@ export interface Translations {
     logInBtn: string; createAccountBtn: string; sendResetLinkBtn: string; updatePasswordBtn: string;
     accountCreated: string; resetEmailSent: string;
     callbackFailed: string; passwordUpdated: string;
-    continueWithGoogle: string; redirectingToGoogle: string; orUseEmail: string; googleCancelled: string; googleFailed: string; googleUnavailable: string;
+    continueWithGoogle: string; redirectingToGoogle: string; orUseEmail: string; googleCancelled: string; googleFailed: string; googleUnavailable: string; googleNeedsVerification: string;
     termsNote: string;
     benefitBudget: string; benefitCompare: string; benefitProvincial: string;
     benefitPreferences: string; benefitPremium: string;

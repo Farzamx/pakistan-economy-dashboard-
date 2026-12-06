@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { googleIdentityAcceptable, googleReturnProblem, googleSignInEnabled, isTrustedAuthorizeUrl, probeAuthorizeUrl } from "./googleAuth";
+import { GOOGLE_LOGIN_NOTICES, GOOGLE_NEEDS_VERIFICATION, googleIdentityAcceptable, googleLinkVerdict, googleReturnProblem, hasGoogleSign, googleSignInEnabled, isTrustedAuthorizeUrl, probeAuthorizeUrl } from "./googleAuth";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -87,6 +87,85 @@ describe("googleIdentityAcceptable", () => {
   it("judges the Google identity of a user who also has a password identity", () => {
     expect(googleIdentityAcceptable({ identities: [{ provider: "email", identity_data: { email_verified: true } }, { provider: "google", identity_data: { email_verified: false } }] })).toBe(false);
     expect(googleIdentityAcceptable({ identities: [{ provider: "email", identity_data: { email_verified: false } }, { provider: "google", identity_data: { email_verified: true } }] })).toBe(true);
+  });
+});
+
+// The account-linking guard. Supabase links a Google identity to an existing account with the same address before our callback runs, without looking at whether
+// that account's own e-mail identity was ever verified; only identity-level `email_verified` on the e-mail identity (set by a sign-up confirmation) tells us.
+describe("googleLinkVerdict (account-linking guard)", () => {
+  const g = (email_verified: unknown = true) => ({ provider: "google", identity_data: { email_verified } });
+  const e = (email_verified?: unknown) => ({ provider: "email", identity_data: email_verified === undefined ? {} : { email_verified } });
+
+  it("Google only, address verified by Google: allowed", () => {
+    expect(googleLinkVerdict({ identities: [g(true)], app_metadata: { provider: "google" } }, true)).toBe("allowed");
+  });
+  it("Google only with the verification info missing or not the boolean true: refused as unverifiable", () => {
+    for (const v of [false, null, "true", 1]) {
+      expect(googleLinkVerdict({ identities: [g(v)], app_metadata: { provider: "google" } }, true)).toBe("unverifiable");
+    }
+    expect(googleLinkVerdict({ identities: [{ provider: "google", identity_data: {} }] }, true)).toBe("unverifiable"); // flag absent
+    expect(googleLinkVerdict({ identities: [{ provider: "google", identity_data: null }] }, true)).toBe("unverifiable");
+    expect(googleLinkVerdict({ identities: [{ provider: "google" }] }, true)).toBe("unverifiable");
+  });
+  it("a VERIFIED e-mail identity plus Google: allowed", () => {
+    expect(googleLinkVerdict({ identities: [e(true), g(true)] }, true)).toBe("allowed");
+    expect(googleLinkVerdict({ identities: [g(true), e(true)] }, true)).toBe("allowed"); // order does not matter
+  });
+  it("an UNVERIFIED e-mail identity plus Google: needs verification (false, missing, null data, or anything but boolean true)", () => {
+    for (const email of [e(false), e(), e("true"), e(1), e(null), { provider: "email", identity_data: null }, { provider: "email" }]) {
+      expect(googleLinkVerdict({ identities: [email, g(true)], app_metadata: { provider: "email", providers: ["email", "google"] } }, true)).toBe("needs-verification");
+      expect(googleLinkVerdict({ identities: [g(true), email] }, false)).toBe("needs-verification");
+    }
+  });
+  it("unverified e-mail identity beats a verified Google identity; an unverified GOOGLE identity is unverifiable first", () => {
+    expect(googleLinkVerdict({ identities: [e(false), g(true)] }, true)).toBe("needs-verification");
+    expect(googleLinkVerdict({ identities: [e(false), g(false)] }, true)).toBe("unverifiable");
+  });
+  it("missing or malformed identity information is refused safely when Google is involved or expected", () => {
+    expect(googleLinkVerdict(null, true)).toBe("unverifiable");
+    expect(googleLinkVerdict(undefined, true)).toBe("unverifiable");
+    expect(googleLinkVerdict({}, true)).toBe("unverifiable");
+    expect(googleLinkVerdict({ identities: null }, true)).toBe("unverifiable");
+    expect(googleLinkVerdict({ identities: [] }, true)).toBe("unverifiable");
+    expect(googleLinkVerdict({ identities: [e(true)] }, true)).toBe("unverifiable"); // a Google visit that produced no Google identity
+    expect(googleLinkVerdict({ identities: [{ provider: "" , identity_data: {} }, g(true)] }, true)).toBe("unverifiable");
+    expect(googleLinkVerdict({ identities: [null as never, g(true)] }, true)).toBe("unverifiable");
+    expect(googleLinkVerdict({ identities: [{ identity_data: {} } as never, g(true)] }, true)).toBe("unverifiable");
+    // no identity list, but the account says Google was used: still unverifiable even when the visit was not expected to be Google
+    expect(googleLinkVerdict({ app_metadata: { provider: "google" } }, false)).toBe("unverifiable");
+    expect(googleLinkVerdict({ app_metadata: { provider: "email", providers: ["email", "google"] } }, false)).toBe("unverifiable");
+  });
+  it("users with no sign of Google, on a visit that did not start at the Google button, are not this guard's business", () => {
+    expect(googleLinkVerdict({ identities: [e(false)], app_metadata: { provider: "email" } }, false)).toBe("not-google");
+    expect(googleLinkVerdict({ identities: [e(true)] }, false)).toBe("not-google");
+    expect(googleLinkVerdict({ identities: [] }, false)).toBe("not-google");
+    expect(googleLinkVerdict(null, false)).toBe("not-google");
+    expect(googleLinkVerdict({}, false)).toBe("not-google");
+  });
+  it("user_metadata (including email_verified: true there) and Google's own verification are never taken as proof about the e-mail identity", () => {
+    const user = { identities: [e(false), g(true)], app_metadata: { provider: "email" }, user_metadata: { email_verified: true, email: "x@y.test" } };
+    expect(googleLinkVerdict(user, true)).toBe("needs-verification");
+    const idDataVerified = { identities: [{ provider: "email", identity_data: { email_verified: false, sub: "1" } }, { provider: "google", identity_data: { email_verified: true } }] };
+    expect(googleLinkVerdict(idDataVerified, true)).toBe("needs-verification");
+  });
+  it("is a pure function: the user object is not changed", () => {
+    const user = { identities: [e(false), g(true)] };
+    const before = JSON.stringify(user);
+    googleLinkVerdict(user, true);
+    expect(JSON.stringify(user)).toBe(before);
+  });
+  it("hasGoogleSign finds Google by identity or by the provider list, and nothing else", () => {
+    expect(hasGoogleSign({ identities: [g(true)] })).toBe(true);
+    expect(hasGoogleSign({ app_metadata: { provider: "google" } })).toBe(true);
+    expect(hasGoogleSign({ app_metadata: { provider: "email", providers: ["email", "google"] } })).toBe(true);
+    expect(hasGoogleSign({ identities: [e(false)], app_metadata: { provider: "email", providers: ["email"] } })).toBe(false);
+    expect(hasGoogleSign({ app_metadata: { providers: "google" } })).toBe(false); // not a list
+    expect(hasGoogleSign(null)).toBe(false);
+    expect(hasGoogleSign(undefined)).toBe(false);
+  });
+  it("the notice value is fixed and listed with the other Google login notices", () => {
+    expect(GOOGLE_NEEDS_VERIFICATION).toBe("google-needs-verification");
+    expect([...GOOGLE_LOGIN_NOTICES]).toEqual(["google-cancelled", "google-failed", "google-needs-verification"]);
   });
 });
 

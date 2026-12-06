@@ -29,7 +29,7 @@ export default async function LoginPage({ searchParams }: PageProps) {
   // One notice at most, and only for the exact values the app itself sends (never the raw query text): a failed e-mail link, or a finished password change.
   const notice: LoginNotice =
     params.error === "auth-callback-failed" ? "callback-failed"
-    : params.error === "google-cancelled" || params.error === "google-failed" ? params.error
+    : params.error === "google-cancelled" || params.error === "google-failed" || params.error === "google-needs-verification" ? params.error
     : params.reset === "1" ? "password-updated"
     : null;
 

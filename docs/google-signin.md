@@ -77,6 +77,7 @@ No other variable is needed. There is no Google secret in the app. Changing the 
 | Replay | An authorization code and its flow state are single-use; a second visit to the same callback URL is refused (tested) and the marker cookie is already used up. |
 | Open redirect | The return address is fixed (`<site>/auth/callback`) and checked by Supabase's allow-list; the destination is only a path on this site (`safeRedirectPath`); the authorize URL must be the project's own. |
 | Unverified address | A Google identity whose address Google did not verify is signed out immediately and never kept. |
+| Account linking | Right after the code exchange the callback judges the user (`googleLinkVerdict`, section 8). A Google identity next to an e-mail identity that is not verified is refused: the new session is revoked (this session only), the cookies are cleared and the visitor sees a fixed notice. |
 | Administrator | Unchanged: `ADMIN_USER_ID` plus a confirmed address (`src/lib/adminAccess.ts`). Nothing from Google (address, name, metadata) grants or changes any role; the app reads no `user_metadata`. |
 | Secrets | Client secret only in Supabase. No token, code or provider text is logged or shown. The flag is public by design. |
 | Route protection | No new route. `/auth/callback` was already open by name; everything else stays default-deny. |
@@ -84,6 +85,8 @@ No other variable is needed. There is no Google secret in the app. Changing the 
 ## 5. Account linking (decide before enabling in an environment)
 
 Supabase links identities that share an e-mail address automatically: a Google sign-in with the address of an existing password account is added to **that same account** (no duplicate user). It removes *unconfirmed* identities when it links, which protects an address someone pre-registered with a password they do not own, **but that protection relies on e-mail confirmation being on**. Where "Confirm email" is off, a password sign-up is treated as confirmed at once, so the protection does not apply there. Review the environment's "Confirm email" setting and the rollout checklist before enabling Google in that environment. Manual linking (`linkIdentity`) is not used by this feature.
+
+**The application guard in section 8 is the first layer of defence for this case.** It does not stop Supabase from linking (that happens before our code runs); it stops the application from accepting the resulting session.
 
 ## 6. Verification by hand (after section 3 is configured)
 
@@ -99,3 +102,45 @@ Supabase links identities that share an e-mail address automatically: a Google s
 ## 7. Turning it off
 
 Set `NEXT_PUBLIC_GOOGLE_SIGNIN_ENABLED` to anything other than `true` and redeploy (button gone, action refuses), and/or disable the Google provider in Supabase. Accounts created through Google remain; they can set a password through "Forgot password".
+
+## 8. The account-linking guard
+
+**The problem.** Supabase adds a Google identity to an existing account with the same address BEFORE `/auth/callback` runs, and it does not consider whether that account's own e-mail identity was ever verified. A password account created by someone who never proved they own the mailbox keeps its password after the owner of the mailbox signs in with Google. Google's verification of the address does not prove anything about the earlier password identity, and `user_metadata.email_verified` is set to true by any confirmation, so it is not evidence either.
+
+**The signal.** The identity-level flag `email_verified` on the account's `email` identity. It becomes true only through a sign-up confirmation of an unconfirmed user (staging experiments: a password-reset link and a magic link leave it false; an e-mail-change confirmation leaves it false).
+
+**The rule** (`googleLinkVerdict` in `src/lib/googleAuth.ts`, applied by `src/app/auth/callback/route.ts` immediately after `exchangeCodeForSession` and before any redirect):
+
+| User returned by the exchange | Verdict | Result |
+|---|---|---|
+| Google identity only, `email_verified === true` | allowed | session kept |
+| Google identity + `email` identity with `email_verified === true` | allowed | session kept |
+| Google identity + `email` identity whose flag is false, missing, null or not the boolean true | needs-verification | refused, notice `google-needs-verification` |
+| Google identity whose own flag is not true; no identity list; a Google visit without a Google identity; a malformed entry | unverifiable | refused, notice `google-failed` |
+| No Google identity and the visit did not start at the Google button (e-mail link, password reset) | not-google | not judged |
+
+Who is judged: every visit that started at the Google button (the single-use `peic_oauth` cookie), and any other return where the account carries a Google identity (by `identities` or `app_metadata.providers`), **except** the password-reset link (`next=/reset-password`). The reset link proves control of the mailbox to the person who receives it, lands only on the page that sets a new password, and must keep working for a member the guard has locked out of Google. A visit from the Google button is judged even if it carries `next=/reset-password`.
+
+**When a user is refused:** `signOut({ scope: "local" })` revokes only the session the exchange just created (other devices stay signed in; nothing is written to the account and the password identity is untouched); the `sb-*` cookies are also deleted by name, so the browser holds no session even if the revocation call fails; `peic_after_auth` and `peic_oauth` are cleared; the visitor is redirected to `/login?error=google-needs-verification` (or `google-failed`). The page shows a fixed message in English, Roman Urdu and Urdu with no address, provider or identity detail. Password login is unchanged and still available.
+
+**What the guard does not do.** It does not prevent the linking itself: for a short moment a session exists on the Supabase side and is revoked immediately; the browser never receives a usable cookie and no protected page or API response is produced in between. It does not change who can use the password that already exists on the account. It does not verify anyone's e-mail address: see below.
+
+**Never used as evidence:** `user_metadata` (anything), Google's profile data, the administrator settings. `src/lib/adminAccess.ts` is unchanged (user id + confirmed address); static tests keep provider and identity logic out of it.
+
+### Verifying existing members (design only; nothing here is automated or applied)
+
+Members whose e-mail identity is not verified are refused by the guard when they try Google and can never adopt it until the identity flag is true. Staging experiments found **no e-mail-link route** for a member that is already "confirmed":
+
+| Attempt | Outcome |
+|---|---|
+| Password-reset link, magic link | identity flag stays false |
+| E-mail-change confirmation | identity flag stays false |
+| Admin API `email_confirm: false` | accepted (200) but does not un-confirm the user |
+| Sign-up link / resend for a confirmed user | refused (`email_exists`) or a no-op |
+| Sign-up confirmation of an **unconfirmed** user | flag becomes true |
+
+So a member can only be verified by a genuine sign-up confirmation, which requires the member's confirmation status to be reset first (`auth.users.email_confirmed_at = NULL`: an owner-approved database operation per member or in bulk) and a working mail sender (custom SMTP: the built-in mailer cannot deliver to ordinary addresses). While reset, the member cannot sign in with a password (e-mail not confirmed) and cannot be an administrator (the administrator check requires a confirmed address) until they click the new link. Resetting is therefore a deliberate, staged operation (one member first, with a way to re-confirm manually), not part of this change.
+
+### Tests
+
+`src/lib/googleAuth.test.ts` (verdict matrix, malformed input, metadata is never evidence), `src/app/auth/authFlow.test.ts` (callback: refusal, local scope, cookie clearing, fail-safe, forged and replayed callbacks, reset link, password login), `src/app/auth/callbackGuardStatic.test.ts` (ordering, scope, no metadata), `src/components/auth/LoginNotice.test.ts` (the notice, three languages), and the browser checks `e2e/guest-auth/browserFlows.mjs` section 7d against the loopback mock.

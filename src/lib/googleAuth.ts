@@ -63,7 +63,7 @@ export function isTrustedAuthorizeUrl(candidate: unknown, supabaseUrl: string | 
 /** The parts of a Supabase user the identity check reads. */
 export interface IdentityCandidate {
   identities?: Array<{ provider?: string | null; identity_data?: Record<string, unknown> | null }> | null;
-  app_metadata?: { provider?: string | null } | null;
+  app_metadata?: { provider?: string | null; providers?: unknown } | null;
 }
 
 /**
@@ -75,6 +75,58 @@ export function googleIdentityAcceptable(user: IdentityCandidate | null | undefi
   const google = user?.identities?.find((i) => i.provider === "google");
   if (!google) return user?.app_metadata?.provider !== "google";
   return google.identity_data?.email_verified === true;
+}
+
+/** Login-page notice for the account-linking guard (fixed value; the page never echoes anything else). */
+export const GOOGLE_NEEDS_VERIFICATION = "google-needs-verification";
+
+/** Every `?error=` value this feature can put on /login. */
+export const GOOGLE_LOGIN_NOTICES = ["google-cancelled", "google-failed", GOOGLE_NEEDS_VERIFICATION] as const;
+
+/**
+ * True when there is ANY sign of a Google identity on the user: a Google entry in `identities`, or Google named as the provider in `app_metadata`. Used to decide
+ * whether a session that did not start from our Google button (the cookie marker) must still be judged. Missing information counts as "no sign" here; the
+ * judgement itself (googleLinkVerdict) is what fails safe.
+ */
+export function hasGoogleSign(user: IdentityCandidate | null | undefined): boolean {
+  if (!user) return false;
+  if (Array.isArray(user.identities) && user.identities.some((i) => i?.provider === "google")) return true;
+  const meta = user.app_metadata;
+  if (meta?.provider === "google") return true;
+  return Array.isArray(meta?.providers) && meta.providers.includes("google");
+}
+
+/**
+ * What the account-linking guard decides about a user who has just come back from the code exchange.
+ *
+ *  - "not-google":         no Google identity and none expected. Not this guard's business (e-mail link, password reset).
+ *  - "allowed":            safe to keep the session. Either the Google identity is the only one (Google vouched for the address), or the e-mail identity that was
+ *                          there first has itself been verified (identity-level `email_verified === true`, which only a sign-up confirmation sets).
+ *  - "needs-verification": a Google identity AND an e-mail (password) identity whose `email_verified` is not explicitly true. Supabase links by address BEFORE our
+ *                          callback runs and does not look at that flag, so the pre-existing password identity (possibly created by someone who never proved
+ *                          the mailbox) would keep working next to the Google one. The session must not be kept.
+ *  - "unverifiable":       the information needed to decide is missing or malformed (no identity list, Google flow without a Google identity, Google identity
+ *                          without a verified address, an entry without a provider). Treated as unsafe; shown as the generic failure notice.
+ *
+ * Only identity-level data is used. `user_metadata` (written by the member or the provider, and set to `email_verified: true` by any confirmation) is never read, and
+ * Google's own verification of the address is not taken as proof about the e-mail identity.
+ *
+ * `expectGoogle` is true when the visit began at our Google button (the single-use marker cookie): then a missing Google identity is itself a failure.
+ */
+export type GoogleLinkVerdict = "not-google" | "allowed" | "needs-verification" | "unverifiable";
+
+export function googleLinkVerdict(user: IdentityCandidate | null | undefined, expectGoogle: boolean): GoogleLinkVerdict {
+  const identities = user?.identities;
+  if (!Array.isArray(identities)) return expectGoogle || hasGoogleSign(user) ? "unverifiable" : "not-google";
+  if (identities.some((i) => !i || typeof i.provider !== "string" || !i.provider)) return "unverifiable";
+
+  const google = identities.filter((i) => i.provider === "google");
+  if (google.length === 0) return expectGoogle || hasGoogleSign(user) ? "unverifiable" : "not-google";
+  if (google.some((g) => g.identity_data?.email_verified !== true)) return "unverifiable";
+
+  const email = identities.filter((i) => i.provider === "email");
+  if (email.some((e) => e.identity_data?.email_verified !== true)) return "needs-verification";
+  return "allowed";
 }
 
 /** What a look at the authorize URL found: Supabase will hand the visitor to Google, the Google provider is not switched on, or something else is wrong. */

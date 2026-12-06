@@ -12,7 +12,7 @@ const INPUT_CLASS =
   "w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-neon-blue/50";
 
 /** Why the visitor is on the login page, when it is not a plain visit: the one message shown above the form. */
-export type LoginNotice = "callback-failed" | "password-updated" | "google-cancelled" | "google-failed" | null;
+export type LoginNotice = "callback-failed" | "password-updated" | "google-cancelled" | "google-failed" | "google-needs-verification" | null;
 
 export default function LoginForm({ redirectTo, confirmed, notice = null }: { redirectTo: string; confirmed: boolean; notice?: LoginNotice }) {
   const [state, formAction, pending] = useActionState(signIn, INITIAL_STATE);
@@ -41,6 +41,12 @@ export default function LoginForm({ redirectTo, confirmed, notice = null }: { re
       {notice === "google-failed" && (
         <p role="alert" data-testid="login-notice-google-failed" className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-300">
           {t("auth.googleFailed")}
+        </p>
+      )}
+
+      {notice === "google-needs-verification" && (
+        <p role="alert" data-testid="login-notice-google-needs-verification" className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-300">
+          {t("auth.googleNeedsVerification")}
         </p>
       )}
 

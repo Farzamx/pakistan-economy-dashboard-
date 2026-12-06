@@ -415,14 +415,16 @@ describe("the return from Google (/auth/callback)", () => {
     expect(loc(await get("?code=abc&next=//evil.example"))).toBe("https://www.pakeconintel.com/overview");
   });
 
-  it("a Google identity whose address Google did not verify is signed out at once and sent to the failure notice", async () => {
+  it("a Google identity whose address Google did not verify is signed out at once (this session only) and sent to the failure notice", async () => {
     startedGoogle();
     h.jar.set("peic_after_auth", { value: "/budget" });
     h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: googleUser(false) }, error: null });
     const r = await get("?code=abc");
     expect(h.auth.signOut).toHaveBeenCalledTimes(1);
+    expect(h.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(loc(r)).toBe("https://www.pakeconintel.com/login?error=google-failed");
-    expect(h.jar.has("peic_after_auth")).toBe(true); // nothing was accepted, nothing is used up
+    expect(h.jar.has("peic_after_auth")).toBe(false); // the refused attempt leaves no remembered destination behind
+    expect(h.jar.has("peic_oauth")).toBe(false);
   });
 
   it("pressing Cancel or declining consent shows the cancellation notice and exchanges no code", async () => {
@@ -467,5 +469,204 @@ describe("the return from Google (/auth/callback)", () => {
     h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: { identities: [{ provider: "email", identity_data: { email_verified: false } }], app_metadata: { provider: "email" } } }, error: null });
     expect(loc(await get("?code=abc&next=/reset-password"))).toBe("https://www.pakeconintel.com/reset-password");
     expect(h.auth.signOut).not.toHaveBeenCalled();
+  });
+});
+
+// ── The account-linking guard (/auth/callback right after the code exchange) ────────────────────────────────────────────────────────────────────────────────
+// Supabase links a Google identity onto an existing account with the same address before this route runs, and ignores whether that account's e-mail identity was
+// ever verified. So the user returned by the exchange is judged at once (googleLinkVerdict), before any redirect to a protected page. Faked client: no Google, no network.
+describe("the account-linking guard (/auth/callback)", () => {
+  const get = (qs: string) => callback(new Request(`https://www.pakeconintel.com/auth/callback${qs}`));
+  const loc = (r: Response) => r.headers.get("location");
+  const NEEDS = "https://www.pakeconintel.com/login?error=google-needs-verification";
+  const FAILED = "https://www.pakeconintel.com/login?error=google-failed";
+  const user = (identities: unknown[], extra: Record<string, unknown> = {}) => ({ identities, app_metadata: { provider: "email", providers: ["email", "google"] }, ...extra });
+  const google = (v: unknown = true) => ({ provider: "google", identity_data: { email_verified: v } });
+  const email = (v?: unknown) => ({ provider: "email", identity_data: v === undefined ? {} : { email_verified: v } });
+  const exchange = (u: unknown) => h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: u, session: { access_token: "x" } }, error: null });
+  const startedGoogle = () => h.jar.set("peic_oauth", { value: "google" });
+  const sessionCookies = () => {
+    h.jar.set("sb-abcd1234-auth-token", { value: "session-payload" });
+    h.jar.set("sb-abcd1234-auth-token.0", { value: "chunk" });
+    h.jar.set("sb-abcd1234-auth-token-code-verifier", { value: "verifier" });
+  };
+  const hasSessionCookie = () => [...h.jar.keys()].some((k) => k.startsWith("sb-"));
+
+  it("unverified e-mail identity + Google: no session is kept, the notice is fixed, the protected page is never reached", async () => {
+    startedGoogle();
+    sessionCookies();
+    h.jar.set("peic_after_auth", { value: "/budget" });
+    exchange(user([email(false), google(true)]));
+    const r = await get("?code=abc");
+    expect(loc(r)).toBe(NEEDS);
+    expect(loc(r)).not.toContain("/budget");
+    expect(hasSessionCookie()).toBe(false);
+    expect(h.jar.has("peic_after_auth")).toBe(false);
+    expect(h.jar.has("peic_oauth")).toBe(false);
+  });
+
+  it("revokes ONLY the new session: local scope, never global or others", async () => {
+    startedGoogle();
+    exchange(user([email(false), google(true)]));
+    await get("?code=abc");
+    expect(h.auth.signOut).toHaveBeenCalledTimes(1);
+    expect(h.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(h.auth.signOut).not.toHaveBeenCalledWith(); // not the default (global) scope
+    expect(h.auth.signOut.mock.calls.some((c) => c[0]?.scope === "global" || c[0]?.scope === "others")).toBe(false);
+  });
+
+  it("does not touch the password identity: nothing is written to the account", async () => {
+    startedGoogle();
+    exchange(user([email(false), google(true)]));
+    await get("?code=abc");
+    expect(h.auth.updateUser).not.toHaveBeenCalled();
+    expect(h.auth.signInWithPassword).not.toHaveBeenCalled();
+    expect(h.auth.resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["e-mail identity with email_verified false", email(false)],
+    ["e-mail identity with no email_verified", email()],
+    ["e-mail identity whose flag is the string true", email("true")],
+    ["e-mail identity with no identity_data", { provider: "email" }],
+  ])("%s: refused with the verification notice", async (_n, e) => {
+    startedGoogle();
+    exchange(user([e, google(true)]));
+    expect(loc(await get("?code=abc"))).toBe(NEEDS);
+    expect(h.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("a Google-only user whose address Google verified is allowed", async () => {
+    startedGoogle();
+    h.jar.set("peic_after_auth", { value: "/budget" });
+    exchange({ identities: [google(true)], app_metadata: { provider: "google", providers: ["google"] } });
+    expect(loc(await get("?code=abc"))).toBe("https://www.pakeconintel.com/budget");
+    expect(h.auth.signOut).not.toHaveBeenCalled();
+    expect(h.jar.has("peic_after_auth")).toBe(false);
+  });
+
+  it("a verified e-mail identity + Google is allowed", async () => {
+    startedGoogle();
+    exchange(user([email(true), google(true)]));
+    expect(loc(await get("?code=abc"))).toBe("https://www.pakeconintel.com/overview");
+    expect(h.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it("a Google-only user with missing verification info is refused with the generic failure notice (not the verification notice)", async () => {
+    startedGoogle();
+    exchange({ identities: [{ provider: "google", identity_data: {} }], app_metadata: { provider: "google" } });
+    expect(loc(await get("?code=abc"))).toBe(FAILED);
+    expect(h.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it.each([
+    ["no user in the exchange result", undefined],
+    ["a null user", null],
+    ["no identity list", { app_metadata: { provider: "google" } }],
+    ["an empty identity list", { identities: [], app_metadata: { provider: "email" } }],
+    ["identities of the wrong type", { identities: "google" }],
+    ["an e-mail identity only, from a Google visit", { identities: [email(true)] }],
+    ["an entry without a provider", { identities: [{ identity_data: {} }, google(true)] }],
+  ])("a Google visit with %s fails safe: no session, failure notice", async (_n, u) => {
+    startedGoogle();
+    sessionCookies();
+    h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: u }, error: null });
+    const r = await get("?code=abc");
+    expect(loc(r)).toBe(FAILED);
+    expect(hasSessionCookie()).toBe(false);
+    expect(h.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("a Google visit whose exchange returns no data object at all fails safe", async () => {
+    startedGoogle();
+    h.auth.exchangeCodeForSession.mockResolvedValue({ error: null });
+    expect(loc(await get("?code=abc"))).toBe(FAILED);
+    expect(h.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("if the revocation call itself fails the session cookies are still removed and the visitor still gets the notice", async () => {
+    startedGoogle();
+    sessionCookies();
+    exchange(user([email(false), google(true)]));
+    h.auth.signOut.mockRejectedValue(new Error("network down"));
+    const r = await get("?code=abc");
+    expect(loc(r)).toBe(NEEDS);
+    expect(hasSessionCookie()).toBe(false);
+  });
+
+  it("a Google identity reached WITHOUT the button marker (a different entry point to the same callback) is judged just the same", async () => {
+    sessionCookies();
+    h.jar.set("peic_after_auth", { value: "/budget" });
+    exchange(user([email(false), google(true)]));
+    const r = await get("?code=abc"); // no peic_oauth cookie
+    expect(loc(r)).toBe(NEEDS);
+    expect(hasSessionCookie()).toBe(false);
+    expect(h.jar.has("peic_after_auth")).toBe(false);
+  });
+
+  it("a forged `next` cannot carry a refused user to a page", async () => {
+    startedGoogle();
+    exchange(user([email(false), google(true)]));
+    for (const next of ["/budget", "/admin/system-health", "//evil.example", "https://evil.example"]) {
+      startedGoogle();
+      expect(loc(await get(`?code=abc&next=${encodeURIComponent(next)}`))).toBe(NEEDS);
+    }
+  });
+
+  it("a forged callback (no code, wrong code, or a made-up marker) gets no session and no Google identity is ever trusted from the URL", async () => {
+    startedGoogle();
+    expect(loc(await get("?provider=google&email_verified=true"))).toBe("https://www.pakeconintel.com/login?error=auth-callback-failed");
+    expect(h.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+    h.jar.set("peic_oauth", { value: "yes" }); // not the exact marker value
+    h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: null }, error: { message: "invalid flow state, no valid flow state found" } });
+    expect(loc(await get("?code=forged"))).toBe("https://www.pakeconintel.com/login?error=auth-callback-failed");
+    expect(h.auth.signOut).not.toHaveBeenCalled();
+    expect(hasSessionCookie()).toBe(false);
+  });
+
+  it("a replayed callback: the first visit is refused, the second finds the marker used up and the code spent, and neither gets a session", async () => {
+    startedGoogle();
+    exchange(user([email(false), google(true)]));
+    expect(loc(await get("?code=abc"))).toBe(NEEDS);
+    h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: null }, error: { message: "invalid flow state, no valid flow state found" } });
+    expect(loc(await get("?code=abc"))).toBe("https://www.pakeconintel.com/login?error=auth-callback-failed");
+    expect(hasSessionCookie()).toBe(false);
+  });
+
+  it("the password-reset link is still honoured for an account that carries a Google identity (a locked-out member can always recover the password)", async () => {
+    exchange(user([email(false), google(true)]));
+    expect(loc(await get("?code=abc&next=/reset-password"))).toBe("https://www.pakeconintel.com/reset-password");
+    expect(h.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it("…but not when the same URL arrives from the Google button (the marker is present): Google visits are always judged", async () => {
+    startedGoogle();
+    exchange(user([email(false), google(true)]));
+    expect(loc(await get("?code=abc&next=/reset-password"))).toBe(NEEDS);
+  });
+
+  it("an ordinary e-mail confirmation or password login callback (no Google anywhere) is untouched", async () => {
+    h.jar.set("peic_after_auth", { value: "/budget" });
+    exchange({ identities: [email(true)], app_metadata: { provider: "email", providers: ["email"] } });
+    expect(loc(await get("?code=abc"))).toBe("https://www.pakeconintel.com/budget");
+    expect(h.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it("an e-mail link for an account that carries Google and a verified e-mail identity is allowed", async () => {
+    exchange(user([email(true), google(true)]));
+    expect(loc(await get("?code=abc"))).toBe("https://www.pakeconintel.com/overview");
+  });
+
+  it("a user_metadata flag never decides anything (the refusal is the same with email_verified: true there)", async () => {
+    startedGoogle();
+    exchange(user([email(false), google(true)], { user_metadata: { email_verified: true } }));
+    expect(loc(await get("?code=abc"))).toBe(NEEDS);
+  });
+
+  it("password login stays available: the password sign-in action is not gated by the guard", async () => {
+    h.auth.signInWithPassword.mockResolvedValue({ error: null });
+    const { to } = await redirectedTo(() => signIn(INIT, form({ email: "member@b.test", password: "correct horse battery", redirectTo: "/budget" })));
+    expect(to).toBe("/budget");
+    expect(h.auth.signInWithPassword).toHaveBeenCalledTimes(1);
   });
 });
