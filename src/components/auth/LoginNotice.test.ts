@@ -73,7 +73,7 @@ describe("the login page chooses the notice only from exact values", () => {
     // the chain of exact comparisons, in this order; any other query text falls through to null
     const chain = src.slice(src.indexOf("const notice: LoginNotice"), src.indexOf("null;", src.indexOf("const notice: LoginNotice")) + 5).replace(/\s+/g, " ");
     expect(chain).toBe(
-      'const notice: LoginNotice = params.error === "auth-callback-failed" ? "callback-failed" : params.error === "google-cancelled" || params.error === "google-failed" || params.error === "google-needs-verification" ? params.error : params.reset === "1" ? "password-updated" : null;',
+      'const notice: LoginNotice = params.error === "auth-callback-failed" ? "callback-failed" : params.error === "google-cancelled" || params.error === "google-failed" || params.error === "google-needs-verification" ? params.error : params.reset === "1" ? (params.mailbox === "1" && googleSignInEnabled() ? "password-updated-mailbox-verified" : "password-updated") : null;',
     );
     expect(src).toContain("notice={notice}");
   });
@@ -113,5 +113,35 @@ describe("the account-linking notice (google-needs-verification)", () => {
     for (const text of [en, rm, ur].map((l) => l.auth.googleNeedsVerification)) {
       expect(text).not.toMatch(/identity|identities|provider|supabase|token|PKCE|google-needs|email_verified|@|\d{3,}/i);
     }
+  });
+});
+
+describe("the password-reset notice that also confirms the address (migration 0061)", () => {
+  it("shows its own confirmation, and not the plain one", () => {
+    const html = render("password-updated-mailbox-verified");
+    expect(html).toContain('data-testid="login-notice-password-updated-mailbox-verified"');
+    expect(html).toContain('role="status"');
+    expect(decode(html)).toContain(en.auth.passwordUpdatedMailboxVerified);
+    expect(html).not.toContain('data-testid="login-notice-password-updated"');
+    expect(html).toContain('name="password"');
+  });
+
+  it("exists in all three languages, differs between them, and reveals nothing internal", () => {
+    const texts = [en, rm, ur].map((l) => l.auth.passwordUpdatedMailboxVerified);
+    expect(new Set(texts).size).toBe(3);
+    for (const t of texts) {
+      expect(t.length).toBeGreaterThan(40);
+      expect(t).not.toMatch(/supabase|token|secret|recovery|0061|rpc|@/i);
+    }
+  });
+
+  it("the Google refusal notice now tells the member how to enable Google (reset the password once), in every language", () => {
+    for (const lang of [en, rm, ur]) expect(lang.auth.googleNeedsVerification).toContain(lang.auth.forgotPassword); // the link label as the page shows it
+  });
+
+  it("the wording that mentions Google is chosen only when Google sign-in is switched on, and only for mailbox=1 exactly", () => {
+    const src = fs.readFileSync(path.resolve(__dirname, "..", "..", "app", "login", "page.tsx"), "utf8");
+    expect(src).toContain('params.mailbox === "1" && googleSignInEnabled()');
+    expect(src).not.toMatch(/\{params\.mailbox\}/);
   });
 });

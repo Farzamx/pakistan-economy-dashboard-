@@ -17,6 +17,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { AFTER_AUTH_COOKIE, safeRedirectPath } from "@/lib/accessPolicy";
 import { GOOGLE_FLOW_COOKIE, GOOGLE_NEEDS_VERIFICATION, GOOGLE_ERROR_FAILED, googleLinkVerdict, googleReturnProblem, hasGoogleSign } from "@/lib/googleAuth";
+import { hasMailboxVerification } from "@/lib/mailboxVerification";
 import { createClient } from "@/lib/supabase/server";
 
 const RESET_PATH = "/reset-password";
@@ -49,8 +50,11 @@ export async function GET(request: Request) {
       const judged = viaGoogle || (requested !== RESET_PATH && hasGoogleSign(data?.user));
       if (judged) {
         const verdict = googleLinkVerdict(data?.user, viaGoogle);
-        if (verdict === "needs-verification") return refuse(supabase, jar, origin, GOOGLE_NEEDS_VERIFICATION);
-        if (verdict !== "allowed") return refuse(supabase, jar, origin, GOOGLE_ERROR_FAILED);
+        // "needs-verification" means: Google itself is verified, only the account's own e-mail identity is not. It is allowed when the member proved the
+        // mailbox through PEIC's reset flow (src/lib/mailboxVerification.ts). That proof is asked of the database with this session; nothing the browser
+        // sends (cookies, query, metadata) can supply it, and any failure counts as "not verified".
+        if (verdict === "needs-verification" && !(await hasMailboxVerification(supabase))) return refuse(supabase, jar, origin, GOOGLE_NEEDS_VERIFICATION);
+        if (verdict !== "allowed" && verdict !== "needs-verification") return refuse(supabase, jar, origin, GOOGLE_ERROR_FAILED);
       }
       jar.delete(AFTER_AUTH_COOKIE);
       return NextResponse.redirect(`${origin}${next}`);

@@ -17,6 +17,7 @@ const h = vi.hoisted(() => ({
     signInWithOAuth: vi.fn(),
   },
   headers: { host: "www.pakeconintel.com", "x-forwarded-proto": "https" } as Record<string, string>,
+  rpc: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({
@@ -33,7 +34,7 @@ vi.mock("next/navigation", () => ({
     throw Object.assign(new Error("NEXT_REDIRECT"), { to });
   },
 }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: h.auth }) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: h.auth, rpc: h.rpc }) }));
 
 import { requestPasswordReset, signIn, signInWithGoogle, signOutAction, signUp, updatePassword } from "./actions";
 import { GET as callback } from "./callback/route";
@@ -60,6 +61,10 @@ const cookie = (name: string): CookieRecord | undefined => h.jar.get(name);
 beforeEach(() => {
   h.jar.clear();
   for (const fn of Object.values(h.auth)) fn.mockReset();
+  h.rpc.mockReset();
+  // Default: the database is unreachable / the function is missing (the state before migration 0061). Every mailbox-verification path must fail closed.
+  h.rpc.mockResolvedValue({ data: null, error: { message: "Could not find the function" } });
+  vi.stubEnv("NOTIFICATION_WORKER_SECRET", "test-worker-secret-value");
   h.auth.signInWithPassword.mockResolvedValue({ error: null });
   h.auth.signUp.mockResolvedValue({ error: null });
   h.auth.resetPasswordForEmail.mockResolvedValue({ error: null });
@@ -668,5 +673,173 @@ describe("the account-linking guard (/auth/callback)", () => {
     const { to } = await redirectedTo(() => signIn(INIT, form({ email: "member@b.test", password: "correct horse battery", redirectTo: "/budget" })));
     expect(to).toBe("/budget");
     expect(h.auth.signInWithPassword).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("mailbox verification through the password reset (updatePassword, migration 0061)", () => {
+  const SECRET = "test-worker-secret-value";
+  const pw = () => form({ password: "new-password-1", confirmPassword: "new-password-1" });
+  /** Wires the database answers and records the order of every call. */
+  function wire(begin: unknown, confirm: unknown, order: string[] = []) {
+    h.rpc.mockImplementation(async (fn: string) => {
+      order.push(fn);
+      if (fn === "peic_begin_mailbox_verification") return begin instanceof Error ? Promise.reject(begin) : { data: begin, error: null };
+      if (fn === "peic_confirm_mailbox_verification") return confirm instanceof Error ? Promise.reject(confirm) : { data: confirm, error: null };
+      return { data: null, error: { message: "unexpected" } };
+    });
+    h.auth.updateUser.mockImplementation(async () => { order.push("updateUser"); return { error: null }; });
+    h.auth.signOut.mockImplementation(async () => { order.push("signOut"); return { error: null }; });
+    return order;
+  }
+
+  it("a fresh reset session: begin BEFORE the change, confirm AFTER it and BEFORE the global sign-out; the confirmation wording is chosen", async () => {
+    const order = wire("ready", "verified");
+    const r = await redirectedTo(() => updatePassword(INIT, pw()));
+    expect(order).toEqual(["peic_begin_mailbox_verification", "updateUser", "peic_confirm_mailbox_verification", "signOut"]);
+    expect(h.auth.signOut).toHaveBeenCalledWith(); // still the global sign-out
+    expect(r.to).toBe("/login?reset=1&mailbox=1");
+  });
+
+  it("passes only the server secret: no user id, address, flag or time is sent", async () => {
+    wire("ready", "verified");
+    await redirectedTo(() => updatePassword(INIT, pw()));
+    for (const call of h.rpc.mock.calls) expect(call[1]).toEqual({ p_internal_secret: SECRET });
+  });
+
+  it("an already-verified member who resets again keeps the confirmation wording", async () => {
+    wire("ready", "already-verified");
+    expect((await redirectedTo(() => updatePassword(INIT, pw()))).to).toBe("/login?reset=1&mailbox=1");
+  });
+
+  it.each([
+    ["not a recovery session", "not-recovery"],
+    ["a stale recovery session", "stale"],
+    ["an MFA factor", "mfa"],
+    ["a refused secret", "denied"],
+    ["an unexpected value", true],
+  ])("begin refused (%s): the password still changes, no confirm call, no claim of verification", async (_n, code) => {
+    const order = wire(code, "verified");
+    const r = await redirectedTo(() => updatePassword(INIT, pw()));
+    expect(order).toEqual(["peic_begin_mailbox_verification", "updateUser", "signOut"]);
+    expect(r.to).toBe("/login?reset=1");
+  });
+
+  it.each([
+    ["password-unchanged"], ["other-sessions"], ["no-attempt"], ["pending-email"], ["denied"], [null], [true], ["VERIFIED"],
+  ])("confirm answered %s: the password change stands, the member is signed out, no claim of verification", async (code) => {
+    wire("ready", code);
+    const r = await redirectedTo(() => updatePassword(INIT, pw()));
+    expect(h.auth.signOut).toHaveBeenCalledTimes(1);
+    expect(r.to).toBe("/login?reset=1");
+  });
+
+  it("database errors or a missing function (before 0061) never block the reset", async () => {
+    h.rpc.mockRejectedValue(new Error("network down"));
+    expect((await redirectedTo(() => updatePassword(INIT, pw()))).to).toBe("/login?reset=1");
+    h.rpc.mockResolvedValue({ data: null, error: { message: "Could not find the function" } });
+    expect((await redirectedTo(() => updatePassword(INIT, pw()))).to).toBe("/login?reset=1");
+    expect(h.auth.updateUser).toHaveBeenCalledTimes(2);
+  });
+
+  it("without the server secret nothing is sent to the database at all", async () => {
+    vi.stubEnv("NOTIFICATION_WORKER_SECRET", "");
+    wire("ready", "verified");
+    expect((await redirectedTo(() => updatePassword(INIT, pw()))).to).toBe("/login?reset=1");
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+
+  it("a failed password change is not confirmed and does not sign out", async () => {
+    const order = wire("ready", "verified");
+    h.auth.updateUser.mockImplementation(async () => { order.push("updateUser"); return { error: { message: "New password should be different" } }; });
+    const r = await redirectedTo(() => updatePassword(INIT, pw()));
+    expect(order).toEqual(["peic_begin_mailbox_verification", "updateUser"]);
+    expect(r.result).toEqual({ error: "New password should be different" });
+  });
+
+  it("the secret never appears in a redirect or a returned value", async () => {
+    wire("ready", "verified");
+    const r = await redirectedTo(() => updatePassword(INIT, pw()));
+    expect(JSON.stringify(r)).not.toContain(SECRET);
+  });
+});
+
+describe("the guard accepts a database-confirmed mailbox verification (migration 0061)", () => {
+  const get = (qs: string) => callback(new Request(`https://www.pakeconintel.com/auth/callback${qs}`));
+  const loc = (r: Response) => r.headers.get("location");
+  const NEEDS = "https://www.pakeconintel.com/login?error=google-needs-verification";
+  const FAILED = "https://www.pakeconintel.com/login?error=google-failed";
+  const linked = (googleVerified: unknown = true) => ({
+    identities: [{ provider: "email", identity_data: { email_verified: false } }, { provider: "google", identity_data: { email_verified: googleVerified } }],
+    app_metadata: { provider: "email", providers: ["email", "google"] },
+  });
+  const exchange = (u: unknown) => h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: u, session: { access_token: "x" } }, error: null });
+  const startedGoogle = () => h.jar.set("peic_oauth", { value: "google" });
+  const answer = (data: unknown) => h.rpc.mockResolvedValue({ data, error: null });
+
+  it("a verified member is allowed: the session is kept and the visitor lands on the destination", async () => {
+    startedGoogle();
+    h.jar.set("peic_after_auth", { value: "/budget" });
+    exchange(linked());
+    answer(true);
+    expect(loc(await get("?code=abc"))).toBe("https://www.pakeconintel.com/budget");
+    expect(h.auth.signOut).not.toHaveBeenCalled();
+    expect(h.rpc).toHaveBeenCalledTimes(1);
+    expect(h.rpc).toHaveBeenCalledWith("peic_mailbox_verified", { p_internal_secret: "test-worker-secret-value" });
+  });
+
+  it.each([
+    ["false", { data: false, error: null }],
+    ["the string true", { data: "true", error: null }],
+    ["1", { data: 1, error: null }],
+    ["an error", { data: true, error: { message: "boom" } }],
+    ["null", { data: null, error: null }],
+  ])("anything but a clean boolean true (%s) is refused with the verification notice, local sign-out only", async (_n, res) => {
+    startedGoogle();
+    exchange(linked());
+    h.rpc.mockResolvedValue(res);
+    expect(loc(await get("?code=abc"))).toBe(NEEDS);
+    expect(h.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(h.auth.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("a thrown database call is refused (fail closed)", async () => {
+    startedGoogle();
+    exchange(linked());
+    h.rpc.mockRejectedValue(new Error("network down"));
+    expect(loc(await get("?code=abc"))).toBe(NEEDS);
+  });
+
+  it("without the server secret the database is not asked and the member is refused", async () => {
+    vi.stubEnv("NOTIFICATION_WORKER_SECRET", "");
+    startedGoogle();
+    exchange(linked());
+    answer(true);
+    expect(loc(await get("?code=abc"))).toBe(NEEDS);
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+
+  it("a record never rescues an unverified GOOGLE identity: refused with the failure notice and the database is not asked", async () => {
+    startedGoogle();
+    exchange(linked(false));
+    answer(true);
+    expect(loc(await get("?code=abc"))).toBe(FAILED);
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+
+  it("users that need no record are not looked up (verified e-mail identity, Google-only)", async () => {
+    startedGoogle();
+    exchange({ identities: [{ provider: "email", identity_data: { email_verified: true } }, { provider: "google", identity_data: { email_verified: true } }] });
+    expect(loc(await get("?code=abc"))).toBe("https://www.pakeconintel.com/overview");
+    startedGoogle();
+    exchange({ identities: [{ provider: "google", identity_data: { email_verified: true } }], app_metadata: { provider: "google" } });
+    expect(loc(await get("?code=abc"))).toBe("https://www.pakeconintel.com/overview");
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+
+  it("browser-controlled input cannot stand in for the record (query, cookies, user_metadata)", async () => {
+    startedGoogle();
+    h.jar.set("peic_mailbox_verified", { value: "true" });
+    exchange({ ...linked(), user_metadata: { email_verified: true, peic_mailbox_verified: true } });
+    expect(loc(await get("?code=abc&mailbox=1&verified=true"))).toBe(NEEDS);
   });
 });

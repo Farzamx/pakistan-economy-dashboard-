@@ -12,7 +12,7 @@ const INPUT_CLASS =
   "w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-neon-blue/50";
 
 /** Why the visitor is on the login page, when it is not a plain visit: the one message shown above the form. */
-export type LoginNotice = "callback-failed" | "password-updated" | "google-cancelled" | "google-failed" | "google-needs-verification" | null;
+export type LoginNotice = "callback-failed" | "password-updated" | "password-updated-mailbox-verified" | "google-cancelled" | "google-failed" | "google-needs-verification" | null;
 
 export default function LoginForm({ redirectTo, confirmed, notice = null }: { redirectTo: string; confirmed: boolean; notice?: LoginNotice }) {
   const [state, formAction, pending] = useActionState(signIn, INITIAL_STATE);
@@ -23,6 +23,12 @@ export default function LoginForm({ redirectTo, confirmed, notice = null }: { re
       {notice === "password-updated" && (
         <p role="status" data-testid="login-notice-password-updated" className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-400">
           {t("auth.passwordUpdated")}
+        </p>
+      )}
+
+      {notice === "password-updated-mailbox-verified" && (
+        <p role="status" data-testid="login-notice-password-updated-mailbox-verified" className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-400">
+          {t("auth.passwordUpdatedMailboxVerified")}
         </p>
       )}
 

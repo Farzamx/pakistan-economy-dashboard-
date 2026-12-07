@@ -19,10 +19,15 @@
 //   * A policy that assumes SELECT in order to evaluate an UPDATE / DELETE WHERE clause is not modelled (only the privilege named by the policy's command is required).
 //   * Sequence, schema, type and other non-table grants are reported as unsupported, not modelled.
 //   * Statements nested inside a function / DO body are scanned only for privilege text (see hiddenPrivilegeText), not parsed.
+//   * Besides public, only the reviewed PRIVATE_SCHEMAS are modelled. Their tables are tracked as "<schema>.<table>" and must hold NO privilege for any reviewed role or PUBLIC
+//     (they are reached only through SECURITY DEFINER functions); every other schema is reported as unsupported.
 
 export type TablePrivilege = "select" | "insert" | "update" | "delete" | "truncate" | "references" | "trigger" | "maintain";
 
 export const ALL_TABLE_PRIVILEGES: readonly TablePrivilege[] = ["select", "insert", "update", "delete", "truncate", "references", "trigger", "maintain"];
+
+/** Schemas that hold tables no API role may touch (reached only through SECURITY DEFINER functions). Reviewed list: adding a schema here is a review step. */
+export const PRIVATE_SCHEMAS = ["peic_private"] as const;
 
 /** The only roles a migration may name in a GRANT / REVOKE without being reported (plus the pseudo-role PUBLIC, which is reported separately when granted to). */
 export const REVIEWED_ROLES = ["anon", "authenticated", "service_role", "authenticator"] as const;
@@ -55,7 +60,7 @@ export interface FileFacts {
 }
 
 export interface Analysis {
-  /** table -> the file that creates it (public schema only). */
+  /** table -> the file that creates it (public tables by name, PRIVATE_SCHEMAS tables as "<schema>.<table>"). */
   tables: Map<string, string>;
   rlsEnabled: Set<string>;
   policies: PolicyInfo[];
@@ -177,6 +182,9 @@ function qualify(raw: string): Qualified {
 }
 
 const isPublic = (q: Qualified): boolean => q.schema === null || q.schema === "public";
+const isPrivate = (q: Qualified): boolean => q.schema !== null && (PRIVATE_SCHEMAS as readonly string[]).includes(q.schema);
+/** The key a table is tracked under: its name in public, "<schema>.<table>" in a private schema. */
+const tableKey = (q: Qualified): string => (isPublic(q) ? q.name : `${q.schema}.${q.name}`);
 
 function parseRoles(list: string): string[] {
   const cleaned = list
@@ -256,9 +264,10 @@ export function analyzeMigrations(files: MigrationFile[]): Analysis {
       let m = new RegExp(`^create (?:unlogged )?table (?:if not exists )?(${NAME})`).exec(s);
       if (m) {
         const q = qualify(m[1]);
-        if (!isPublic(q)) { unsupported(`CREATE TABLE in schema "${q.schema}" is not modelled (only the public schema is)`, s); continue; }
-        if (!a.tables.has(q.name)) a.tables.set(q.name, file.name);
-        facts.created.push(q.name);
+        if (!isPublic(q) && !isPrivate(q)) { unsupported(`CREATE TABLE in schema "${q.schema}" is not modelled (only public and the reviewed private schemas are)`, s); continue; }
+        const key = tableKey(q);
+        if (!a.tables.has(key)) a.tables.set(key, file.name);
+        facts.created.push(key);
         continue;
       }
 
@@ -266,11 +275,12 @@ export function analyzeMigrations(files: MigrationFile[]): Analysis {
       if (m) {
         for (const part of m[1].split(",")) {
           const q = qualify(part);
-          if (!isPublic(q)) { unsupported(`DROP TABLE in schema "${q.schema}" is not modelled`, s); continue; }
-          a.tables.delete(q.name);
-          a.rlsEnabled.delete(q.name);
-          a.tableAcl.delete(q.name);
-          a.policies = a.policies.filter((p) => p.table !== q.name);
+          if (!isPublic(q) && !isPrivate(q)) { unsupported(`DROP TABLE in schema "${q.schema}" is not modelled`, s); continue; }
+          const key = tableKey(q);
+          a.tables.delete(key);
+          a.rlsEnabled.delete(key);
+          a.tableAcl.delete(key);
+          a.policies = a.policies.filter((p) => p.table !== key);
         }
         continue;
       }
@@ -279,10 +289,11 @@ export function analyzeMigrations(files: MigrationFile[]): Analysis {
       if (m) {
         const q = qualify(m[1]);
         const rest = m[2];
-        if (!isPublic(q)) continue; // other schemas are outside this repository's tables
+        if (!isPublic(q) && !isPrivate(q)) continue; // other schemas are outside this repository's tables
+        const key = tableKey(q);
         if (/\b(rename to|set schema|owner to)\b/.test(rest)) { unsupported(`ALTER TABLE ... RENAME / SET SCHEMA / OWNER TO is not modelled`, s); continue; }
-        if (/\bdisable row level security\b/.test(rest)) a.rlsEnabled.delete(q.name);
-        if (/\benable row level security\b/.test(rest)) a.rlsEnabled.add(q.name);
+        if (/\bdisable row level security\b/.test(rest)) a.rlsEnabled.delete(key);
+        if (/\benable row level security\b/.test(rest)) a.rlsEnabled.add(key);
         continue;
       }
 
@@ -397,6 +408,8 @@ export interface PrivilegeConfig {
   workerFunctions: string[];
   /** Migrations numbered above this that create a table must declare their privileges (see docs/database-privileges.md). */
   conventionAppliesAfter: number;
+  /** SECURITY DEFINER entry points for signed-in members only: executable by authenticated, and NOT by PUBLIC, anon, service_role or authenticator. */
+  authenticatedOnlyFunctions?: string[];
 }
 
 /** What a policy assumes: the (role, privilege) pairs that must be backed by a table privilege. */
@@ -478,6 +491,20 @@ export function findViolations(a: Analysis, cfg: PrivilegeConfig): string[] {
     if (!s) { v.push(`worker function ${fn} is not created by any migration`); continue; }
     if (s.get("public")) v.push(`worker function ${fn} is executable by PUBLIC (revoke it, then grant anon and authenticated explicitly)`);
     for (const role of ["anon", "authenticated"]) if (!s.get(role)) v.push(`worker function ${fn} is not executable by ${role}`);
+  }
+
+  // 7b. Signed-in-only functions.
+  for (const fn of cfg.authenticatedOnlyFunctions ?? []) {
+    const s = a.functionExec.get(fn);
+    if (!s) { v.push(`function ${fn} is not created by any migration`); continue; }
+    if (!s.get("authenticated")) v.push(`function ${fn} is not executable by authenticated`);
+    for (const role of ["public", "anon", "service_role", "authenticator"]) if (s.get(role)) v.push(`function ${fn} is still executable by ${role}`);
+  }
+
+  // 7c. Tables in a private schema: nobody, not even PUBLIC, holds any privilege on them (rules 3 and 4 would also report it; this names the rule).
+  for (const [table, byRole] of a.tableAcl) {
+    if (!table.includes(".")) continue;
+    for (const [role, privileges] of byRole) if (privileges.size) v.push(`private table ${table} must not be granted to anyone, but ${role} holds ${[...privileges].join(", ")}`);
   }
 
   // 8. The convention for NEW tables.

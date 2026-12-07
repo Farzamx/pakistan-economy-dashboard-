@@ -43,3 +43,47 @@ describe("callback guard (static)", () => {
     expect(actions).not.toMatch(/googleLinkVerdict|hasGoogleSign|GOOGLE_NEEDS_VERIFICATION/);
   });
 });
+
+describe("mailbox verification wiring (static, migration 0061)", () => {
+  const lib = fs.readFileSync(path.resolve(__dirname, "..", "..", "lib", "mailboxVerification.ts"), "utf8");
+  const libCode = strip(lib);
+
+  it("the guard asks the database only for the needs-verification verdict, through the server helper", () => {
+    expect(route).toMatch(/verdict === "needs-verification" && !\(await hasMailboxVerification\(supabase\)\)\) return refuse\(supabase, jar, origin, GOOGLE_NEEDS_VERIFICATION\)/);
+    expect(route.match(/hasMailboxVerification\(/g)?.length).toBe(1);
+    expect(route).not.toMatch(/\.rpc\(/); // no direct database call in the route
+  });
+
+  it("updatePassword: begin BEFORE updateUser, confirm AFTER it (only when begin succeeded), global sign-out last", () => {
+    const fn = actions.slice(actions.indexOf("export async function updatePassword"));
+    const begin = fn.indexOf("beginMailboxVerification(supabase)");
+    const update = fn.indexOf("updateUser({ password })");
+    const failed = fn.indexOf("if (error) return { error: error.message }");
+    const confirm = fn.indexOf("confirmMailboxVerification(supabase)");
+    const signOut = fn.indexOf("supabase.auth.signOut()");
+    expect(begin).toBeGreaterThan(-1);
+    expect(update).toBeGreaterThan(begin);
+    expect(failed).toBeGreaterThan(update);
+    expect(confirm).toBeGreaterThan(failed);
+    expect(signOut).toBeGreaterThan(confirm);
+    expect(fn).toMatch(/started \? await confirmMailboxVerification\(supabase\) : false/);
+  });
+
+  it("the secret stays on the server: server-only module, non-public variable, never logged or put in a message", () => {
+    expect(lib.startsWith('import "server-only";')).toBe(true);
+    expect(libCode).toContain("process.env.NOTIFICATION_WORKER_SECRET");
+    expect(libCode).not.toMatch(/NEXT_PUBLIC_/);
+    expect(libCode).not.toMatch(/console\.|throw new Error/);
+  });
+
+  it("only the exact successful answers count; everything else is 'not verified'", () => {
+    expect(libCode).toContain('=== BEGIN_READY');
+    expect(libCode).toContain('new Set(["verified", "already-verified"])');
+    expect(libCode).toMatch(/\(await call\(client, "peic_mailbox_verified"\)\) === true/);
+  });
+
+  it("no user id, address, flag or timestamp is sent: the only argument is the secret", () => {
+    expect(libCode).toMatch(/client\.rpc\(fn, \{ p_internal_secret: s \}\)/);
+    expect(libCode).not.toMatch(/user_metadata|app_metadata|email|user_id/i);
+  });
+});

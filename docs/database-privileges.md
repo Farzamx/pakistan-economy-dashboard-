@@ -134,7 +134,7 @@ The checker is a static, text-level replay of the migration files. It never talk
 * `GRANT` on a schema, sequence, database, type, domain, language, foreign object, large object, tablespace or parameter
 * column-level grants and `GRANT OPTION FOR`
 * `GRANT` / `REVOKE` / `ALTER DEFAULT PRIVILEGES` text inside a function or `DO` body, including `EXECUTE '...'` and `format(...)`
-* `CREATE TABLE` / `DROP TABLE` / `CREATE POLICY` / `DROP POLICY` outside the `public` schema
+* `CREATE TABLE` / `DROP TABLE` outside `public` and the reviewed private schemas (`PRIVATE_SCHEMAS`, currently `peic_private`, added with 0061); `CREATE POLICY` / `DROP POLICY` outside `public`. A private-schema table is tracked as `<schema>.<table>`, must enable row level security, and must hold **no** privilege for any reviewed role or `PUBLIC` (it is reached only through SECURITY DEFINER functions). Functions listed in `authenticatedOnlyFunctions` must be executable by `authenticated` and by none of `PUBLIC`, `anon`, `service_role`, `authenticator`.
 * `ALTER POLICY`; `ALTER TABLE ... RENAME | SET SCHEMA | OWNER TO`
 * `CREATE VIEW` and `CREATE MATERIALIZED VIEW` (a view can expose rows that RLS hides)
 * `BEGIN ATOMIC` function bodies

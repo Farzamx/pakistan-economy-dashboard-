@@ -6,6 +6,7 @@ import LoginRequiredNotice from "@/components/auth/LoginRequiredNotice";
 import LoginForm, { type LoginNotice } from "@/components/auth/LoginForm";
 import { T } from "@/components/T";
 import { requiresLogin, safeRedirectPath } from "@/lib/accessPolicy";
+import { googleSignInEnabled } from "@/lib/googleAuth";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 interface PageProps {
-  searchParams: Promise<{ redirect?: string; confirm?: string; error?: string; reset?: string }>;
+  searchParams: Promise<{ redirect?: string; confirm?: string; error?: string; reset?: string; mailbox?: string }>;
 }
 
 export default async function LoginPage({ searchParams }: PageProps) {
@@ -27,10 +28,12 @@ export default async function LoginPage({ searchParams }: PageProps) {
   const toSignup = params.redirect !== undefined ? `/signup?redirect=${encodeURIComponent(redirectTo)}` : "/signup";
   const confirmed = params.confirm === "1";
   // One notice at most, and only for the exact values the app itself sends (never the raw query text): a failed e-mail link, or a finished password change.
+  // `mailbox=1` (sent by updatePassword only when the database recorded the mailbox verification) only chooses the wording; it grants nothing (the Google
+  // guard asks the database), and the wording that mentions Google is used only where Google sign-in is switched on.
   const notice: LoginNotice =
     params.error === "auth-callback-failed" ? "callback-failed"
     : params.error === "google-cancelled" || params.error === "google-failed" || params.error === "google-needs-verification" ? params.error
-    : params.reset === "1" ? "password-updated"
+    : params.reset === "1" ? (params.mailbox === "1" && googleSignInEnabled() ? "password-updated-mailbox-verified" : "password-updated")
     : null;
 
   // Found live during the authenticated-user navigation audit: pressing

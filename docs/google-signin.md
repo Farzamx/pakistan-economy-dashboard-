@@ -115,7 +115,7 @@ Set `NEXT_PUBLIC_GOOGLE_SIGNIN_ENABLED` to anything other than `true` and redepl
 |---|---|---|
 | Google identity only, `email_verified === true` | allowed | session kept |
 | Google identity + `email` identity with `email_verified === true` | allowed | session kept |
-| Google identity + `email` identity whose flag is false, missing, null or not the boolean true | needs-verification | refused, notice `google-needs-verification` |
+| Google identity + `email` identity whose flag is false, missing, null or not the boolean true | needs-verification | allowed only if the database holds a valid mailbox verification for this user and current address (below); otherwise refused, notice `google-needs-verification` |
 | Google identity whose own flag is not true; no identity list; a Google visit without a Google identity; a malformed entry | unverifiable | refused, notice `google-failed` |
 | No Google identity and the visit did not start at the Google button (e-mail link, password reset) | not-google | not judged |
 
@@ -127,9 +127,43 @@ Who is judged: every visit that started at the Google button (the single-use `pe
 
 **Never used as evidence:** `user_metadata` (anything), Google's profile data, the administrator settings. `src/lib/adminAccess.ts` is unchanged (user id + confirmed address); static tests keep provider and identity logic out of it.
 
-### Verifying existing members (design only; nothing here is automated or applied)
+### Verifying existing members: one password reset (migration 0061)
 
-Members whose e-mail identity is not verified are refused by the guard when they try Google and can never adopt it until the identity flag is true. Staging experiments found **no e-mail-link route** for a member that is already "confirmed":
+A member whose e-mail identity is not verified is refused by the guard until they prove control of the mailbox. The supported, opt-in way is **one password reset through PEIC's own "Forgot password?" page**. Nobody is changed in bulk; a member who never does it keeps password login exactly as before.
+
+**Why a reset proves it.** The reset link reaches only the mailbox. PEIC's reset uses Supabase's PKCE flow, and Supabase records such a session with the authentication method `recovery` (a password login records `password`, Google `oauth`, a magic link or an admin-generated link `otp`). Changing the password in that session replaces any password someone else set, and Supabase ends every other session of the account.
+
+**How it is recorded** (`supabase/migrations/0061_member_mailbox_verification.sql`, `src/lib/mailboxVerification.ts`, `updatePassword` in `src/app/auth/actions.ts`):
+
+1. Before the password change the server calls `peic_begin_mailbox_verification`. The database checks the session's signed JWT and the auth tables:
+   * the session is a `recovery` session (both the database record and the JWT `amr`) at most 15 minutes old, refreshed or not;
+   * the JWT address equals the account address;
+   * there is no pending e-mail change, no phone, no MFA factor, and no identity other than `email` / `google` with the same address.
+
+   It then stores a fingerprint of the current password hash for this session.
+2. Supabase changes the password.
+3. The server calls `peic_confirm_mailbox_verification`. It repeats every check and requires the step-1 row for this session. It also requires the password hash to differ from the fingerprint, which proves in the database that the password really changed, and requires that no other session survives. Then it records (user, current address) in `peic_private.member_mailbox_verifications`.
+4. The existing global sign-out. The login page says the address is now confirmed: `reset=1&mailbox=1`, worded for Google only where Google is switched on.
+
+**The guard.** For the `needs-verification` verdict only (Google itself verified), the callback asks `peic_mailbox_verified` with the new session. It allows the sign-in only on a clean `true`. The answer is `true` only when a non-revoked record exists for the account's **current** address and no e-mail change is pending, so changing the address invalidates the record.
+
+**Trust boundaries:**
+* All three functions refuse a missing, empty or wrong internal secret: the existing `notification_worker` entry, held by the server as `NOTIFICATION_WORKER_SECRET` and never sent to the browser.
+* They take no other argument. User, session, method, times and address come from the JWT PostgREST verified and from the auth tables.
+* `peic_private` is not exposed through the Data API. Its tables and helper are not granted to any API role.
+* The three entry points are executable by `authenticated` only.
+* Any failure (network, missing function, missing secret, unexpected answer) counts as "not verified": the reset still succeeds and the guard still refuses.
+* `user_metadata` / `app_metadata` are never read. Nothing about roles or administrator access changes.
+
+**Owner actions:**
+* Revoke one member: `update peic_private.member_mailbox_verifications set revoked_at = now() where user_id = '<uuid>';`
+* Rollback: see the header of 0061. The guard then refuses exactly as before.
+
+**Prerequisites for members to use it:** working reset e-mail (custom SMTP) in that environment, and Google sign-in switched on there.
+
+#### Why a reset alone does not change Supabase's own flag
+
+Staging experiments found **no e-mail-link route** that sets the identity-level flag for a member that is already "confirmed":
 
 | Attempt | Outcome |
 |---|---|
@@ -139,8 +173,8 @@ Members whose e-mail identity is not verified are refused by the guard when they
 | Sign-up link / resend for a confirmed user | refused (`email_exists`) or a no-op |
 | Sign-up confirmation of an **unconfirmed** user | flag becomes true |
 
-So a member can only be verified by a genuine sign-up confirmation, which requires the member's confirmation status to be reset first (`auth.users.email_confirmed_at = NULL`: an owner-approved database operation per member or in bulk) and a working mail sender (custom SMTP: the built-in mailer cannot deliver to ordinary addresses). While reset, the member cannot sign in with a password (e-mail not confirmed) and cannot be an administrator (the administrator check requires a confirmed address) until they click the new link. Resetting is therefore a deliberate, staged operation (one member first, with a way to re-confirm manually), not part of this change.
+So Supabase's own flag can only be set by a genuine sign-up confirmation (the PEIC record above is the alternative), which requires the member's confirmation status to be reset first (`auth.users.email_confirmed_at = NULL`: an owner-approved database operation per member or in bulk) and a working mail sender (custom SMTP: the built-in mailer cannot deliver to ordinary addresses). While reset, the member cannot sign in with a password (e-mail not confirmed) and cannot be an administrator (the administrator check requires a confirmed address) until they click the new link. Resetting is therefore a deliberate, staged operation (one member first, with a way to re-confirm manually), not part of this change.
 
 ### Tests
 
-`src/lib/googleAuth.test.ts` (verdict matrix, malformed input, metadata is never evidence), `src/app/auth/authFlow.test.ts` (callback: refusal, local scope, cookie clearing, fail-safe, forged and replayed callbacks, reset link, password login), `src/app/auth/callbackGuardStatic.test.ts` (ordering, scope, no metadata), `src/components/auth/LoginNotice.test.ts` (the notice, three languages), and the browser checks `e2e/guest-auth/browserFlows.mjs` section 7d against the loopback mock.
+`src/lib/googleAuth.test.ts` (verdict matrix, malformed input, metadata is never evidence), `src/app/auth/authFlow.test.ts` (callback: refusal, local scope, cookie clearing, fail-safe, forged and replayed callbacks, reset link, password login), `src/app/auth/callbackGuardStatic.test.ts` (ordering, scope, no metadata), `src/components/auth/LoginNotice.test.ts` (the notices, three languages), the mailbox-verification sections of `authFlow.test.ts` / `callbackGuardStatic.test.ts` (order begin → change → confirm → sign-out, fail-closed answers, the secret only on the server), `src/lib/migrationGrants.test.ts` (0061 privileges and mutants), and the browser checks `e2e/guest-auth/browserFlows.mjs` section 7d against the loopback mock.

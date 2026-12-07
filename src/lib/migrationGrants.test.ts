@@ -69,6 +69,8 @@ const CONFIG: PrivilegeConfig = {
     "update_email_delivery_status",
   ],
   conventionAppliesAfter: 54,
+  // 0061: the mailbox-verification entry points are for signed-in members only (each also checks the internal secret).
+  authenticatedOnlyFunctions: ["peic_begin_mailbox_verification", "peic_confirm_mailbox_verification", "peic_mailbox_verified"],
 };
 
 // Synthetic migrations are numbered 0010 (older than the convention rule) unless a test says otherwise.
@@ -269,6 +271,21 @@ describe("findViolations catches each class of mistake", () => {
   const NEW = "0100_synthetic.sql";
 
   it("a table without row level security", () => expect(msgs(`create table public.t (id int);`, cfg())).toMatch(/never enables row level security/));
+  describe("private schemas (peic_private) and signed-in-only functions", () => {
+    const priv = `create table peic_private.p (id int); alter table peic_private.p enable row level security; revoke all on table peic_private.p from public, anon, authenticated, service_role;`;
+    it("a private table with RLS and no grants passes", () => expect(msgs(priv, cfg())).toBe(""));
+    it("a private table without RLS", () => expect(msgs(`create table peic_private.p (id int);`, cfg())).toMatch(/peic_private\.p .*never enables row level security/));
+    it("a private table granted to authenticated", () => expect(msgs(`${priv} grant select on peic_private.p to authenticated;`, cfg())).toMatch(/private table peic_private\.p must not be granted to anyone, but authenticated holds select/));
+    it("a private table granted to service_role", () => expect(msgs(`${priv} grant insert on table peic_private.p to service_role;`, cfg())).toMatch(/private table peic_private\.p must not be granted to anyone, but service_role holds insert/));
+    it("a table in an unreviewed schema stays unsupported", () => expect(msgs(`create table other.t (id int);`, cfg())).toMatch(/CREATE TABLE in schema "other" is not modelled/));
+    it("a private table needs the privileges note in a new migration", () => expect(msgs(priv, cfg(), NEW)).toMatch(/creates peic_private\.p but has no "-- privileges:" comment/));
+    it("…and passes with \"-- privileges: none\"", () => expect(msgs(`-- privileges: none\n${priv}`, cfg(), NEW)).toBe(""));
+    const fn = `create function public.m(p text) returns text language sql as $$ select p $$; revoke all on function public.m(text) from public, anon, authenticated, service_role; grant execute on function public.m(text) to authenticated;`;
+    it("a signed-in-only function set up correctly passes", () => expect(msgs(fn, cfg({ authenticatedOnlyFunctions: ["m"] }))).toBe(""));
+    it("a signed-in-only function left with the default privileges", () => expect(msgs(`create function public.m(p text) returns text language sql as $$ select p $$;`, cfg({ authenticatedOnlyFunctions: ["m"] }))).toMatch(/function m is still executable by anon/));
+    it("a signed-in-only function without its authenticated grant", () => expect(msgs(fn.replace(/grant execute[^;]*;/, ""), cfg({ authenticatedOnlyFunctions: ["m"] }))).toMatch(/function m is not executable by authenticated/));
+    it("a signed-in-only function that does not exist", () => expect(msgs("", cfg({ authenticatedOnlyFunctions: ["m"] }))).toMatch(/function m is not created by any migration/));
+  });
   it("a policy with no matching grant", () => expect(msgs(`${base} create policy p on public.t for select using (true);`, cfg())).toMatch(/assumes anon may SELECT t.*no migration grants it/));
   it("a grant that is not in the reviewed list", () => expect(msgs(`${base} grant select on public.t to anon;`, cfg())).toMatch(/unintended grant: anon holds SELECT on t/));
   it("a reviewed grant that is missing", () => expect(msgs(base, cfg({ expectedTableGrants: { anon: { t: ["select"] }, authenticated: {} } }))).toMatch(/missing grant: anon should hold SELECT on t/));
@@ -371,7 +388,15 @@ describe("the repository's migrations", () => {
   // Each mutant is applied IN MEMORY to the real migrations and breaks exactly one rule; the check must fail with that rule's message.
   interface Mutant { label: string; extra?: string; edit?: (f: MigrationFile) => MigrationFile; expect: RegExp }
   const in0054 = (replace: RegExp, by = "-- removed by mutant") => (f: MigrationFile): MigrationFile => (f.name === "0054_explicit_privileges.sql" ? { ...f, sql: f.sql.replace(replace, by) } : f);
+  const in0061 = (replace: RegExp, by = "-- removed by mutant") => (f: MigrationFile): MigrationFile => (f.name === "0061_member_mailbox_verification.sql" ? { ...f, sql: f.sql.replace(replace, by) } : f);
   const MUTANTS: Mutant[] = [
+    // --- 0061 (mailbox verification)
+    { label: "0061: the verification table granted to authenticated", extra: "grant select on peic_private.member_mailbox_verifications to authenticated;", expect: /private table peic_private\.member_mailbox_verifications must not be granted to anyone/ },
+    { label: "0061: RLS removed from the attempts table", edit: in0061(/alter table peic_private\.mailbox_verification_attempts enable row level security;/), expect: /peic_private\.mailbox_verification_attempts .*never enables row level security/ },
+    { label: "0061: the begin function's revoke removed", edit: in0061(/revoke all on function public\.peic_begin_mailbox_verification\(text\) from public, anon, authenticated, service_role;/), expect: /function peic_begin_mailbox_verification is still executable by anon/ },
+    { label: "0061: the read function's grant removed", edit: in0061(/grant execute on function public\.peic_mailbox_verified\(text\) to authenticated;/), expect: /function peic_mailbox_verified is not executable by authenticated/ },
+    { label: "0061: the confirm function also granted to anon", extra: "grant execute on function public.peic_confirm_mailbox_verification(text) to anon;", expect: /function peic_confirm_mailbox_verification is still executable by anon/ },
+    { label: "0061: the privileges note removed", edit: in0061(/-- privileges: none[^\n]*\n/, "\n"), expect: /0061_member_mailbox_verification\.sql creates .* but has no "-- privileges:" comment/ },
     // --- the regression suite carried over from G.42
     { label: "GRANT ALL on a user table to anon", extra: "grant all on public.user_preferences to anon;", expect: /GRANT ALL on user_preferences to anon/ },
     { label: "an extra DELETE privilege for authenticated", extra: "grant delete on public.user_preferences to authenticated;", expect: /unintended grant: authenticated holds DELETE on user_preferences/ },
@@ -440,7 +465,7 @@ describe("the repository's migrations", () => {
     // (b) a missing known table
     { label: "the known-table existence check removed", edit: /-- D0\.[\s\S]*?raise exception 'migration 0054: known table\(s\) missing from schema public: %', bad;\s*end if;/, gap: /known tables must exist in public/ },
     { label: "the known-table existence check only warns", edit: /raise exception 'migration 0054: known table\(s\) missing/, by: "raise warning 'migration 0054: known table(s) missing", gap: /known tables must exist in public/ },
-    { label: "the known-table existence check moved after the row-level-security check", edit: /(-- D0\.[\s\S]*?raise exception 'migration 0054: known table\(s\) missing from schema public: %', bad;\s*end if;\n)([\s\S]*?)(-- D6\.)/, by: "$2$1\n  $3", gap: /must run BEFORE the first row-level-security check/ },
+    { label: "the known-table existence check moved after the row-level-security check", edit: /(-- D0\.[\s\S]*?raise exception 'migration 0054: known table\(s\) missing from schema public: %', bad;\s*end if;\r?\n)([\s\S]*?)(-- D6\.)/, by: "$2$1\n  $3", gap: /must run BEFORE the first row-level-security check/ },
     { label: "a known table without row level security only warns", edit: /raise exception 'migration 0054: row level security is not enabled on/, by: "raise warning 'migration 0054: row level security is not enabled on", gap: /a known table without row level security raises an exception/ },
     { label: "an unexpected table without row level security aborts (the report-only behaviour lost)", edit: /raise warning 'migration 0054 \(report only\): public tables NOT created by this repository/, by: "raise exception 'migration 0054 (report only): public tables NOT created by this repository", gap: /an unexpected public table without row level security only raises a warning/ },
     // (c) the helper executable by authenticator

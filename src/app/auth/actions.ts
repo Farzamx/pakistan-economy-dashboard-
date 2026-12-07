@@ -11,6 +11,7 @@ import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { AFTER_AUTH_COOKIE, safeRedirectPath } from "@/lib/accessPolicy";
 import { GOOGLE_ERROR_FAILED, GOOGLE_ERROR_UNAVAILABLE, GOOGLE_FLOW_COOKIE, googleSignInEnabled, isTrustedAuthorizeUrl, probeAuthorizeUrl } from "@/lib/googleAuth";
+import { beginMailboxVerification, confirmMailboxVerification } from "@/lib/mailboxVerification";
 import { createClient } from "@/lib/supabase/server";
 
 export interface AuthActionResult {
@@ -142,14 +143,21 @@ export async function updatePassword(_prevState: AuthActionResult, formData: For
   }
 
   const supabase = await createClient();
+  // Mailbox verification (src/lib/mailboxVerification.ts): when this is a fresh PEIC reset session, the database fingerprints the current password BEFORE the
+  // change and, after it, records that this member proved control of their mailbox (it checks the password really changed). It is opt-in by nature (only a
+  // completed reset does it) and never blocks the password change: any failure just means "not verified".
+  const started = await beginMailboxVerification(supabase);
   const { error } = await supabase.auth.updateUser({ password });
 
   if (error) return { error: error.message };
 
+  const mailboxVerified = started ? await confirmMailboxVerification(supabase) : false;
+
   // The reset link signed the member in only so they could choose a new password. End that session (everywhere) and send them to the login page, which confirms
   // the change and asks for the new password; a signed-in member would otherwise be bounced straight past the confirmation.
   await supabase.auth.signOut();
-  redirect("/login?reset=1");
+  // `mailbox=1` only selects the wording of the confirmation (it grants nothing: the guard asks the database). It is set only when the database said so.
+  redirect(mailboxVerified ? "/login?reset=1&mailbox=1" : "/login?reset=1");
 }
 
 // Deliberately does not call redirect() itself: this action is invoked
