@@ -133,9 +133,53 @@ describe("Privacy Policy matches the implementation", () => {
     }
   });
 
-  it("is honest about deletion: no self-service button, deletion by email request", () => {
-    expect(s).toMatch(/no self-service delete button/);
-    expect(s).toMatch(/email[\s\S]{0,40}from the address on the\s+account/);
+  it("is honest about deletion: no self-service button, deletion by us on an emailed request", () => {
+    expect(s).toMatch(/no self-service delete button yet: deletion is done by us, on request/);
+    expect(s).toMatch(/Email \{mail\} from the\s+address on the account/);
+    expect(s).not.toMatch(/delete (?:your|my) account (?:button|yourself)|self-service deletion is available/i);
+  });
+
+  it("commits to deletion within 30 days of a confirmed request, covering every member-linked record, with the documented exceptions", () => {
+    expect(s).toMatch(/Within 30 days of confirming a legitimate request, we delete your account and the personal information linked to it/);
+    for (const item of [/Google account if you used Google sign-in/, /preferences, Economic Profile, daily profile copies, calculator report records and mailbox-verification record/, /email-alert subscription, with its delivery records, and any alert sign-up attempt records/]) expect(s).toMatch(item);
+    for (const exception of [/required by law to keep/, /service providers' logs and backups/, /Google Analytics data, which is not linked to your account/, /email exchange about your request/]) expect(s).toMatch(exception);
+  });
+
+  it("the 30-day promise rests on the schema: every member table is deleted with the account, and the email-keyed alert tables are named in the policy", () => {
+    const migrations = fs.readdirSync(path.join(root, "supabase/migrations")).filter((f) => f.endsWith(".sql"));
+    let refs = 0;
+    for (const f of migrations) {
+      for (const line of read(`supabase/migrations/${f}`).split(/\r?\n/)) {
+        if (/^\s*--/.test(line) || !/references auth\.users\s*\(id\)/i.test(line)) continue;
+        refs++;
+        expect(line, `${f}: a member-linked table that does not cascade breaks the deletion promise`).toMatch(/on delete cascade/i);
+      }
+    }
+    expect(refs).toBeGreaterThanOrEqual(7);
+    // subscribers / subscribe_attempts are keyed by email (no foreign key): the policy must say they are deleted too.
+    expect(read("supabase/migrations/0007_notification_system.sql")).toMatch(/create table if not exists public\.subscribers/);
+    expect(s).toMatch(/alert sign-up attempt records for your email address/);
+  });
+
+  it("states the approved age policy (18 or over) without claiming any age check", () => {
+    expect(s).toMatch(/only for people aged 18 or over/);
+    expect(s).toMatch(/We do not verify age when an account is\s+created/);
+    expect(s).not.toMatch(/\b(?:under|over|aged) 13\b|children under 13/);
+    expect(s).not.toMatch(/age verification|we verify (?:your )?age/i);
+    // ...which stays true only while sign-up asks nothing about age.
+    for (const f of ["src/components/auth/SignUpForm.tsx", "src/app/signup/page.tsx"]) {
+      expect(fs.existsSync(path.join(root, f)), f).toBe(true);
+      expect(read(f), f).not.toMatch(/birth|dateOfBirth|name="age"/i);
+    }
+  });
+
+  it("says analytics runs only on the platform pages, which stays true: no analytics code on the informational pages, and no account identity sent", () => {
+    expect(s).toMatch(/platform&apos;s pages \(not this page or the other informational pages\) use Google Analytics/);
+    const informational = ["src/app/page.tsx", "src/app/home/page.tsx", "src/app/about/page.tsx", "src/app/contact/page.tsx", "src/app/methodology/page.tsx", "src/app/privacy/page.tsx", "src/app/terms/page.tsx", "src/components/marketing/LegalDocument.tsx", "src/components/marketing/MarketingNav.tsx", "src/components/marketing/MarketingFooter.tsx"];
+    for (const f of informational.filter((x) => fs.existsSync(path.join(root, x)))) expect(read(f), f).not.toMatch(/PrivacyGoogleAnalytics|AnalyticsListener|gtag|googletagmanager|@\/lib\/analytics\/events/);
+    expect(read("src/components/ConditionalAppChrome.tsx")).toMatch(/if \(MARKETING_PATHS\.has\(pathname\)\)[\s\S]{0,400}return <MotionProvider>/);
+    for (const f of ["src/lib/analytics/pageLocation.ts", "src/lib/analytics/events.ts", "src/components/PrivacyGoogleAnalytics.tsx"]) expect(read(f), f).not.toMatch(/user_id|userId|email/);
+    expect(s).toMatch(/We do not send your account, name or email address to Google Analytics/);
   });
 
   it("makes none of the over-broad claims the implementation does not support", () => {
@@ -160,7 +204,22 @@ describe("Terms of Service", () => {
   it("say the content is information and education, not personalised investment advice", () => {
     expect(s).toMatch(/general information and education/);
     expect(s).toMatch(/not investment, financial, tax, legal or other professional advice|None of it is investment, financial, tax, legal or other professional advice/);
-    expect(s).toMatch(/not a licensed investment adviser/);
+    expect(s).toMatch(/PEIC is not a licensed investment adviser and does not provide personali[sz]ed investment advice/);
+  });
+
+  it("state the approved age, deletion and governing-law policies", () => {
+    expect(s).toMatch(/only for people aged 18 or over/);
+    expect(s).toMatch(/We do not verify age at sign-up/);
+    expect(s).not.toMatch(/\b13 years\b/);
+    expect(s).toMatch(/within 30 days of confirming your request/);
+    expect(s).toMatch(/governed by the laws of Pakistan/);
+    expect(s).toMatch(/personal, educational, research and journalistic purposes/);
+    expect(s).toMatch(/redistributing its datasets in bulk or for commercial purposes, needs our written permission/);
+  });
+
+  it("carry the same last-updated date as the Privacy Policy", () => {
+    const date = (p: string) => (page(p).match(/const UPDATED = "([\d-]+)"/) ?? [])[1];
+    expect(date("/terms")).toBe(date("/privacy"));
   });
 
   it("cover accounts, acceptable use, intellectual property, availability, liability and changes", () => {

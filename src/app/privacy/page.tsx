@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
-const UPDATED = "2026-12-07";
+const UPDATED = "2026-12-08";
 const CONTACT_EMAIL = "feedback.peic@gmail.com";
 const mail = <LegalLink href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</LegalLink>;
 
@@ -29,7 +29,8 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>
           Pakistan Economic Intelligence Center (&quot;PEIC&quot;, &quot;we&quot;, &quot;us&quot;) is an independent economic-data website at
-          www.pakeconintel.com, built and run by Farzam Arif in Pakistan. PEIC is responsible for the personal information described in this policy.
+          www.pakeconintel.com, built and run by Farzam Arif in Pakistan. Farzam Arif, as the operator of PEIC, is responsible for the personal information
+          described in this policy.
         </p>
         <p>You can reach us about anything in this policy at {mail}.</p>
       </>
@@ -127,7 +128,7 @@ const SECTIONS: LegalSection[] = [
           items={[
             "to create and run your account and sign you in, by password or by Google;",
             "to run the Decision Support Lab on your own figures and keep them in step across your devices;",
-            "to send account emails you need, such as sign-up confirmation and password resets, and the alerts you subscribed to;",
+            "to send account emails you need, such as password-reset emails, and the alerts you subscribed to;",
             "to protect accounts and the service: for example, rate limits, and refusing a Google sign-in to an existing account whose email address has not been proven, until a password reset through PEIC proves control of that mailbox;",
             "to understand which pages and tools are used, so we can improve them;",
             "to reply when you contact us.",
@@ -209,12 +210,12 @@ const SECTIONS: LegalSection[] = [
     body: (
       <LegalList
         items={[
-          "Account information, your Economic Profile, preferences, daily profile copies, report records and your mailbox-verification record are kept for as long as your account exists.",
+          "Account information, your Economic Profile, preferences, daily profile copies, report records and your mailbox-verification record are kept for as long as your account exists, and deleted as described in section 9.",
           "Sign-up attempt records for email alerts are short-lived: those more than 24 hours old are deleted automatically the next time the sign-up form is used.",
           "If you unsubscribe from alerts, we keep your email address marked as unsubscribed, with its delivery records, so that we do not email you again. You can ask us to delete it completely.",
-          "Analytics data is kept according to our Google Analytics retention setting and is then deleted by Google.",
+          "Analytics data is kept according to our Google Analytics retention setting and is then deleted by Google. We do not send your account, name or email address to Google Analytics.",
           "Server logs are kept only briefly by our hosting provider.",
-          "Our providers may keep backup copies for a limited period after information is deleted.",
+          "Our service providers may keep copies in their logs and backups for a limited period after information is deleted (see section 9).",
         ]}
       />
     ),
@@ -232,10 +233,32 @@ const SECTIONS: LegalSection[] = [
           ]}
         />
         <p>
-          <strong>Deleting your account.</strong>{" "}There is no self-service delete button yet. To delete your account, email {mail} from the address on the
-          account (or tell us how to confirm that you hold it). Deleting an account also deletes your preferences, Economic Profile, daily profile copies,
-          report records and mailbox-verification record. Alert subscriptions are kept separately: tell us if you want those removed too. We aim to complete
-          requests within 30 days.
+          <strong>Deleting your account.</strong>{" "}There is no self-service delete button yet: deletion is done by us, on request. Email {mail} from the
+          address on the account. If you cannot, tell us how we can confirm that you hold the account. We first confirm that the request really comes from
+          the account holder.
+        </p>
+        <p>
+          Within 30 days of confirming a legitimate request, we delete your account and the personal information linked to it:
+        </p>
+        <LegalList
+          items={[
+            "your account, sign-in records and sessions, including the link to your Google account if you used Google sign-in;",
+            "your preferences, Economic Profile, daily profile copies, calculator report records and mailbox-verification record;",
+            "your email-alert subscription, with its delivery records, and any alert sign-up attempt records for your email address.",
+          ]}
+        />
+        <p>The exceptions are:</p>
+        <LegalList
+          items={[
+            "information we are required by law to keep, for as long as the law requires;",
+            "copies held in our service providers' logs and backups (section 6), which are removed as those logs and backups expire on the providers' own schedules;",
+            "Google Analytics data, which is not linked to your account or email address, so it cannot be found and deleted for one person; it expires under our analytics retention setting;",
+            "the email exchange about your request, which we keep as a record that it was handled.",
+          ]}
+        />
+        <p>
+          Deleting your account cannot be undone. It does not remove information kept on your own device (see above), or anything Google holds about your
+          Google account.
         </p>
       </>
     ),
@@ -269,12 +292,13 @@ const SECTIONS: LegalSection[] = [
     ),
   },
   {
-    id: "children",
-    title: "Children",
+    id: "age",
+    title: "Age requirement",
     body: (
       <p>
-        PEIC is not directed at children under 13, and we do not knowingly collect personal information from them. If you believe a child has created an
-        account, contact us and we will delete it.
+        PEIC accounts are only for people aged 18 or over, and the site is not directed at anyone younger. We do not verify age when an account is
+        created. If we learn that an account belongs to someone under 18, we will delete it and its data as described in section 9. If you believe this
+        has happened, please tell us at {mail}.
       </p>
     ),
   },

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: SOCIAL_IMAGES },
 };
 
-const UPDATED = "2026-12-07";
+const UPDATED = "2026-12-08";
 const CONTACT_EMAIL = "feedback.peic@gmail.com";
 const mail = <LegalLink href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</LegalLink>;
 
@@ -56,8 +56,8 @@ const SECTIONS: LegalSection[] = [
         </p>
         <p>
           Calculator results depend on the figures and assumptions you enter and on simplified models. They do not take your full circumstances into account.
-          PEIC is not a licensed investment adviser, broker or financial institution. Before making a financial decision, check the original sources and
-          consider advice from a qualified professional.
+          PEIC is not a licensed investment adviser and does not provide personalised investment advice. Nor is it a broker or financial institution. Before
+          making a financial decision, check the original sources and consider advice from a qualified professional.
         </p>
       </>
     ),
@@ -94,14 +94,15 @@ const SECTIONS: LegalSection[] = [
     body: (
       <LegalList
         items={[
-          "You must be at least 13 years old to create an account.",
+          "PEIC accounts are only for people aged 18 or over. By creating an account, you confirm that you are 18 or older. We do not verify age at sign-up, but we will close an account, and delete its data, if we learn that its holder is under 18.",
           "Give a real email address that you control, and keep your password private. You are responsible for what happens under your account.",
           <>
             If you think someone else has access to your account, reset your password straight away and tell us at {mail}.
           </>,
           "If you sign in with Google, Google's own terms also apply to your Google account. To protect existing accounts, PEIC may refuse a Google sign-in until you have proven control of the account's email address, for example by resetting your password through PEIC.",
           <>
-            You can stop using PEIC at any time and ask us to delete your account, as described in the <LegalLink href="/privacy#your-choices">Privacy Policy</LegalLink>.
+            You can stop using PEIC at any time and ask us to delete your account. We do so within 30 days of confirming your request, as described in the{" "}
+            <LegalLink href="/privacy#your-choices">Privacy Policy</LegalLink>.
           </>,
         ]}
       />
@@ -149,7 +150,7 @@ const SECTIONS: LegalSection[] = [
     title: "Emails",
     body: (
       <p>
-        We send account emails that the service needs, such as sign-up confirmation and password resets. Release alerts are sent only if you subscribe, and
+        We send account emails that the service needs, such as password-reset emails. Release alerts are sent only if you subscribe, and
         every alert has an unsubscribe link.
       </p>
     ),
