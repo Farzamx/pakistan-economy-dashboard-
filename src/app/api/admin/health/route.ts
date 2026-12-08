@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createPublicDataClient } from "@/lib/supabase/publicDataClient";
 import { getSourceHealthSummary } from "@/lib/economicCalendar/sourceHealthTracker";
+import { isAuthorizedCronRequest } from "@/lib/auth/cronAuth";
 
 // Production health check — Phase 13.2
 //
@@ -53,8 +54,7 @@ interface SeriesHealth {
 }
 
 export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCronRequest(request)) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 

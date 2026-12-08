@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auditSbpFreshness } from "@/lib/data/sbpFreshnessAudit";
+import { isAuthorizedCronRequest } from "@/lib/auth/cronAuth";
 
 // On-demand SBP EasyData freshness audit — Phase 18 (SBP Pipeline Reliability).
 //
@@ -18,8 +19,7 @@ import { auditSbpFreshness } from "@/lib/data/sbpFreshnessAudit";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCronRequest(request)) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 

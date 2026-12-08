@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { processNotificationJobs } from "@/lib/notifications/notificationJobWorker";
 import { logCronRun } from "@/lib/cronLogging";
+import { isAuthorizedCronRequest } from "@/lib/auth/cronAuth";
 
 // Vercel Cron target (see vercel.json) — safety net for the notification
 // job worker. The 9 automated economic-calendar series get near-immediate
@@ -23,8 +24,7 @@ const JOB_NAME = "notification-worker-safety-net";
 
 export async function GET(request: Request) {
   const startedAt = new Date();
-  const authHeader = request.headers.get("authorization");
-  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCronRequest(request)) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 

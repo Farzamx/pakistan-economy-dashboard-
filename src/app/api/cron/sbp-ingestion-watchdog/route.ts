@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runIngestionWatchdog, MONITORED_INGESTION_JOBS, type WatchdogResult } from "@/lib/ingestionWatchdog";
 import { logCronRun } from "@/lib/cronLogging";
+import { isAuthorizedCronRequest } from "@/lib/auth/cronAuth";
 
 // Vercel Cron target (see vercel.json) — the watchdog's own trigger, entirely
 // separate from any monitored ingestion job's own trigger (a Windows Task
@@ -51,8 +52,7 @@ interface JobOutcome {
 }
 
 export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCronRequest(request)) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { runMacroIntelligenceSnapshotCycle } from "@/lib/macroIntelligenceSnapshotCompute";
 import { logCronRun } from "@/lib/cronLogging";
+import { isAuthorizedCronRequest } from "@/lib/auth/cronAuth";
 
 // Macro Intelligence Signal History & Regime Persistence (Phase 10.1).
 //
@@ -42,8 +43,7 @@ const JOB_NAME = "macro-intelligence-snapshot";
 
 export async function GET(request: Request) {
   const startedAt = new Date();
-  const authHeader = request.headers.get("authorization");
-  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCronRequest(request)) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 

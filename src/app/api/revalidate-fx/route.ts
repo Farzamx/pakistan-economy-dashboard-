@@ -1,6 +1,7 @@
 import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { logCronRun } from "@/lib/cronLogging";
+import { isAuthorizedCronRequest } from "@/lib/auth/cronAuth";
 
 // Triggered once daily by Vercel Cron (see vercel.json) to force a clean
 // refresh of the FX rates L2 cache (src/lib/data/fxRates.ts).
@@ -20,10 +21,8 @@ import { logCronRun } from "@/lib/cronLogging";
 // than running unauthenticated.
 export async function GET(request: Request) {
   const startedAt = new Date();
-  const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
 
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  if (!isAuthorizedCronRequest(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

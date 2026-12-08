@@ -4,6 +4,7 @@ import { getSourceHealthSummary } from "@/lib/economicCalendar/sourceHealthTrack
 import { getSpiHistoryFresh } from "@/lib/data/spi";
 import { SERIES_PUBLICATION_META } from "@/lib/economicCalendar/seriesPublicationConfig";
 import { validateObservationPeriod } from "@/lib/economicCalendar/observationPeriodValidator";
+import { isAuthorizedCronRequest } from "@/lib/auth/cronAuth";
 
 // Generic production diagnostics — Phase 13.2
 //
@@ -36,8 +37,7 @@ const SERIES_LABELS: Record<string, { label: string; officialSource: string }> =
 const SUPPORTED_SLUGS = Object.keys(SERIES_LABELS);
 
 export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCronRequest(request)) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 

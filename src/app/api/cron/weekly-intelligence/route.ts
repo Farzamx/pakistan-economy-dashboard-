@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runWeeklyIntelligenceCycle } from "@/lib/weeklyIntelligenceCompute";
 import { logCronRun } from "@/lib/cronLogging";
+import { isAuthorizedCronRequest } from "@/lib/auth/cronAuth";
 
 // Vercel Cron target (see vercel.json) — runs every Monday. Computes the
 // Economic Health Score and the Recession/Sovereign Default probability
@@ -26,8 +27,7 @@ const JOB_NAME = "weekly-intelligence";
 
 export async function GET(request: Request) {
   const startedAt = new Date();
-  const authHeader = request.headers.get("authorization");
-  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCronRequest(request)) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 

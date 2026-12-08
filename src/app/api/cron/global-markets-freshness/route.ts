@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auditGlobalMarketsFreshness } from "@/lib/data/globalMarketsFreshnessAudit";
 import { logCronRun } from "@/lib/cronLogging";
 import { withSnapshotWrites } from "@/lib/marketFallbackSnapshot";
+import { isAuthorizedCronRequest } from "@/lib/auth/cronAuth";
 
 // Global Markets Freshness Audit cron — Phase XX (Global Markets Data
 // Freshness Audit & Permanent Fix).
@@ -23,8 +24,7 @@ import { withSnapshotWrites } from "@/lib/marketFallbackSnapshot";
 export const maxDuration = 60;
 
 export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCronRequest(request)) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 

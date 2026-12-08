@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auditGlobalMarketsFreshness } from "@/lib/data/globalMarketsFreshnessAudit";
+import { isAuthorizedCronRequest } from "@/lib/auth/cronAuth";
 
 // On-demand Global Markets freshness audit — Phase XX (Global Markets Data
 // Freshness Audit & Permanent Fix). Same check that runs automatically via
@@ -17,8 +18,7 @@ import { auditGlobalMarketsFreshness } from "@/lib/data/globalMarketsFreshnessAu
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization");
-  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCronRequest(request)) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 

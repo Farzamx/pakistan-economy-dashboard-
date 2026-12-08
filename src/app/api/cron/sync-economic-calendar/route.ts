@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { runSyncPipeline } from "@/lib/economicCalendar/automation/syncPipeline";
 import { detectTriggerMeta } from "@/lib/economicCalendar/automation/schedulerMeta";
 import { logSyncTrigger } from "@/lib/syncTriggerLog";
+import { isAuthorizedCronRequest } from "@/lib/auth/cronAuth";
 
 // Scheduler-agnostic sync endpoint — Phase 4 (Part 1).
 //
@@ -28,8 +29,7 @@ export const maxDuration = 300;
 
 export async function GET(request: Request) {
   // ── Authentication ─────────────────────────────────────────────────────────
-  const authHeader = request.headers.get("authorization");
-  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCronRequest(request)) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 
