@@ -165,5 +165,5 @@ the existing watchdog will report the PBS CPI job as stale 216 hours after its l
 Read-only, any time, no database writes:
 
 * `npx tsx scripts/reconcileInflationLedger.ts --runs 3`: independent audit of the production ledger plus ledger-versus-PBS reconciliation. Must end `ALL CHECKS PASSED`.
-* `npm run check:cpistatus`: the six dimensions, from real evidence.
+* `npm run check:cpistatus`: ledger currency against PBS (dimensions 1 and 3), from real evidence. The run dimensions (2 and 4) are restricted since 0062c and are on `/admin/system-health` (admin sign-in).
 * The platform log line in section 5.

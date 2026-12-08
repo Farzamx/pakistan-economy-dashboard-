@@ -283,12 +283,10 @@ Start-ScheduledTask -TaskName "PEIC - World Bank GDP Ingestion"
 Get-ScheduledTaskInfo -TaskName "PEIC - World Bank GDP Ingestion"
 ```
 
-**Inspecting `cron_run_log`** for this job (from a Node/tsx script, or via
-`/admin/system-health`'s Cron History section — same view SBP's runs
-already appear in):
-```js
-await supabase.rpc("get_cron_run_history", { p_job_name: "worldbank-gdp-growth-ingestion", p_limit: 10 });
-```
+**Inspecting `cron_run_log`** for this job: `/admin/system-health`'s Cron History
+section and its ingestion card (admin sign-in) — the same view SBP's runs already
+appear in. Run history is restricted since migration 0062c: the public anon key can
+no longer read it, so a Node/tsx script with that key cannot either.
 
 **Monitoring:** there is deliberately no separate World Bank ingestion
 watchdog in this phase (unlike `sbp-ingestion-watchdog`) — `cron_run_log`

@@ -8,8 +8,9 @@
 //           for value, plus the three October 2026 reference figures (read out of the model, never put into it).
 //   Part C  TIMING of the reads (ledger: 26 calls; PBS: 1 fetch + parse), repeated.
 //
-// SAFETY. Only these three PUBLIC read RPCs can be called — a wrapper throws on anything else — and the anon key is the
+// SAFETY. Only these two PUBLIC read RPCs can be called — a wrapper throws on anything else — and the anon key is the
 // only credential used. The script starts only when executed (runIfEntryPoint) and refuses under a test harness.
+// Ingestion run history (cron_run_log) is NOT read: it is restricted since migration 0062c; see /admin/system-health.
 //
 // Usage: npx tsx scripts/reconcileInflationLedger.ts [--runs N]
 
@@ -22,8 +23,8 @@ import { buildGroupModel } from "@/lib/inflation/viewModel";
 import { PBS_CPI_FILE_URL, PBS_CPI_SERIES } from "@/lib/providers/pbsCpiGroupsAdapter";
 import { enterScript, runIfEntryPoint } from "@/lib/providers/scriptEntry";
 
-/** The ONLY database calls this script can make. All are public, read-only (STABLE / SELECT) RPCs. */
-export const ALLOWED_READ_RPCS: readonly string[] = ["get_canonical_observation_provenance", "get_canonical_freshness_summary", "get_cron_run_history"];
+/** The ONLY database calls this script can make. Both are public, read-only (STABLE / SELECT) RPCs. */
+export const ALLOWED_READ_RPCS: readonly string[] = ["get_canonical_observation_provenance", "get_canonical_freshness_summary"];
 
 type Row = Record<string, unknown>;
 const line = (s = "") => console.log(s);
@@ -124,9 +125,8 @@ async function main(): Promise<void> {
   const pbsRows = sum.filter((r) => String(r.indicator_key).startsWith("pbs:"));
   check(pbsRows.length === 26 && pbsRows.every((r) => keys.includes(String(r.indicator_key))), "the freshness summary lists exactly the 26 expected pbs:* keys, no others", `${pbsRows.length} found`);
   check(pbsRows.every((r) => r.source_provider === "pbs-sdmx" && String(r.latest_observation_period) === "2026-10-31"), "provider is pbs-sdmx and the latest observation period is 2026-10-31 for all 26");
-  const { data: cron, error: cronErr } = await db.rpc("get_cron_run_history", { p_job_name: "pbs-cpi-groups-ingestion", p_limit: 5 });
-  if (cronErr) throw new Error(cronErr.message);
-  line(`         cron_run_log for pbs-cpi-groups-ingestion: ${(cron as Row[]).length} row(s)${(cron as Row[]).length ? `, latest ${(cron as Row[])[0].started_at} (${(cron as Row[])[0].status})` : ""}`);
+  // Informational only (never a check): ingestion run history is restricted since 0062c and is not read with the anon key.
+  line("         cron_run_log for pbs-cpi-groups-ingestion: not read here (restricted) — see /admin/system-health, card \"PBS CPI group ingestion\"");
 
   // ─────────────────────────────────────────── Part B ───────────────────────────────────────────
   line("\nPART B — reconciliation: ledger-backed model vs F.1's live-PBS model");

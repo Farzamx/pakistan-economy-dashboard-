@@ -97,7 +97,7 @@ goes out, and a failure inside it is swallowed. The other five jobs are untouche
 
 **Limitations, stated plainly.**
 1. The watchdog alerts on *time since the last success*. A short outage (failures, but a success within 216 h) is recorded in the watchdog's own
-   log row (`diag=`) and in `cron_run_log`, and is visible with `npm run check:cpistatus`, but does **not** email. Alerting earlier on repeated failure would change the watchdog's staleness model — a broader change, deliberately not made.
+   log row (`diag=`) and in `cron_run_log`, and is visible on the "PBS CPI group ingestion" card on `/admin/system-health` (admin sign-in), but does **not** email. Alerting earlier on repeated failure would change the watchdog's staleness model — a broader change, deliberately not made.
 2. The watchdog **never calls a provider**, so it cannot know that PBS has published something the ledger lacks. That is `npm run check:cpistatus` (§6).
 3. It cannot tell "the task was never registered" from "the laptop was off" except by the absence of rows.
 
@@ -119,11 +119,13 @@ Nothing reads those entries yet; the existing engine, unchanged, gives them a se
 ## 6. Is the ledger behind PBS? — verify without writing anything
 
 ```
-npm run check:cpistatus            # reads: cron_run_log, the ledger's per-key latest period/vintage, and one GET of PBS's public file
+npm run check:cpistatus            # reads: the ledger's per-key latest period/vintage, and one GET of PBS's public file
 npm run check:cpistatus -- --no-pbs
 ```
-Read-only by construction (a wrapper allows two public read RPCs and nothing else; exit 0 = ok/notice, 1 = warning/critical). It prints the verdict, the six
-dimensions, the run evidence, and the ledger-vs-PBS statement. States: **current** · **awaiting release** (ledger a month old, PBS has not published — normal, a *notice*) ·
+Read-only by construction (a wrapper allows one public read RPC and nothing else; exit 0 = ok/notice, 1 = warning/critical — for the LEDGER). It prints the verdict, the six
+dimensions and the ledger-vs-PBS statement. **It no longer reads run history:** since migration 0062c `cron_run_log` is restricted, so the run evidence
+(why the latest run failed, the last run that changed data, the last run that reached PBS, the latest runs) is read on the "PBS CPI group ingestion" card on `/admin/system-health` (admin sign-in).
+With no run evidence a *partial release* is always *critical* (a healthy run cannot be confirmed). States: **current** · **awaiting release** (ledger a month old, PBS has not published — normal, a *notice*) ·
 **behind PBS** (PBS holds a newer month: *warning*, *critical* once PBS has held it > 48 h) · **partial release** (25/26 series at the new month: *critical*) ·
 **pbs-unreachable / unverified** (cannot tell — reported as unknown, never as current) · **no data**.
 
@@ -152,7 +154,7 @@ database URL, against a loopback spy; a mutation of the write flag cannot reach 
 |---|---|---|
 | The definition: triggers, coverage, gaps, overlap, delayed-release handling | `npx vitest run src/lib/cpiIngestionSchedule.test.ts` | none |
 | Is it registered? | `Get-ScheduledTask -TaskName "PEIC - PBS CPI Groups Ingestion"` — **expected today: "not found"** | none |
-| Did it run, and how did it end (after activation)? | `Get-ScheduledTaskInfo -TaskName "PEIC - PBS CPI Groups Ingestion"` (LastRunTime / LastTaskResult), then `npm run check:cpistatus` | none |
+| Did it run, and how did it end (after activation)? | `Get-ScheduledTaskInfo -TaskName "PEIC - PBS CPI Groups Ingestion"` (LastRunTime / LastTaskResult), then the "PBS CPI group ingestion" card on `/admin/system-health` (admin sign-in) | none |
 | What would a run do? | `npm run ingest:pbscpigroups -- --ledger live-read` (dry run against the real ledger's current rows) | none |
 | Ledger vs PBS, 3,211 values | `npx tsx scripts/reconcileInflationLedger.ts` | none |
 
@@ -174,7 +176,7 @@ database URL, against a loopback spy; a mutation of the write flag cannot reach 
    then confirm it with the read-only checks in §9 (principal = you, action = node + tsx + the script, 3 triggers).
 3. **Do this BEFORE the deployment that carries the watchdog entry** — or before **2026-11-15 17:29 UTC**: the watchdog reports a job stale 216 h after its last success, and the only success on record is
    the unintended run of 2026-11-06. The triggers that fall inside that window are 9 Nov 09:15, 12:30 (and 17:30 does not apply: day 9) and 10 Nov 09:15 PKT; the next is Monday 16 Nov, too late. So register the task, with step 1 done, **before 09:15 PKT on 10 Nov** for a run to land in time; otherwise expect one (accurate) stale alert on 2026-11-15, and nothing after the first run.
-4. **First run:** let the schedule do it, or `Start-ScheduledTask` once (that *is* the first intended ingestion). Then `npm run check:cpistatus` → `ok`, and one new `cron_run_log` row with `outcome=unchanged`.
+4. **First run:** let the schedule do it, or `Start-ScheduledTask` once (that *is* the first intended ingestion). Then `npm run check:cpistatus` → `ok`, and one new `cron_run_log` row with `outcome=unchanged` (seen on the "PBS CPI group ingestion" card on `/admin/system-health` (admin sign-in)).
 5. Next day: the deployed watchdog row for this job should read `state=healthy … diag=healthy`.
 6. Only then consider switching the Inflation page to the ledger (Phase F.2e).
 
@@ -183,5 +185,5 @@ database URL, against a loopback spy; a mutation of the write flag cannot reach 
 * Everything in §10 is outstanding.
 * The ingestion host must be on (laptop). `WakeToRun` + `StartWhenAvailable` mitigate; the watchdog detects it after 216 h.
 * A push to `origin/main` may trigger an automatic Vercel deployment (the project is linked; whether Git auto-deploy is enabled could not be verified from here). If it does, step 3's timing applies from that moment.
-* PBS rebasing the CPI basket is rejected by the adapter (by design) → the ledger stops updating → `check:cpistatus` shows *behind PBS* or *rejected* runs → a human decision is needed.
+* PBS rebasing the CPI basket is rejected by the adapter (by design) → the ledger stops updating → `check:cpistatus` shows *behind PBS*, `/admin/system-health` shows *rejected* runs → a human decision is needed.
 * The four `scripts/verify_*.mjs` tools and `generateEconomicCalendarSeed.ts` still run at import (no test imports them; a policy test enforces that). They are unrelated to CPI ingestion and were not changed.

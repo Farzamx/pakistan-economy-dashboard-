@@ -24,8 +24,10 @@ import { getProviderHealthSnapshot, type ProviderHealthSnapshot } from "@/lib/op
 import { getLatestWeeklyIntelligenceSnapshot } from "@/lib/data/weeklyIntelligence";
 import { getCronRunHistory, type CronRunRecord } from "@/lib/cronLogging";
 import {
+  diagnoseSafely,
   evaluateIngestionHealth,
   MONITORED_INGESTION_JOBS,
+  type IngestionDiagnosis,
   type IngestionMonitorJob,
   type IngestionHealth,
 } from "@/lib/ingestionWatchdog";
@@ -355,18 +357,38 @@ export interface SystemHealthSnapshot {
 export interface IngestionJobHealth {
   job: IngestionMonitorJob;
   health: IngestionHealth;
+  /**
+   * The job's own run diagnosis (its optional `diagnose` hook — today only the PBS CPI job), or null. The same lines the
+   * watchdog puts in its alert; since 0062c restricted run history, this admin-only page is where an operator reads them
+   * (scripts/checkCpiLedgerStatus.ts no longer can).
+   */
+  diagnosis: IngestionDiagnosis | null;
+  /** The newest ingestion runs (by finished time, at most RECENT_INGESTION_RUNS) from the same read — no extra query. */
+  recentRuns: CronRunRecord[];
 }
+
+/** How many of a monitored job's latest ingestion runs the admin page lists. */
+export const RECENT_INGESTION_RUNS = 5;
 
 /**
  * Read-only ingestion health for display, for any monitored job. Evaluates
  * the same logic the watchdog uses, but sends nothing and writes nothing.
  */
-async function getIngestionHealthFor(job: IngestionMonitorJob): Promise<IngestionHealth> {
+async function getIngestionHealthFor(job: IngestionMonitorJob): Promise<IngestionJobHealth> {
   const [ingestionRuns, watchdogRuns] = await Promise.all([
     getCronRunHistory(job.ingestionJobName, 50),
     getCronRunHistory(job.watchdogJobName, 50),
   ]);
-  return evaluateIngestionHealth(ingestionRuns, watchdogRuns, new Date(), job);
+  const now = new Date();
+  const recentRuns = [...ingestionRuns]
+    .sort((a, b) => (Date.parse(b.finishedAt) || 0) - (Date.parse(a.finishedAt) || 0))
+    .slice(0, RECENT_INGESTION_RUNS);
+  return {
+    job,
+    health: evaluateIngestionHealth(ingestionRuns, watchdogRuns, now, job),
+    diagnosis: diagnoseSafely(job, ingestionRuns, now),
+    recentRuns,
+  };
 }
 
 /**
@@ -380,7 +402,7 @@ async function getIngestionHealthFor(job: IngestionMonitorJob): Promise<Ingestio
  */
 export async function getIngestionHealthList(): Promise<IngestionJobHealth[]> {
   return Promise.all(
-    MONITORED_INGESTION_JOBS.map(async (job) => ({ job, health: await getIngestionHealthFor(job) })),
+    MONITORED_INGESTION_JOBS.map((job) => getIngestionHealthFor(job)),
   );
 }
 

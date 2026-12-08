@@ -544,7 +544,7 @@ export interface WatchdogResult {
  * Runs a job's optional diagnosis. It can only ADD explanation: any failure inside it is swallowed (the watchdog must not
  * break because an explanation could not be computed), and its output is stripped of URLs before it can reach an email or a log row.
  */
-function diagnoseSafely(job: IngestionMonitorJob, ingestionRuns: CronRunRecord[], now: Date): IngestionDiagnosis | null {
+export function diagnoseSafely(job: IngestionMonitorJob, ingestionRuns: CronRunRecord[], now: Date): IngestionDiagnosis | null {
   if (!job.diagnose) return null;
   try {
     const d = job.diagnose({ ingestionRuns, now });

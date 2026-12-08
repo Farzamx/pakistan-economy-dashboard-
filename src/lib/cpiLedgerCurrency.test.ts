@@ -206,3 +206,50 @@ describe("the terminal report", () => {
     expect(none).not.toMatch(/undefined|null|NaN/);
   });
 });
+
+// ───────────────────── ledger-only verdict (the status script, after 0062c) ─────────────────────
+
+describe("ledger-only status (no run history is read)", () => {
+  const cases: [string, Date, LedgerKeyState[], PbsProbe][] = [
+    ["current", NOV_15, keysAt("2026-10-31"), pbs("2026-10")],
+    ["awaiting-release", DEC_03, keysAt("2026-10-31"), pbs("2026-10")],
+    ["behind-pbs (fresh)", DEC_05, keysAt("2026-10-31"), pbs("2026-11", at(DEC_05, 10))],
+    ["behind-pbs (stale)", DEC_05, keysAt("2026-10-31"), pbs("2026-11", at(DEC_05, BEHIND_PBS_ESCALATE_HOURS + 5))],
+    ["no-data", NOV_15, [], pbs("2026-10")],
+    ["pbs-unreachable", DEC_05, keysAt("2026-10-31"), { ok: false, error: "timeout" }],
+    ["behind-calendar-unverified", DEC_05, keysAt("2026-10-31"), null],
+  ];
+
+  it.each(cases)("%s: same severity and reasons as the combined verdict with a healthy run", async (_n, now, keys, probe) => {
+    const { evaluateCpiLedgerStatus } = await import("./cpiLedgerCurrency");
+    const combined = status(now, [okRun(now, 20)], keys, probe);
+    const ledgerOnly = evaluateCpiLedgerStatus(evaluateLedgerCurrency(keys, probe, now));
+    expect(ledgerOnly.severity).toBe(combined.severity);
+    expect(ledgerOnly.reasons).toEqual(combined.reasons.filter((r) => !/a successful run is not proof/.test(r)));
+  });
+
+  it("a PARTLY ingested release is critical: a healthy run cannot be confirmed without run history", async () => {
+    const { evaluateCpiLedgerStatus } = await import("./cpiLedgerCurrency");
+    const keys = keysAt("2026-11-30", { "pbs:cpiGroupIndex03": "2026-10-31" });
+    const s = evaluateCpiLedgerStatus(evaluateLedgerCurrency(keys, pbs("2026-11"), DEC_05));
+    expect(s.severity).toBe("critical");
+    expect(s.headline).toMatch(/release only partly ingested \(25\/26/);
+    // the combined verdict is unchanged: warning with a healthy run, critical otherwise
+    expect(status(DEC_05, [okRun(DEC_05, 20)], keys, pbs("2026-11")).severity).toBe("warning");
+    expect(status(DEC_05, [], keys, pbs("2026-11")).severity).toBe("critical");
+  });
+
+  it("says where the run dimensions are, instead of printing them as missing evidence", async () => {
+    const { evaluateCpiLedgerStatus, formatCpiLedgerStatus, RUN_HISTORY_ELSEWHERE } = await import("./cpiLedgerCurrency");
+    const s = evaluateCpiLedgerStatus(evaluateLedgerCurrency(keysAt("2026-10-31"), pbs("2026-10"), NOV_15));
+    expect(s.severity).toBe("ok");
+    expect(s.dimensions.lastIngestionRun).toBe(RUN_HISTORY_ELSEWHERE);
+    expect(s.dimensions.lastSourceFetch).toBe(RUN_HISTORY_ELSEWHERE);
+    expect(RUN_HISTORY_ELSEWHERE).toContain("/admin/system-health");
+    const text = formatCpiLedgerStatus(s).join("\n");
+    expect(text.split("\n")[0]).toMatch(/^STATUS: ok — the ledger is current \(ingestion runs are not evaluated here\)/);
+    for (const d of ["latest observation period", "last ingestion run", "last data change", "last source fetch", "last page generation", "current page source", "LEDGER vs PBS"]) expect(text).toContain(d);
+    expect(text).not.toContain("RUNS (cron_run_log)");
+    expect(text).not.toMatch(/undefined|NaN/);
+  });
+});

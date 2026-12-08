@@ -178,6 +178,95 @@ export function formatCpiIngestionStatus(s: CpiIngestionStatus): string[] {
 
 const rank: Record<Severity, number> = { ok: 0, notice: 1, warning: 2, critical: 3 };
 
+/**
+ * The ledger half of the verdict, shared by both evaluators so the rules exist once. `run` is null when the caller did
+ * not read run history (the status script, since 0062c restricted it): a partly ingested release is then treated as
+ * critical, because a healthy run — the only thing that would lower it to a warning — cannot be confirmed.
+ */
+function raiseForCurrency(raise: (s: Severity, why: string) => void, currency: LedgerCurrency, run: Pick<CpiRunEvidence, "state" | "cause"> | null): void {
+  switch (currency.state) {
+    case "current": break;
+    case "awaiting-release": raise("notice", `ledger is at ${currency.ledgerLatestMonth}; PBS has not published ${currency.expectedMonth} yet (normal)`); break;
+    case "behind-pbs":
+      if (currency.behindForHours !== null && currency.behindForHours > BEHIND_PBS_ESCALATE_HOURS) raise("critical", `PBS has held ${currency.pbsLatestMonth} for ${Math.floor(currency.behindForHours)}h and the ledger still lacks it`);
+      else raise("warning", `PBS holds ${currency.pbsLatestMonth}; the ledger is at ${currency.ledgerLatestMonth} (the next scheduled run should ingest it)`);
+      break;
+    case "partial-release": raise(run === null || run.cause === "partial-ingestion" || run.state !== "healthy" ? "critical" : "warning", `release only partly ingested (${currency.keysAtLatest}/${currency.keysExpected} series at ${currency.ledgerLatestMonth})`); break;
+    case "no-data": raise("critical", "the ledger holds no PBS CPI data"); break;
+    case "pbs-unreachable": raise("warning", "ledger older than expected and PBS could not be checked"); break;
+    case "behind-calendar-unverified": raise("notice", "ledger older than expected; PBS not probed, so currency is unverified"); break;
+  }
+}
+
+/** What the ledger-only status says in place of the run dimensions it does not read. */
+export const RUN_HISTORY_ELSEWHERE = "not read here — ingestion run history is restricted; see /admin/system-health (admin sign-in)";
+
+export interface CpiLedgerStatus {
+  severity: Severity;
+  headline: string;
+  reasons: string[];
+  currency: LedgerCurrency;
+  dimensions: {
+    latestObservationPeriod: string | null;
+    lastIngestionRun: typeof RUN_HISTORY_ELSEWHERE;
+    lastDataChange: string | null;
+    lastSourceFetch: typeof RUN_HISTORY_ELSEWHERE;
+    lastPageGeneration: "page-side: not evaluated here";
+    currentPageSource: "page-side: not evaluated here";
+  };
+}
+
+/**
+ * The ledger-vs-PBS verdict WITHOUT run evidence — for a caller holding only public data (the read-only status script).
+ * Same ledger rules as evaluateCpiIngestionStatus; whether the job is running is judged on /admin/system-health and by the
+ * watchdog, never guessed here.
+ */
+export function evaluateCpiLedgerStatus(currency: LedgerCurrency): CpiLedgerStatus {
+  let severity: Severity = "ok";
+  const reasons: string[] = [];
+  const raise = (s: Severity, why: string) => {
+    if (rank[s] > rank[severity]) severity = s;
+    reasons.push(why);
+  };
+  raiseForCurrency(raise, currency, null);
+  const headline = severity === "ok" ? "ok — the ledger is current (ingestion runs are not evaluated here)" : `${severity} — ${reasons[0]}`;
+  return {
+    severity,
+    headline,
+    reasons,
+    currency,
+    dimensions: {
+      latestObservationPeriod: currency.ledgerLatestMonth,
+      lastIngestionRun: RUN_HISTORY_ELSEWHERE,
+      lastDataChange: currency.lastDataChangeAt,
+      lastSourceFetch: RUN_HISTORY_ELSEWHERE,
+      lastPageGeneration: "page-side: not evaluated here",
+      currentPageSource: "page-side: not evaluated here",
+    },
+  };
+}
+
+/** The ledger-only status as plain lines for a terminal (formatCpiIngestionStatus's layout, minus the RUNS section). */
+export function formatCpiLedgerStatus(s: CpiLedgerStatus): string[] {
+  const d = s.dimensions;
+  const v = (x: string | null) => x ?? "— (no evidence)";
+  return [
+    `STATUS: ${s.headline}`,
+    ...s.reasons.slice(1).map((r) => `        also: ${r}`),
+    "",
+    "THE SIX DIMENSIONS (kept apart)",
+    `  1 latest observation period : ${v(d.latestObservationPeriod)}`,
+    `  2 last ingestion run        : ${d.lastIngestionRun}`,
+    `  3 last data change          : ${v(d.lastDataChange)}   [newest canonical vintage in the ledger]`,
+    `  4 last source fetch         : ${d.lastSourceFetch}`,
+    `  5 last page generation      : ${d.lastPageGeneration}`,
+    `  6 current page source       : ${d.currentPageSource}`,
+    "",
+    "LEDGER vs PBS",
+    ...s.currency.lines.map((l) => `  ${l}`),
+  ];
+}
+
 export function evaluateCpiIngestionStatus(run: CpiRunEvidence, currency: LedgerCurrency): CpiIngestionStatus {
   let severity: Severity = "ok";
   const reasons: string[] = [];
@@ -193,18 +282,7 @@ export function evaluateCpiIngestionStatus(run: CpiRunEvidence, currency: Ledger
     case "overdue": raise("critical", "ingestion is NOT RUNNING (no completed run within the stale window)"); break;
     case "no-runs": raise("critical", "ingestion has no completed run on record"); break;
   }
-  switch (currency.state) {
-    case "current": break;
-    case "awaiting-release": raise("notice", `ledger is at ${currency.ledgerLatestMonth}; PBS has not published ${currency.expectedMonth} yet (normal)`); break;
-    case "behind-pbs":
-      if (currency.behindForHours !== null && currency.behindForHours > BEHIND_PBS_ESCALATE_HOURS) raise("critical", `PBS has held ${currency.pbsLatestMonth} for ${Math.floor(currency.behindForHours)}h and the ledger still lacks it`);
-      else raise("warning", `PBS holds ${currency.pbsLatestMonth}; the ledger is at ${currency.ledgerLatestMonth} (the next scheduled run should ingest it)`);
-      break;
-    case "partial-release": raise(run.cause === "partial-ingestion" || run.state !== "healthy" ? "critical" : "warning", `release only partly ingested (${currency.keysAtLatest}/${currency.keysExpected} series at ${currency.ledgerLatestMonth})`); break;
-    case "no-data": raise("critical", "the ledger holds no PBS CPI data"); break;
-    case "pbs-unreachable": raise("warning", "ledger older than expected and PBS could not be checked"); break;
-    case "behind-calendar-unverified": raise("notice", "ledger older than expected; PBS not probed, so currency is unverified"); break;
-  }
+  raiseForCurrency(raise, currency, run);
   // The case the brief singles out: a run that SUCCEEDED but left the ledger behind.
   if (run.state === "healthy" && currency.state === "behind-pbs") reasons.push("the latest run succeeded, but PBS has published since — a successful run is not proof that the ledger is current");
 

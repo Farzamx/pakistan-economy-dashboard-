@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/adminAccess";
 import { getSystemHealthSnapshot } from "@/lib/systemHealth";
 import { formatAge, REMINDER_INTERVAL_HOURS } from "@/lib/ingestionWatchdog";
-import type { IngestionHealth, IngestionMonitorJob } from "@/lib/ingestionWatchdog";
+import type { IngestionDiagnosis, IngestionHealth, IngestionMonitorJob } from "@/lib/ingestionWatchdog";
+import type { CronRunRecord } from "@/lib/cronLogging";
 import type { SeriesSourceRanking, Recommendation, SyncTriggerRecord } from "@/lib/systemHealth";
 
 // Internal operational diagnostics — NOT a public page (Production
@@ -104,6 +105,10 @@ const INGESTION_JOB_COPY: Record<string, { title: string; description: string }>
     title: "Yahoo Gold Monthly Ingestion Watchdog",
     description: "Same dead-man's-switch concept as the others, for the Yahoo Gold Monthly canonicalization pilot (yahoo:goldMonthly only — Phase 8.15–8.18; Silver, DXY, and Market FX are not ingested or monitored). Runs monthly, on a genuinely monthly schedule (not weekly), so a longer alert threshold applies than any other monitored job. Reflects only whether the ingestion job is still completing, not whether Yahoo has published a newer monthly close.",
   },
+  "pbs-cpi-groups-ingestion": {
+    title: "PBS CPI group ingestion",
+    description: "Dead-man's-switch for the PBS CPI group ingestion (Phase F.2f), plus its run diagnosis: why the latest run failed, the last run that changed data and the last run that reached PBS. Run history is restricted, so this page — not `npm run check:cpistatus` — is where it is read. Whether the LEDGER is current against PBS is the status script's job (it reads only public data).",
+  },
 };
 
 function ingestionJobCopy(job: IngestionMonitorJob): { title: string; description: string } {
@@ -125,7 +130,7 @@ function ingestionJobCopy(job: IngestionMonitorJob): { title: string; descriptio
  * `IngestionHealth` passed in; this component performs no health
  * evaluation, no threshold math, and no data fetch of its own.
  */
-function IngestionHealthCard({ title, description, health }: { title: string; description: string; health: IngestionHealth }) {
+function IngestionHealthCard({ title, description, health, diagnosis = null, recentRuns = [] }: { title: string; description: string; health: IngestionHealth; diagnosis?: IngestionDiagnosis | null; recentRuns?: CronRunRecord[] }) {
   return (
     <section>
       <h2 className="text-lg font-semibold">{title}</h2>
@@ -163,6 +168,39 @@ function IngestionHealthCard({ title, description, health }: { title: string; de
             ? `An alert has already been sent for this failure; a reminder is sent every ${REMINDER_INTERVAL_HOURS}h until ingestion recovers.`
             : "No alert has been sent yet for this failure."}
       </p>
+      {diagnosis && diagnosis.lines.length > 0 && (
+        <div className="mt-3 rounded-xl border border-white/10 px-4 py-3">
+          <div className="text-xs uppercase tracking-wide text-slate-500">
+            Run diagnosis <span className="normal-case tracking-normal text-slate-600">({diagnosis.summary})</span>
+          </div>
+          <ul className="mt-1 space-y-0.5 text-sm text-slate-300">
+            {diagnosis.lines.map((l, i) => <li key={i}>{l}</li>)}
+          </ul>
+        </div>
+      )}
+      {recentRuns.length > 0 && (
+        <div className="mt-3 overflow-x-auto rounded-xl border border-white/10">
+          <table className="w-full text-left text-xs">
+            <caption className="px-4 pt-2 text-left text-xs uppercase tracking-wide text-slate-500">Latest ingestion runs (newest first)</caption>
+            <thead className="text-slate-500">
+              <tr>
+                <th className="px-4 py-1.5 font-medium">Finished (UTC)</th>
+                <th className="px-4 py-1.5 font-medium">Status</th>
+                <th className="px-4 py-1.5 font-medium">Detail</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {recentRuns.map((r, i) => (
+                <tr key={`${r.finishedAt}-${i}`}>
+                  <td className="whitespace-nowrap px-4 py-1.5 tabular-nums text-slate-300">{Number.isFinite(Date.parse(r.finishedAt)) ? new Date(r.finishedAt).toISOString().replace("T", " ").slice(0, 19) + "Z" : r.finishedAt}</td>
+                  <td className="px-4 py-1.5 text-slate-300">{r.status}</td>
+                  <td className="px-4 py-1.5 text-slate-400">{r.detail ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }
@@ -239,9 +277,9 @@ export default async function SystemHealthPage() {
         </section>
 
         {/* ── Ingestion Watchdogs (dead-man's switch, one card per monitored job — Phase 8.10E) ── */}
-        {snapshot.ingestionHealth.map(({ job, health }) => {
+        {snapshot.ingestionHealth.map(({ job, health, diagnosis, recentRuns }) => {
           const copy = ingestionJobCopy(job);
-          return <IngestionHealthCard key={job.ingestionJobName} title={copy.title} description={copy.description} health={health} />;
+          return <IngestionHealthCard key={job.ingestionJobName} title={copy.title} description={copy.description} health={health} diagnosis={diagnosis} recentRuns={recentRuns} />;
         })}
 
         {/* ── Canonical SBP Freshness (Institutional Data Core Wave 1) ──── */}

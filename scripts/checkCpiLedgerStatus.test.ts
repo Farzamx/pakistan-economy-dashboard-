@@ -10,9 +10,9 @@ const script = readFileSync(join(ROOT, "scripts", "checkCpiLedgerStatus.ts"), "u
 const WRITE_RPCS = ["ingest_raw_observation", "resolve_canonical_observation", "log_cron_run", "log_source_health", "store_cpi", "sync_event_actual", "p_internal_secret"];
 
 describe("scripts/checkCpiLedgerStatus.ts is read-only", () => {
-  it("names exactly two RPCs, both public reads, in one allow-list that gates every call", () => {
+  it("names exactly one RPC, a public read, in one allow-list that gates every call", () => {
     const allow = /ALLOWED_READ_RPCS: readonly string\[\] = \[([^\]]*)\]/.exec(script)?.[1] ?? "";
-    expect([...allow.matchAll(/"([a-z_]+)"/g)].map((m) => m[1])).toEqual(["get_canonical_freshness_summary", "get_cron_run_history"]);
+    expect([...allow.matchAll(/"([a-z_]+)"/g)].map((m) => m[1])).toEqual(["get_canonical_freshness_summary"]);
     expect(script).toMatch(/is not on the read-only allow-list/);
     for (const m of script.matchAll(/\.rpc\(/g)) expect(script.slice(Math.max(0, (m.index as number) - 8), m.index), "an .rpc( call outside the wrapper").toMatch(/(db|client)$/);
   });
@@ -21,6 +21,11 @@ describe("scripts/checkCpiLedgerStatus.ts is read-only", () => {
     for (const w of WRITE_RPCS) expect(script, w).not.toContain(w);
     expect(script).not.toMatch(/NOTIFICATION_WORKER_SECRET|SERVICE_ROLE|CRON_SECRET/);
     expect(script).toMatch(/NEXT_PUBLIC_SUPABASE_ANON_KEY/);
+  });
+
+  it("does not read ingestion run history (restricted since 0062c) and points to the admin page instead", () => {
+    expect(script).not.toMatch(/(get|read)_cron_run_history/);
+    expect(script).toContain("/admin/system-health");
   });
 
   it("makes no request of its own except through the probe (one GET of the public PBS file)", () => {

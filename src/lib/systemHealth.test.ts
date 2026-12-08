@@ -8,6 +8,7 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { CronRunRecord } from "@/lib/cronLogging";
+import { formatCpiRunDetail } from "@/lib/providers/cpiIngestionRunLog";
 
 const getCronRunHistoryMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/cronLogging", () => ({
@@ -68,5 +69,34 @@ describe("getIngestionHealthList — Phase 8.10E generalization", () => {
     const list = await getIngestionHealthList();
     const serialized = JSON.stringify(list);
     expect(serialized).not.toMatch(/sk-|api[_-]?key|secret|password|bearer|authorization/i);
+  });
+});
+
+describe("getIngestionHealthList — run diagnosis and latest runs for the admin page (0062c)", () => {
+  const cpiRun = (finishedAt: string, status: CronRunRecord["status"], detail: string): CronRunRecord => ({ jobName: "pbs-cpi-groups-ingestion", status, startedAt: finishedAt, finishedAt, durationMs: 1, detail });
+
+  it("the PBS CPI job carries its diagnosis (the same lines the watchdog alert uses); jobs without a hook carry null", async () => {
+    const t = Date.now();
+    const iso = (h: number) => new Date(t - h * 3_600_000).toISOString();
+    getCronRunHistoryMock.mockImplementation((jobName: string) =>
+      Promise.resolve(jobName === "pbs-cpi-groups-ingestion" ? [cpiRun(iso(2), "failure", formatCpiRunDetail({ outcome: "pbs-unavailable", attempts: 3 })), cpiRun(iso(30), "success", formatCpiRunDetail({ outcome: "unchanged", series: 26, failed: 0, latest: "2026-10" }))] : []),
+    );
+    const list = await getIngestionHealthList();
+    const cpi = list.find((e) => e.job.ingestionJobName === "pbs-cpi-groups-ingestion");
+    expect(cpi?.diagnosis?.summary).toMatch(/^failing/);
+    expect(cpi?.diagnosis?.lines.join(" ")).toMatch(/Last run that reached PBS/);
+    for (const e of list.filter((x) => x.job.ingestionJobName !== "pbs-cpi-groups-ingestion")) expect(e.diagnosis).toBeNull();
+  });
+
+  it("lists at most RECENT_INGESTION_RUNS runs, newest first, from the same read (no extra query)", async () => {
+    const { RECENT_INGESTION_RUNS } = await import("./systemHealth");
+    const runs = Array.from({ length: 9 }, (_, i) => successRun("sbp-local-ingestion", new Date(Date.UTC(2026, 10, 1 + i)).toISOString()));
+    getCronRunHistoryMock.mockImplementation((jobName: string) => Promise.resolve(jobName === "sbp-local-ingestion" ? [...runs].reverse().slice(0, 3).concat(runs.slice(0, 6)) : []));
+    const list = await getIngestionHealthList();
+    const sbp = list.find((e) => e.job.ingestionJobName === "sbp-local-ingestion");
+    expect(sbp?.recentRuns).toHaveLength(RECENT_INGESTION_RUNS);
+    const times = (sbp?.recentRuns ?? []).map((r) => Date.parse(r.finishedAt));
+    expect(times).toEqual([...times].sort((a, b) => b - a));
+    expect(getCronRunHistoryMock).toHaveBeenCalledTimes(MONITORED_INGESTION_JOBS.length * 2);
   });
 });

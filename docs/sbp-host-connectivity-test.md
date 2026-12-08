@@ -121,9 +121,10 @@ is the first real evidence of SBP's rate limit, which is currently unknown.
 From the candidate, with no credentials except the public anon key already used by
 the website:
 
-- Supabase reachability: POST `get_cron_run_history` (`p_job_name`:
-  `sbp-local-ingestion`, `p_limit`: 1) → expect `200` JSON. This is the same public
-  read RPC the dashboard uses; it writes nothing. The anon key is public, but pass
+- Supabase reachability: POST `get_canonical_freshness_summary` (no arguments) →
+  expect `200` JSON. This is a public read RPC the dashboard uses; it writes nothing.
+  (This test used `get_cron_run_history` before migration 0062c restricted run
+  history; with the anon key that call is now refused.) The anon key is public, but pass
   it from an environment variable rather than typing it into the command line so
   it does not land in shell history. Print only the status code and row count.
   Never call `log_cron_run`, `log_source_health`, `ingest_raw_observation` or any
