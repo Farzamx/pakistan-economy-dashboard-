@@ -55,10 +55,16 @@ interface BenchmarkRow {
 
 export async function getSourceBenchmarkStats(sinceHours = 720): Promise<SourceBenchmarkStats[]> {
   try {
+    // Operations data is not public: the database only returns it to a caller holding the worker secret (0062a).
+    const internalSecret = process.env.NOTIFICATION_WORKER_SECRET;
+    if (!internalSecret) {
+      console.error("[Benchmark] NOTIFICATION_WORKER_SECRET not configured — cannot read benchmark stats");
+      return [];
+    }
     const supabase = createPublicDataClient();
-    const { data, error } = await supabase.rpc("get_source_benchmark_stats", { p_since_hours: sinceHours });
+    const { data, error } = await supabase.rpc("read_source_benchmark_stats", { p_internal_secret: internalSecret, p_since_hours: sinceHours });
     if (error) {
-      console.error(`[Benchmark] get_source_benchmark_stats failed: ${error.message}`);
+      console.error(`[Benchmark] read_source_benchmark_stats failed: ${error.message}`);
       return [];
     }
     return ((data ?? []) as BenchmarkRow[]).map((r) => ({
@@ -79,7 +85,7 @@ export async function getSourceBenchmarkStats(sinceHours = 720): Promise<SourceB
       avgFreshnessDays: r.avg_freshness_days !== null ? Number(r.avg_freshness_days) : null,
     }));
   } catch (err) {
-    console.error(`[Benchmark] get_source_benchmark_stats threw: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[Benchmark] read_source_benchmark_stats threw: ${err instanceof Error ? err.message : String(err)}`);
     return [];
   }
 }
@@ -108,10 +114,15 @@ interface LeadRow {
 
 export async function getPublicationLeadStats(sinceDays = 90): Promise<PublicationLeadEntry[]> {
   try {
+    const internalSecret = process.env.NOTIFICATION_WORKER_SECRET;
+    if (!internalSecret) {
+      console.error("[Benchmark] NOTIFICATION_WORKER_SECRET not configured — cannot read publication lead stats");
+      return [];
+    }
     const supabase = createPublicDataClient();
-    const { data, error } = await supabase.rpc("get_publication_lead_stats", { p_since_days: sinceDays });
+    const { data, error } = await supabase.rpc("read_publication_lead_stats", { p_internal_secret: internalSecret, p_since_days: sinceDays });
     if (error) {
-      console.error(`[Benchmark] get_publication_lead_stats failed: ${error.message}`);
+      console.error(`[Benchmark] read_publication_lead_stats failed: ${error.message}`);
       return [];
     }
     return ((data ?? []) as LeadRow[]).map((r) => ({
@@ -124,7 +135,7 @@ export async function getPublicationLeadStats(sinceDays = 90): Promise<Publicati
       leadHoursVsSlowest: Number(r.lead_hours_vs_slowest),
     }));
   } catch (err) {
-    console.error(`[Benchmark] get_publication_lead_stats threw: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[Benchmark] read_publication_lead_stats threw: ${err instanceof Error ? err.message : String(err)}`);
     return [];
   }
 }

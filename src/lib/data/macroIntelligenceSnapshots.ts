@@ -119,8 +119,14 @@ export async function writeMacroIntelligenceSnapshot(report: MacroIntelligenceRe
  */
 export async function readRecentMacroIntelligenceSnapshots(limit: number): Promise<MacroIntelligenceSnapshot[]> {
   try {
+    // Members-only content: the database only returns it to a caller holding the worker secret (0062a), so it cannot be read with the browser key.
+    const internalSecret = process.env.NOTIFICATION_WORKER_SECRET;
+    if (!internalSecret) {
+      console.error("[MacroIntelligenceSnapshots] NOTIFICATION_WORKER_SECRET not configured — cannot read history");
+      return [];
+    }
     const supabase = createPublicDataClient();
-    const { data, error } = await supabase.rpc("get_recent_macro_intelligence_snapshots", { p_limit: limit });
+    const { data, error } = await supabase.rpc("read_recent_macro_intelligence_snapshots", { p_internal_secret: internalSecret, p_limit: limit });
     if (error) {
       console.error(`[MacroIntelligenceSnapshots] read failed: ${error.message}`);
       return [];

@@ -87,10 +87,16 @@ export async function logSyncTrigger(params: LogSyncTriggerParams): Promise<void
 /** Recent trigger history for the System Health dashboard. Returns [] on error. */
 export async function getSyncTriggerHistory(limit = 20): Promise<SyncTriggerRecord[]> {
   try {
+    // Operations history is not public: the database only returns it to a caller holding the worker secret (0062a).
+    const internalSecret = process.env.NOTIFICATION_WORKER_SECRET;
+    if (!internalSecret) {
+      console.error("[SyncTrigger] NOTIFICATION_WORKER_SECRET not configured — cannot read trigger history");
+      return [];
+    }
     const supabase = createPublicDataClient();
-    const { data, error } = await supabase.rpc("get_sync_trigger_history", { p_limit: limit });
+    const { data, error } = await supabase.rpc("read_sync_trigger_history", { p_internal_secret: internalSecret, p_limit: limit });
     if (error) {
-      console.error(`[SyncTrigger] get_sync_trigger_history failed: ${error.message}`);
+      console.error(`[SyncTrigger] read_sync_trigger_history failed: ${error.message}`);
       return [];
     }
     return ((data ?? []) as TriggerRow[]).map((r) => ({
@@ -109,7 +115,7 @@ export async function getSyncTriggerHistory(limit = 20): Promise<SyncTriggerReco
       createdAt: r.created_at,
     }));
   } catch (err) {
-    console.error(`[SyncTrigger] get_sync_trigger_history threw: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[SyncTrigger] read_sync_trigger_history threw: ${err instanceof Error ? err.message : String(err)}`);
     return [];
   }
 }

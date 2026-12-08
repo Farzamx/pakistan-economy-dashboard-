@@ -134,9 +134,11 @@ async function checkNews(): Promise<DataSourceCheck> {
 async function checkSupabase(): Promise<DataSourceCheck> {
   const checkedAt = new Date().toISOString();
   try {
+    const internalSecret = process.env.NOTIFICATION_WORKER_SECRET;
+    if (!internalSecret) return { name: "Supabase", status: "down", detail: "NOTIFICATION_WORKER_SECRET is not configured", latencyMs: -1, checkedAt };
     const start = Date.now();
     const supabase = createPublicDataClient();
-    const { error } = await supabase.rpc("get_cron_run_history", { p_job_name: null, p_limit: 1 });
+    const { error } = await supabase.rpc("read_cron_run_history", { p_internal_secret: internalSecret, p_job_name: null, p_limit: 1 });
     const latencyMs = Date.now() - start;
     if (error) return { name: "Supabase", status: "down", detail: error.message, latencyMs, checkedAt };
     return { name: "Supabase", status: "ok", detail: "RPC round-trip succeeded", latencyMs, checkedAt };

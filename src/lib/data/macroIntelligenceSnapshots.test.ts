@@ -95,6 +95,11 @@ describe("writeMacroIntelligenceSnapshot", () => {
 });
 
 describe("readRecentMacroIntelligenceSnapshots", () => {
+  beforeEach(() => {
+    vi.stubEnv("NOTIFICATION_WORKER_SECRET", "test-worker-secret");
+    return () => vi.unstubAllEnvs();
+  });
+
   it("2. maps RPC rows into MacroIntelligenceSnapshot[]", async () => {
     rpcMock.mockResolvedValueOnce({
       data: [
@@ -106,10 +111,10 @@ describe("readRecentMacroIntelligenceSnapshots", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].computedAt).toBe("2026-09-01T00:00:00Z");
     expect(rows[0].dimensions.Inflation?.state).toBe("rising");
-    expect(rpcMock).toHaveBeenCalledWith("get_recent_macro_intelligence_snapshots", { p_limit: 14 });
+    expect(rpcMock).toHaveBeenCalledWith("read_recent_macro_intelligence_snapshots", { p_internal_secret: "test-worker-secret", p_limit: 14 });
   });
 
-  it("3. maps multiple rows, preserving RPC order (newest-first, per get_recent_macro_intelligence_snapshots' own ORDER BY)", async () => {
+  it("3. maps multiple rows, preserving RPC order (newest-first, per the database function's own ORDER BY)", async () => {
     rpcMock.mockResolvedValueOnce({
       data: [
         { computed_at: "2026-09-02T00:00:00Z", snapshot_date: "2026-09-02", dimensions: {} },
@@ -131,6 +136,14 @@ describe("readRecentMacroIntelligenceSnapshots", () => {
     rpcMock.mockRejectedValueOnce(new Error("network down"));
     const rows = await readRecentMacroIntelligenceSnapshots(14);
     expect(rows).toEqual([]);
+  });
+
+  it("without the worker secret it makes no database call and resolves to an empty array (fails closed)", async () => {
+    vi.stubEnv("NOTIFICATION_WORKER_SECRET", "");
+    rpcMock.mockClear();
+    const rows = await readRecentMacroIntelligenceSnapshots(14);
+    expect(rows).toEqual([]);
+    expect(rpcMock).not.toHaveBeenCalled();
   });
 
   it("8. zero snapshots (empty data array) resolves to an empty array — the honest '0 snapshots' case, not an error", async () => {

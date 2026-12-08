@@ -2,7 +2,7 @@
 //
 // Writes per-source attempt outcomes to source_health_log (migration 0025)
 // via the log_source_health() SECURITY DEFINER RPC, and reads aggregate
-// health summaries via get_source_health_summary().
+// health summaries via read_source_health_summary() (worker secret, 0062a).
 //
 // The tracker is intentionally best-effort: a logging failure must never
 // cause the calling sync to fail. Pattern mirrors cronLogging.ts.
@@ -112,13 +112,20 @@ interface HealthRow {
  */
 export async function getSourceHealthSummary(sinceHours = 168): Promise<SourceHealthRecord[]> {
   try {
+    // Operations data is not public: the database only returns it to a caller holding the worker secret (0062a).
+    const internalSecret = process.env.NOTIFICATION_WORKER_SECRET;
+    if (!internalSecret) {
+      console.error("[SourceHealth] NOTIFICATION_WORKER_SECRET not configured — cannot read source health");
+      return [];
+    }
     const supabase = createPublicDataClient();
-    const { data, error } = await supabase.rpc("get_source_health_summary", {
+    const { data, error } = await supabase.rpc("read_source_health_summary", {
+      p_internal_secret: internalSecret,
       p_since_hours: sinceHours,
     });
 
     if (error) {
-      console.error(`[SourceHealth] get_source_health_summary failed: ${error.message}`);
+      console.error(`[SourceHealth] read_source_health_summary failed: ${error.message}`);
       return [];
     }
 
@@ -135,7 +142,7 @@ export async function getSourceHealthSummary(sinceHours = 168): Promise<SourceHe
       successRatePct: r.success_rate_pct,
     }));
   } catch (err) {
-    console.error(`[SourceHealth] get_source_health_summary threw: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[SourceHealth] read_source_health_summary threw: ${err instanceof Error ? err.message : String(err)}`);
     return [];
   }
 }

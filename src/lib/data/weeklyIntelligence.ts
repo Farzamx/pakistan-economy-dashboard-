@@ -90,13 +90,19 @@ function rowToSnapshot(row: SnapshotRow): WeeklyIntelligenceSnapshot {
 
 /** Reads the most recent weekly snapshot — null if the cron hasn't run yet (e.g. immediately after this feature was deployed, before the first Monday). Callers must render an honest "not yet available" state in that case, not a fabricated one. */
 export async function getLatestWeeklyIntelligenceSnapshot(): Promise<WeeklyIntelligenceSnapshot | null> {
-  const supabase = createPublicDataClient();
-  const { data, error } = await supabase.rpc("get_latest_weekly_intelligence_snapshot");
-  if (error) {
-    console.error(`[WeeklyIntelligence] get_latest_weekly_intelligence_snapshot failed: ${error.message}`);
+  // Members-only content: the database only returns it to a caller holding the worker secret (0062a), so it cannot be read with the browser key.
+  const internalSecret = process.env.NOTIFICATION_WORKER_SECRET;
+  if (!internalSecret) {
+    console.error("[WeeklyIntelligence] NOTIFICATION_WORKER_SECRET not configured — cannot read the latest snapshot");
     return null;
   }
-  // get_latest_weekly_intelligence_snapshot() is declared to return a single
+  const supabase = createPublicDataClient();
+  const { data, error } = await supabase.rpc("read_latest_weekly_intelligence_snapshot", { p_internal_secret: internalSecret });
+  if (error) {
+    console.error(`[WeeklyIntelligence] read_latest_weekly_intelligence_snapshot failed: ${error.message}`);
+    return null;
+  }
+  // read_latest_weekly_intelligence_snapshot() (like get_latest_weekly_intelligence_snapshot(), which it wraps) is declared to return a single
   // row of weekly_intelligence_snapshots, not setof — when the underlying
   // query matches zero rows (no cron run yet), Postgres returns a row of the
   // composite type with every field null, not a true SQL NULL. `!data` alone

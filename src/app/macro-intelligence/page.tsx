@@ -75,7 +75,7 @@ const HERO_STATS: { label: string; value: string }[] = [
 ];
 
 // Phase 10.1 — how many recent daily snapshots to fetch for history. One
-// query (readRecentMacroIntelligenceSnapshots -> get_recent_macro_intelligence_snapshots),
+// query (readRecentMacroIntelligenceSnapshots -> read_recent_macro_intelligence_snapshots, worker secret),
 // never one per dimension (no N+1). 30 days is generous enough that a
 // genuinely long-running regime's consecutive-count rarely hits the window
 // boundary, while staying a small, bounded read — not an export.

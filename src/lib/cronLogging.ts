@@ -53,10 +53,16 @@ interface RunRow {
 /** Recent run history for one job (or every job if jobName is omitted), most recent first. */
 export async function getCronRunHistory(jobName?: string, limit = 20): Promise<CronRunRecord[]> {
   try {
+    // Operations history is not public: the database only returns it to a caller holding the worker secret (0062a).
+    const internalSecret = process.env.NOTIFICATION_WORKER_SECRET;
+    if (!internalSecret) {
+      console.error("[CronLog] NOTIFICATION_WORKER_SECRET not configured — cannot read run history");
+      return [];
+    }
     const supabase = createPublicDataClient();
-    const { data, error } = await supabase.rpc("get_cron_run_history", { p_job_name: jobName ?? null, p_limit: limit });
+    const { data, error } = await supabase.rpc("read_cron_run_history", { p_internal_secret: internalSecret, p_job_name: jobName ?? null, p_limit: limit });
     if (error) {
-      console.error(`[CronLog] get_cron_run_history failed: ${error.message}`);
+      console.error(`[CronLog] read_cron_run_history failed: ${error.message}`);
       return [];
     }
     return ((data ?? []) as RunRow[]).map((r) => ({
@@ -68,7 +74,7 @@ export async function getCronRunHistory(jobName?: string, limit = 20): Promise<C
       detail: r.detail,
     }));
   } catch (err) {
-    console.error(`[CronLog] get_cron_run_history threw: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`[CronLog] read_cron_run_history threw: ${err instanceof Error ? err.message : String(err)}`);
     return [];
   }
 }
