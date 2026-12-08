@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { MEMBERS_ONLY_CACHE_CONTROL, requireMemberApi } from "@/lib/auth/requireMemberApi";
 import { getDataset, DATASETS } from "@/lib/datasets/datasetRegistry";
 import { loadDataset, type LoadedDataset } from "@/lib/datasets/datasetLoader";
 import { buildBulkWorkbook, buildSingleWorkbook, toFileName } from "@/lib/datasets/datasetWorkbook";
@@ -7,11 +8,11 @@ import { FREQUENCY_LABEL, describeRange, isFrequencyId, unavailableFrequencyMess
 
 // Dataset download endpoint.
 //
-// Public, like the indicator pages whose data it serves — it exposes exactly
-// the published series a visitor can already read on those pages, and no
-// admin, internal or credentialed content. It reads through the project's
-// existing canonical data functions, so it inherits their caching rather
-// than opening a new path to the providers.
+// MEMBERS ONLY (accessPolicy: /api/datasets/* is not on any public list). The proxy refuses signed-out callers, and this handler checks again
+// itself (requireMemberApi) so it never depends on the proxy alone. The files hold only published series — no personal, per-user, admin or
+// credentialed content, and the same bytes for every member — but because who may receive them depends on the caller, responses are never stored
+// by a shared cache (Cache-Control: private, no-store). It reads through the project's existing canonical data functions, so the expensive part
+// (the series) stays cached there rather than at the CDN.
 //
 //   /api/datasets/<id>                         one dataset, as .xlsx (default)
 //   /api/datasets/<id>?format=csv              the same, as .csv
@@ -30,15 +31,8 @@ import { FREQUENCY_LABEL, describeRange, isFrequencyId, unavailableFrequencyMess
 /** Serverless budget: the bulk workbook loads ~30 cached series and writes one file. */
 export const maxDuration = 60;
 
-/**
- * The underlying series are daily-to-annual and all sit behind their own
- * caches; an hour keeps repeat downloads cheap without serving a visibly
- * old file.
- */
-export const revalidate = 3600;
-
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-const CACHE = "public, max-age=0, s-maxage=3600";
+const CACHE = MEMBERS_ONLY_CACHE_CONTROL;
 
 function fileResponse(body: Buffer | string, filename: string, contentType: string) {
   return new NextResponse(typeof body === "string" ? body : new Uint8Array(body), {
@@ -51,10 +45,13 @@ function fileResponse(body: Buffer | string, filename: string, contentType: stri
 }
 
 function problem(status: number, error: string, extra: Record<string, unknown> = {}) {
-  return NextResponse.json({ error, ...extra }, { status });
+  return NextResponse.json({ error, ...extra }, { status, headers: { "Cache-Control": CACHE } });
 }
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const refused = await requireMemberApi();
+  if (refused) return refused;
+
   const { id } = await params;
   const sp = request.nextUrl.searchParams;
 

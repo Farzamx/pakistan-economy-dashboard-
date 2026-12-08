@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { MEMBERS_ONLY_CACHE_CONTROL, requireMemberApi } from "@/lib/auth/requireMemberApi";
 import { fetchComparisonSeries, mergeSeries } from "@/lib/comparisons/comparisonData";
 import { validateComparisonCompatibility } from "@/lib/comparisons/comparisonCompatibility";
 import { ALL_SERIES_OPTIONS } from "@/lib/comparisons/seriesOptions";
@@ -24,25 +25,32 @@ function isValidId(value: string | null): value is SeriesProviderId {
 // unavailable": unavailability keeps returning 502 (unchanged, tested
 // below); an incompatible-but-available pair returns 422 with a structured,
 // human-readable reason instead — the two must not be conflated.
+// MEMBERS ONLY: the proxy refuses signed-out callers and this handler checks again itself (requireMemberApi), so it never depends on the proxy
+// alone. Responses are never stored by a shared cache.
+const NO_SHARED_CACHE = { "Cache-Control": MEMBERS_ONLY_CACHE_CONTROL };
+
 export async function GET(request: Request) {
+  const refused = await requireMemberApi();
+  if (refused) return refused;
+
   const { searchParams } = new URL(request.url);
   const aId = searchParams.get("a");
   const bId = searchParams.get("b");
 
   if (!isValidId(aId) || !isValidId(bId)) {
-    return NextResponse.json({ error: "Invalid or missing series id(s)." }, { status: 400 });
+    return NextResponse.json({ error: "Invalid or missing series id(s)." }, { status: 400, headers: NO_SHARED_CACHE });
   }
 
   const [a, b] = await Promise.all([fetchComparisonSeries(aId), fetchComparisonSeries(bId)]);
   if (!a || !b) {
-    return NextResponse.json({ error: "One or both series are unavailable right now." }, { status: 502 });
+    return NextResponse.json({ error: "One or both series are unavailable right now." }, { status: 502, headers: NO_SHARED_CACHE });
   }
 
   const compatibility = validateComparisonCompatibility(a, b);
   if (!compatibility.compatible) {
     return NextResponse.json(
       { error: "These series cannot be compared.", reason: compatibility.reason, compatibility },
-      { status: 422 },
+      { status: 422, headers: NO_SHARED_CACHE },
     );
   }
 
@@ -51,5 +59,5 @@ export async function GET(request: Request) {
     sourceA: a.source,
     sourceB: b.source,
     compatibility,
-  });
+  }, { headers: NO_SHARED_CACHE });
 }

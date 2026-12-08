@@ -8,6 +8,10 @@ vi.mock("@/lib/comparisons/comparisonData", () => ({
   mergeSeries: mergeSeriesMock,
 }));
 
+// The handler's own members check (requireMemberApi). Default: a signed-in member; individual tests switch to a signed-out caller.
+const memberCheckMock = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/auth/requireMemberApi", () => ({ requireMemberApi: memberCheckMock, MEMBERS_ONLY_CACHE_CONTROL: "private, no-store" }));
+
 const { GET } = await import("./route");
 
 function req(a: string | null, b: string | null): Request {
@@ -22,12 +26,30 @@ function series(unit: string, frequency: "monthly" | "quarterly" | "annual") {
 }
 
 beforeEach(() => {
+  memberCheckMock.mockReset();
+  memberCheckMock.mockResolvedValue(null);
   fetchComparisonSeriesMock.mockReset();
   mergeSeriesMock.mockReset();
   mergeSeriesMock.mockReturnValue([{ key: "2026-07", a: 1, b: 1, aOrigin: "observed", bOrigin: "observed" }]);
 });
 
 describe("GET /api/comparisons/series", () => {
+  it("refuses a signed-out caller itself (401, no-store) without fetching any series — it does not depend on the proxy alone", async () => {
+    memberCheckMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: "login_required" }), { status: 401, headers: { "Cache-Control": "private, no-store" } }));
+    const res = await GET(req("sbp:cpiInflation", "sbp:policyRate"));
+    expect(res.status).toBe(401);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(fetchComparisonSeriesMock).not.toHaveBeenCalled();
+  });
+
+  it("never lets a shared cache store a member's response (success and error alike)", async () => {
+    fetchComparisonSeriesMock.mockResolvedValue(series("%", "monthly"));
+    const ok = await GET(req("sbp:cpiInflation", "sbp:policyRate"));
+    expect(ok.headers.get("cache-control")).toBe("private, no-store");
+    const bad = await GET(req("not-a-real-id", "sbp:cpiInflation"));
+    expect(bad.headers.get("cache-control")).toBe("private, no-store");
+  });
+
   it("400s on an invalid/missing series id — never reaches fetchComparisonSeries", async () => {
     const res = await GET(req("not-a-real-id", "sbp:cpiInflation"));
     expect(res.status).toBe(400);

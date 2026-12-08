@@ -31,6 +31,10 @@ vi.mock("./datasetLoader", () => ({
   },
 }));
 
+// The handler's own members check (requireMemberApi). Default: a signed-in member; the "members only" tests switch to a signed-out caller.
+const memberCheckMock = vi.hoisted(() => vi.fn(async () => null as Response | null));
+vi.mock("@/lib/auth/requireMemberApi", () => ({ requireMemberApi: memberCheckMock, MEMBERS_ONLY_CACHE_CONTROL: "private, no-store" }));
+
 import { GET } from "@/app/api/datasets/[id]/route";
 
 const call = (id: string, qs = "") => GET(new NextRequest(`http://localhost/api/datasets/${id}${qs ? `?${qs}` : ""}`), { params: Promise.resolve({ id }) });
@@ -179,5 +183,26 @@ describe("all datasets", () => {
 
   it("filenames name the frequency", async () => {
     expect((await call("all", "frequency=monthly&format=csv")).headers.get("content-disposition")).toMatch(/peic-all-monthly-datasets-\d{4}-\d{2}-\d{2}\.csv/);
+  });
+});
+
+describe("members only (Phase 1, M1)", () => {
+  const refusal = () => new Response(JSON.stringify({ error: "login_required" }), { status: 401, headers: { "Cache-Control": "private, no-store" } });
+
+  it("refuses a signed-out caller itself (401) without loading any dataset — single and bulk", async () => {
+    for (const id of ["all", "cpi"]) {
+      memberCheckMock.mockResolvedValueOnce(refusal());
+      const res = await GET(new NextRequest(`https://x.test/api/datasets/${id}?format=csv`), { params: Promise.resolve({ id }) });
+      expect(res.status).toBe(401);
+      expect(await res.text()).not.toMatch(/,/); // no CSV rows
+    }
+  });
+
+  it("serves members with Cache-Control private, no-store (never a public / s-maxage CDN copy), on files and on errors", async () => {
+    const file = await GET(new NextRequest("https://x.test/api/datasets/all?format=csv"), { params: Promise.resolve({ id: "all" }) });
+    expect(file.headers.get("cache-control")).toBe("private, no-store");
+    const bad = await GET(new NextRequest("https://x.test/api/datasets/all?format=pdf"), { params: Promise.resolve({ id: "all" }) });
+    expect(bad.status).toBe(400);
+    expect(bad.headers.get("cache-control")).toBe("private, no-store");
   });
 });
