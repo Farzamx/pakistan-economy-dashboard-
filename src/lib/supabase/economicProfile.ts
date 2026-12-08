@@ -200,9 +200,25 @@ function fromRow(row: EconomicProfileRow): EconomicProfile {
   };
 }
 
+/** Thrown when there is no signed-in user to read a profile for. Callers already treat any throw as "use the local copy". */
+export class NotSignedInError extends Error {
+  constructor() {
+    super("not_signed_in");
+    this.name = "NotSignedInError";
+  }
+}
+
+/**
+ * The signed-in user's own profile, or null if they have not saved one. Ownership is enforced twice: the query names the user explicitly
+ * (user_id = the id the Supabase Auth server validates for this session; never an id supplied by a caller), AND the table's RLS policy
+ * (auth.uid() = user_id, 0045) independently limits the rows to the same user. A signed-out caller is refused before any query.
+ */
 export async function getUserEconomicProfile(): Promise<EconomicProfile | null> {
   const supabase = createClient();
-  const { data, error } = await supabase.from("user_economic_profile").select("*").maybeSingle();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  const userId = auth?.user?.id;
+  if (authError || !userId) throw new NotSignedInError();
+  const { data, error } = await supabase.from("user_economic_profile").select("*").eq("user_id", userId).maybeSingle();
   if (error) throw error;
   return data ? fromRow(data as EconomicProfileRow) : null;
 }
