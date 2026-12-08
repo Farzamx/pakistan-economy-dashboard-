@@ -87,6 +87,8 @@ const EXPECTED_PUBLIC_CONTENT = [
   "/silver-price-pakistan", "/site-map", "/us-10-year-treasury-yield", "/us-dollar-index", "/usd-pkr-exchange-rate", "/weekly-inflation-pakistan", "/wti-crude-oil-price",
   // Trust pages linked from the public landing page (pre-deployment fixes, 30 Nov 2026).
   "/about", "/contact", "/methodology",
+  // Legal pages (Privacy Policy, Terms of Service; 7 Dec 2026): linked from every public footer and from Google's OAuth consent screen.
+  "/privacy", "/terms",
 ].sort();
 const EXPECTED_OPEN_PAGES = ["/", "/forgot-password", "/home", "/login", "/overview", "/reset-password", "/signup", ...EXPECTED_PUBLIC_CONTENT].sort();
 
@@ -578,12 +580,12 @@ describe("proxy() behaviour", () => {
 });
 
 describe("the reviewed route inventory", () => {
-  // 106 since the stock-market page (/pakistan-stock-market) was removed (docs/stock-market-feature-removal-report.md).
-  it("is 106 pages and 22 route handlers; a new route needs a session by default and shows up here", () => {
+  // 106 since the stock-market page (/pakistan-stock-market) was removed (docs/stock-market-feature-removal-report.md); 108 with /privacy and /terms.
+  it("is 108 pages and 22 route handlers; a new route needs a session by default and shows up here", () => {
     // If this fails you added or removed a route: confirm it is protected (or deliberately open) in accessPolicy.ts, then update these numbers.
-    expect(PAGES.length).toBe(106);
+    expect(PAGES.length).toBe(108);
     expect(HANDLERS.length).toBe(22);
-    expect(ROUTES.length).toBe(128);
+    expect(ROUTES.length).toBe(130);
   });
 });
 

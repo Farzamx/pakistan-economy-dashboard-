@@ -4,6 +4,7 @@
 // exactly as everywhere else on the site; for an open page it behaves as a normal link.
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import ProtectedLink from "@/components/ProtectedLink";
 import { PROVINCES } from "@/lib/provincial/provincialBudgetRegistry";
 import { CARD } from "./OverviewSummary";
@@ -101,7 +102,11 @@ export function OverviewFooter({ sources }: { sources: ReactNode }) {
           {sources}
         </div>
       </div>
-      <p>Developed by Farzam Arif</p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <Link href="/privacy" className="inline-flex min-h-11 items-center hover:underline lg:min-h-0">Privacy Policy</Link>
+        <Link href="/terms" className="inline-flex min-h-11 items-center hover:underline lg:min-h-0">Terms of Service</Link>
+        <p>Developed by Farzam Arif</p>
+      </div>
     </footer>
   );
 }

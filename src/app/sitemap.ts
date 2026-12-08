@@ -27,7 +27,7 @@ export async function fullSitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.5,
     },
     // Trust pages (public since the pre-deployment fixes, 30 Nov 2026): how the figures are sourced and calculated, who runs the site, how to reach it.
-    ...["/methodology", "/about", "/contact"].map((p) => ({
+    ...["/methodology", "/about", "/contact", "/privacy", "/terms"].map((p) => ({
       url: `${SITE_URL}${p}`,
       changeFrequency: "monthly" as const,
       priority: p === "/methodology" ? 0.6 : 0.4,

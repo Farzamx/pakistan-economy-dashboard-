@@ -83,5 +83,7 @@ export const SEARCH_DESTINATIONS: SearchEntry[] = [
   { label: "About", href: "/about", keywords: ["About PEIC", "Who We Are"] },
   { label: "Contact", href: "/contact", keywords: ["Contact Us", "Email"] },
   { label: "Methodology", href: "/methodology", keywords: ["Methods", "Sources", "How We Calculate"] },
+  { label: "Privacy Policy", href: "/privacy", keywords: ["Privacy", "Personal Data", "Cookies", "Delete Account"] },
+  { label: "Terms of Service", href: "/terms", keywords: ["Terms", "Terms of Use", "Conditions", "Disclaimer"] },
   { label: "Site Map", href: "/site-map", keywords: ["All Pages", "Sitemap"] },
 ];

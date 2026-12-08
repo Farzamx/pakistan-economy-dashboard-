@@ -31,7 +31,7 @@ describe("public pages render real content in the HTML, not behind a loading bou
   });
 
   it("the public data pages are revalidated, so figures do not freeze at the last deploy", () => {
-    const fixedOrStatic = new Set(["site-map", "about", "contact", "methodology", "pakistan-government-debt"]); // no live data, or a fixed reference dataset
+    const fixedOrStatic = new Set(["site-map", "about", "contact", "methodology", "privacy", "terms", "pakistan-government-debt"]); // no live data, or a fixed reference dataset
     for (const p of PUBLIC_CONTENT_PATHS) {
       const slug = p.slice(1);
       if (fixedOrStatic.has(slug)) continue;

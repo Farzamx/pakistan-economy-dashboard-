@@ -12,7 +12,7 @@ import { SEO_REDIRECTS } from "@/lib/seoRedirects";
 import { sanitize } from "@/lib/analytics/events";
 
 const APP = path.resolve("src/app");
-const TRUST_PAGES = ["/about", "/contact", "/methodology"];
+const TRUST_PAGES = ["/about", "/contact", "/methodology", "/privacy", "/terms"];
 const pageSource = (p: string) => fs.readFileSync(path.join(APP, p === "/" ? "" : p.slice(1), "page.tsx"), "utf8");
 
 describe("canonical URLs", () => {

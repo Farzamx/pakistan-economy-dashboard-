@@ -26,7 +26,7 @@ import MotionProvider from "@/components/MotionProvider";
 
 const AppShell = dynamic(() => import("@/components/AppShell"));
 
-const MARKETING_PATHS = new Set(["/", "/home", "/about", "/contact", "/methodology"]);
+const MARKETING_PATHS = new Set(["/", "/home", "/about", "/contact", "/methodology", "/privacy", "/terms"]);
 
 export default function ConditionalAppChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();

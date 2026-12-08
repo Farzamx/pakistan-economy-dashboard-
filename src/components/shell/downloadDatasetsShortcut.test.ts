@@ -77,7 +77,7 @@ describe("the marketing pages' own header", () => {
   });
   it("never shares a page with the app header (the marketing routes render no app chrome)", () => {
     const chrome = read("components/ConditionalAppChrome.tsx");
-    expect(chrome).toMatch(/MARKETING_PATHS = new Set\(\["\/", "\/home", "\/about", "\/contact", "\/methodology"\]\)/);
+    expect(chrome).toMatch(/MARKETING_PATHS = new Set\(\["\/", "\/home", "\/about", "\/contact", "\/methodology", "\/privacy", "\/terms"\]\)/);
     expect(read("components/AppShell.tsx")).not.toContain("MarketingNav");
     expect(header()).not.toContain("MarketingNav");
     function header() {

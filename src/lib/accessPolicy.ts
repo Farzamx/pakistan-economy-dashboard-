@@ -51,6 +51,10 @@ export const PUBLIC_CONTENT_PATHS: readonly string[] = [
   "/about",
   "/methodology",
   "/contact",
+  // Legal pages (Privacy Policy, Terms of Service): linked from every public footer and required by Google's OAuth consent screen, so they must never sit
+  // behind sign-in.
+  "/privacy",
+  "/terms",
   // Markets and interest rates
   "/pakistan-interest-rate",
   "/pakistan-kibor-rates",
