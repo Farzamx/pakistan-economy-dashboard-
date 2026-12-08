@@ -379,7 +379,7 @@ export const en: Translations = {
     signingIn: "Signing in…", creatingAccount: "Creating account…", sending: "Sending…", updating: "Updating…",
     logInBtn: "Log In", createAccountBtn: "Create Free Account",
     sendResetLinkBtn: "Send Reset Link", updatePasswordBtn: "Update Password",
-    accountCreated: "Account created — check your email to confirm, then sign in below.",
+    accountCreated: "Account created — you can now sign in below with your email and password.",
     callbackFailed: "That link is invalid, has expired, or was opened in a different browser from the one you started in. If you have just confirmed your email address, you can log in below. Otherwise, request a new link.",
     passwordUpdated: "Your password has been updated. Log in with your new password.", passwordUpdatedMailboxVerified: "Your password has been updated and your email address is now confirmed. Log in with your new password, or use Continue with Google if your Google account has this same address.",
     continueWithGoogle: "Continue with Google", redirectingToGoogle: "Opening Google…", orUseEmail: "or use your email",

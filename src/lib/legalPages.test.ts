@@ -176,12 +176,19 @@ describe("Privacy Policy matches the implementation", () => {
     expect(read("src/app/auth/actions.ts")).toMatch(/if \(!hasAgeAcknowledgement\(formData\)\)/);
   });
 
-  it("states the verified Google Analytics settings (14-month retention, reset on activity, Signals ON) and does not claim Signals is off", () => {
+  it("states the verified Google Analytics settings (14-month retention, reset on activity, Signals OFF) without claiming Analytics itself is off", () => {
     expect(s).toMatch(/event-level and user-level data[^"]*for 14 months/);
     expect(s).toMatch(/period restarts for a browser each time it visits/);
     expect(s).toMatch(/standard aggregated reports are not removed/);
-    expect(s).toMatch(/Google Signals is switched on/);
-    expect(s).not.toMatch(/Signals (?:is )?(?:switched |turned )?off|disabled Google Signals|do not use Google Signals/i);
+    expect(s).toMatch(/Google Signals is switched off/);
+    expect(s).not.toMatch(/Google Signals is switched on/);
+    // Analytics stays on: the page must still describe it, and must not claim it is disabled or that no analytics data is processed.
+    expect(s).toMatch(/use Google Analytics/);
+    expect(s).not.toMatch(/(?:Google Analytics|Analytics) (?:is )?(?:switched off|disabled|turned off)|do not use Google Analytics|no analytics data/i);
+    // PEIC's own practice is kept apart from Google's processing: no promise about what Google does with the data.
+    expect(s).toMatch(/does not itself use it to build advertising profiles/);
+    expect(s).toMatch(/under its own terms/);
+    expect(s).not.toMatch(/Google (?:never|does not) use/i);
     expect(s).not.toMatch(/(?:2|two|26|38|50) months/);
     // No consent mechanism exists (the owner declined a banner), so the page must not claim one.
     expect(s).not.toMatch(/cookie (?:banner|consent)|consent (?:banner|mode)|we ask for your consent|with your consent before/i);
@@ -207,7 +214,7 @@ describe("Privacy Policy matches the implementation", () => {
       /GDPR[- ]compliant|fully compliant/i,
       /never (?:collect|store)/i,
     ]) expect(s, String(claim)).not.toMatch(claim);
-    expect(s).toMatch(/do not sell personal information/);
+    expect(s).toMatch(/do(?:es)? not sell personal information/);
     expect(s).toMatch(/cannot guarantee absolute security/);
   });
 });

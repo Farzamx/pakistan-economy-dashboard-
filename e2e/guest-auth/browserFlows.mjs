@@ -381,7 +381,12 @@ const signupCalls = async () => (await (await fetch(`${MOCK_BASE}/__mock/redirec
   await fillSubmit(page, { email: "new@peic.test", password: "a-long-password-1", confirmPassword: "a-long-password-1" });
   await page.waitForURL((u) => u.pathname === "/login", { timeout: 60000, waitUntil: "commit" }); await page.waitForTimeout(1500);
   check(fullPath(page) === "/login?confirm=1&redirect=%2Fpakistan-bond-yields", "sign-up: redirects to /login?confirm=1 and keeps the requested destination");
-  check(/check your email/i.test(await page.locator("body").innerText()), "sign-up: the login page tells the new member to confirm by e-mail");
+  {
+    // Production has Confirm email OFF, so no confirmation e-mail is sent: the notice says the account exists and the member can sign in, and must not
+    // tell anyone to wait for an e-mail (src/lib/i18n/translations/*.ts, auth.accountCreated).
+    const body = await page.locator("body").innerText();
+    check(body.includes("Account created — you can now sign in below with your email and password.") && !/check your (e-?mail|inbox)/i.test(body), "sign-up: the login page says the account was created and the member can sign in (no 'check your email')");
+  }
   const after = (await ctx.cookies()).find((c) => c.name === "peic_after_auth");
   check(!!after && decodeURIComponent(after.value) === "/pakistan-bond-yields" && after.httpOnly === true && after.sameSite === "Lax", "sign-up: the destination is remembered in an httpOnly, SameSite=Lax cookie");
   check((await sessionCookies(ctx)).length === 0, "sign-up: no session exists before the e-mail is confirmed");

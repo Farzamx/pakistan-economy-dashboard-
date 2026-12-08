@@ -3,7 +3,7 @@ import { LegalDocument, LegalLink, LegalList, type LegalSection } from "@/compon
 import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 // Every statement below describes what the code and database actually do (checked 8 Dec 2026 against the app code, the database migrations, the
-// Production database and the owner's Google Analytics settings: 14-month event/user retention, reset on new activity ON, Google Signals ON; see
+// Production database and the owner's Google Analytics settings: 14-month event/user retention, reset on new activity ON, Google Signals OFF; see
 // src/lib/legalPages.test.ts). If a practice changes (a new provider, a new field, a deletion feature), update this page and its "Last updated" date in
 // the same change.
 
@@ -89,11 +89,10 @@ const SECTIONS: LegalSection[] = [
           amounts.
         </p>
         <p>
-          Google Signals is switched on in our Google Analytics account. For visitors who are signed in to a Google account and have allowed ad
-          personalisation in their Google settings, this lets Google link their visits across devices so that Analytics can show us cross-device and
-          demographic reports (such as age range and interests). We see these only as totals for groups of visitors, never for an identifiable person, and
-          PEIC does not receive anyone&apos;s Google account details this way. You can control this in your{" "}
-          <LegalLink href="https://myadcenter.google.com/">Google ad settings</LegalLink>.
+          Google Signals is switched off in our Google Analytics account, so we do not ask Analytics to link visits across devices through visitors&apos;
+          Google accounts or to give us demographic and interest reports. Google processes the analytics information it collects on our behalf under its
+          own terms; Google explains how it uses information from sites that use its services in{" "}
+          <LegalLink href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use our services</LegalLink>.
         </p>
         <p>
           <strong>Technical information.</strong>{" "}Like any website, our hosting provider receives your IP address, browser details and the pages you request,
@@ -147,7 +146,10 @@ const SECTIONS: LegalSection[] = [
           your PEIC account. Your Google name and profile-picture link are stored with your account by our authentication provider, but PEIC does not
           currently display or otherwise use them.
         </p>
-        <p>We do not sell personal information, and we do not use it to build advertising profiles.</p>
+        <p>
+          PEIC does not sell personal information and does not itself use it to build advertising profiles. Google handles the analytics information it
+          receives under its own terms (see section 2).
+        </p>
       </>
     ),
   },

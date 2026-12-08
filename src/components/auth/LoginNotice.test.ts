@@ -66,6 +66,37 @@ describe("LoginForm notices", () => {
   });
 });
 
+describe("the 'account created' notice after sign-up (/login?confirm=1)", () => {
+  // Production has Confirm email OFF: Supabase sends no confirmation e-mail, so the notice must not tell anyone to check their inbox.
+  const EXPECTED = {
+    en: "Account created — you can now sign in below with your email and password.",
+    rm: "Account ban gaya — ab aap neeche apni email aur password se sign in kar sakte hain.",
+    ur: "اکاؤنٹ بن گیا — اب آپ نیچے اپنی ای میل اور پاس ورڈ سے سائن ان کر سکتے ہیں۔",
+  };
+
+  it("has the exact corrected wording in English, Roman Urdu and Urdu", () => {
+    expect(en.auth.accountCreated).toBe(EXPECTED.en);
+    expect(rm.auth.accountCreated).toBe(EXPECTED.rm);
+    expect(ur.auth.accountCreated).toBe(EXPECTED.ur);
+  });
+
+  it("never asks the member to check their e-mail or confirm, in any language", () => {
+    expect(en.auth.accountCreated).not.toMatch(/check your|confirm|inbox|verif/i);
+    expect(rm.auth.accountCreated).not.toMatch(/tasdeeq|check karein|inbox/i);
+    expect(ur.auth.accountCreated).not.toContain("تصدیق");
+    expect(ur.auth.accountCreated).not.toContain("چیک");
+  });
+
+  it("is shown for confirm=1 (the redirect sign-up sends) and not otherwise", () => {
+    expect(decode(render(undefined, true))).toContain(EXPECTED.en);
+    expect(decode(render(undefined, false))).not.toContain(EXPECTED.en);
+    const page = fs.readFileSync(path.resolve(__dirname, "..", "..", "app", "login", "page.tsx"), "utf8");
+    expect(page).toContain('const confirmed = params.confirm === "1";');
+    const actions = fs.readFileSync(path.resolve(__dirname, "..", "..", "app", "auth", "actions.ts"), "utf8");
+    expect(actions).toContain("redirect(`/login?confirm=1&redirect=${encodeURIComponent(destination)}`);");
+  });
+});
+
 describe("the login page chooses the notice only from exact values", () => {
   const src = fs.readFileSync(path.resolve(__dirname, "..", "..", "app", "login", "page.tsx"), "utf8");
 

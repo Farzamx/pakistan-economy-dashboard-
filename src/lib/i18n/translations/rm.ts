@@ -383,7 +383,7 @@ export const rm: Translations = {
     signingIn: "Sign in ho raha hai…", creatingAccount: "Account ban raha hai…", sending: "Bheja ja raha hai…", updating: "Update ho raha hai…",
     logInBtn: "Log In", createAccountBtn: "Muft Account Banayein",
     sendResetLinkBtn: "Reset Link Bhejein", updatePasswordBtn: "Password Update Karein",
-    accountCreated: "Account ban gaya — tasdeeq ke liye apna email check karein, phir neeche sign in karein.",
+    accountCreated: "Account ban gaya — ab aap neeche apni email aur password se sign in kar sakte hain.",
     callbackFailed: "Yeh link ghalat hai, expire ho chuka hai, ya us browser mein nahin khola gaya jis mein aap ne shuru kiya tha. Agar aap ne abhi apna email confirm kiya hai to neeche log in karein; warna naya link mangwa lein.",
     passwordUpdated: "Aap ka password update ho gaya hai. Naye password se log in karein.", passwordUpdatedMailboxVerified: "Aap ka password update ho gaya hai aur aap ke email address ki tasdeeq ho gayi hai. Naye password se log in karein, ya agar aap ke Google account ka address yahi hai to Continue with Google istemal karein.",
     continueWithGoogle: "Google ke saath jaari rakhein", redirectingToGoogle: "Google khul raha hai…", orUseEmail: "ya apna email istemal karein",
