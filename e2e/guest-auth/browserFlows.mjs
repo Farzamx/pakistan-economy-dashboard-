@@ -333,9 +333,51 @@ async function requestResetEmail(ctx, email = "member@peic.test") {
   await page.getByText(/reset link is on its way/i).waitFor({ timeout: 30000 }).catch(() => {});
   return page;
 }
+const signupCalls = async () => (await (await fetch(`${MOCK_BASE}/__mock/redirects`)).json()).filter((r) => r.flow === "signup").length;
+{ // 7-ack. the 18+ / Terms / Privacy acknowledgement on the sign-up form
+  const ctx = await newCtx(); const page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(String(e).slice(0, 160)));
+  await page.goto(`${BASE}/signup`, { waitUntil: "domcontentloaded", timeout: 240000 }); await page.waitForTimeout(1200);
+  const box = page.getByRole("checkbox", { name: /I confirm that I am 18 years of age or older and agree to the Terms of Service and Privacy Policy/ });
+  check((await box.count()) === 1 && (await box.isVisible()) && !(await box.isChecked()), "sign-up: the 18+ acknowledgement checkbox is visible, unticked, and named by its label for screen readers");
+  check((await box.getAttribute("required")) !== null, "sign-up: the checkbox is required");
+  const terms = page.locator('label[for="signup-age-acknowledgement"] a', { hasText: "Terms of Service" });
+  const privacy = page.locator('label[for="signup-age-acknowledgement"] a', { hasText: "Privacy Policy" });
+  check((await terms.getAttribute("href")) === "/terms" && (await privacy.getAttribute("href")) === "/privacy", "sign-up: the acknowledgement links Terms of Service -> /terms and Privacy Policy -> /privacy");
+  check((await terms.getAttribute("target")) === "_blank" && /noopener/.test((await terms.getAttribute("rel")) ?? ""), "sign-up: the legal links open in a new tab (the form is kept) with rel=noopener");
+  for (const [loc, p] of [[terms, "/terms"], [privacy, "/privacy"]]) {
+    const [tab] = await Promise.all([ctx.waitForEvent("page"), loc.click()]);
+    await tab.waitForLoadState("domcontentloaded");
+    const status = (await ctx.request.get(`${BASE}${p}`)).status();
+    check(new URL(tab.url()).pathname === p && status === 200 && /Terms of Service|Privacy Policy/.test(await tab.locator("h1").first().innerText()), `sign-up: clicking the ${p} link opens it (HTTP ${status}) and the form page stays on /signup`);
+    await tab.close();
+  }
+  check(pathOf(page) === "/signup", "…the sign-up page itself did not navigate away");
+  // unticked: the browser refuses to submit
+  const before = await signupCalls();
+  await fillSubmit(page, { email: "blocked@peic.test", password: "a-long-password-1", confirmPassword: "a-long-password-1" });
+  await page.waitForTimeout(1500);
+  check(pathOf(page) === "/signup" && (await signupCalls()) === before, "sign-up: with the box unticked the form is not submitted (no sign-up request reaches Supabase)");
+  check(await box.evaluate((el) => !el.checkValidity() && el.validity.valueMissing), "…and the browser reports the checkbox as the missing field");
+  // keyboard: Space ticks it when focused
+  await box.focus(); await page.keyboard.press("Space");
+  check(await box.isChecked(), "sign-up: the checkbox can be ticked from the keyboard (Space)");
+  await page.keyboard.press("Space");
+  // tampering: remove `required` (and the value) in the page and submit unticked -> the server refuses it
+  await box.evaluate((el) => { el.removeAttribute("required"); });
+  await page.locator(PASSWORD_SUBMIT).click();
+  await page.getByText(/Please confirm that you are 18 or older/).waitFor({ timeout: 30000 }).catch(() => {});
+  check(pathOf(page) === "/signup" && /Please confirm that you are 18 or older and agree to the Terms of Service and Privacy Policy/.test(await page.locator("body").innerText()) && (await signupCalls()) === before, "sign-up: with `required` removed in the browser, the server refuses the unticked form and Supabase is not called");
+  await box.evaluate((el) => { el.checked = true; el.value = "on"; });
+  await page.locator(PASSWORD_SUBMIT).click();
+  await page.waitForTimeout(2500);
+  check(pathOf(page) === "/signup" && (await signupCalls()) === before, "sign-up: a forged checkbox value (not the expected one) is also refused by the server");
+  await page.screenshot({ path: `${OUT}/signup_acknowledgement.png`, fullPage: true });
+  await ctx.close();
+}
 { // 7a. sign-up (confirmation required): redirect to login with the notice, the destination remembered, the link then signs in and lands on the destination
   const ctx = await newCtx(); const page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(String(e).slice(0, 160)));
   await page.goto(`${BASE}/signup?redirect=${encodeURIComponent("/pakistan-bond-yields")}`, { waitUntil: "domcontentloaded", timeout: 240000 }); await page.waitForTimeout(1200);
+  await page.getByRole("checkbox", { name: /I confirm that I am 18 years of age or older/ }).check();
   await fillSubmit(page, { email: "new@peic.test", password: "a-long-password-1", confirmPassword: "a-long-password-1" });
   await page.waitForURL((u) => u.pathname === "/login", { timeout: 60000, waitUntil: "commit" }); await page.waitForTimeout(1500);
   check(fullPath(page) === "/login?confirm=1&redirect=%2Fpakistan-bond-yields", "sign-up: redirects to /login?confirm=1 and keeps the requested destination");

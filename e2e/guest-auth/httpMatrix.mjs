@@ -21,7 +21,7 @@ function collect(dir = APP, parts = []) {
   return out;
 }
 const ROUTES = collect();
-const OPEN_PAGES = new Set(["/", "/home", "/overview", "/login", "/signup", "/forgot-password", "/reset-password"]);
+const OPEN_PAGES = new Set(["/", "/home", "/overview", "/login", "/signup", "/forgot-password", "/reset-password", "/privacy", "/terms"]);
 const OPEN_HANDLERS = new Set(["/api/admin/diagnostics", "/api/admin/global-markets-freshness", "/api/admin/health", "/api/admin/sbp-freshness", "/api/assistant", "/api/assistant/translate", "/api/cron/global-markets-freshness", "/api/cron/macro-intelligence-snapshot", "/api/cron/process-notification-jobs", "/api/cron/sbp-ingestion-watchdog", "/api/cron/sync-economic-calendar", "/api/cron/weekly-intelligence", "/api/revalidate-fx", "/api/subscribers/unsubscribe", "/api/subscribers/verify", "/api/webhooks/resend", "/auth/callback"]);
 
 let ok = 0; const bad = [];

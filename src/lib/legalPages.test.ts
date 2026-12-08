@@ -161,16 +161,30 @@ describe("Privacy Policy matches the implementation", () => {
     expect(s).toMatch(/alert sign-up attempt records for your email address/);
   });
 
-  it("states the approved age policy (18 or over) without claiming any age check", () => {
+  it("states the approved age policy (18 or over): a ticked acknowledgement at sign-up, but no age check", () => {
     expect(s).toMatch(/only for people aged 18 or over/);
-    expect(s).toMatch(/We do not verify age when an account is\s+created/);
+    expect(s).toMatch(/sign-up form asks you to confirm, by\s+ticking a box, that you are 18 or older/);
+    expect(s).toMatch(/do not ask for your date of birth and do not verify age when an account is created/);
     expect(s).not.toMatch(/\b(?:under|over|aged) 13\b|children under 13/);
     expect(s).not.toMatch(/age verification|we verify (?:your )?age/i);
-    // ...which stays true only while sign-up asks nothing about age.
+    // ...which stays true only while sign-up has the checkbox and asks nothing else about age.
     for (const f of ["src/components/auth/SignUpForm.tsx", "src/app/signup/page.tsx"]) {
       expect(fs.existsSync(path.join(root, f)), f).toBe(true);
-      expect(read(f), f).not.toMatch(/birth|dateOfBirth|name="age"/i);
+      expect(read(f), f).not.toMatch(/birth|dateOfBirth|name="age"|type="date"/i);
     }
+    expect(read("src/components/auth/SignUpForm.tsx")).toMatch(/type="checkbox"[\s\S]{0,120}name=\{AGE_ACK_FIELD\}[\s\S]{0,80}required/);
+    expect(read("src/app/auth/actions.ts")).toMatch(/if \(!hasAgeAcknowledgement\(formData\)\)/);
+  });
+
+  it("states the verified Google Analytics settings (14-month retention, reset on activity, Signals ON) and does not claim Signals is off", () => {
+    expect(s).toMatch(/event-level and user-level data[^"]*for 14 months/);
+    expect(s).toMatch(/period restarts for a browser each time it visits/);
+    expect(s).toMatch(/standard aggregated reports are not removed/);
+    expect(s).toMatch(/Google Signals is switched on/);
+    expect(s).not.toMatch(/Signals (?:is )?(?:switched |turned )?off|disabled Google Signals|do not use Google Signals/i);
+    expect(s).not.toMatch(/(?:2|two|26|38|50) months/);
+    // No consent mechanism exists (the owner declined a banner), so the page must not claim one.
+    expect(s).not.toMatch(/cookie (?:banner|consent)|consent (?:banner|mode)|we ask for your consent|with your consent before/i);
   });
 
   it("says analytics runs only on the platform pages, which stays true: no analytics code on the informational pages, and no account identity sent", () => {
@@ -209,7 +223,8 @@ describe("Terms of Service", () => {
 
   it("state the approved age, deletion and governing-law policies", () => {
     expect(s).toMatch(/only for people aged 18 or over/);
-    expect(s).toMatch(/We do not verify age at sign-up/);
+    expect(s).toMatch(/sign-up form asks you to confirm this, and to agree to these Terms and our Privacy Policy, by ticking a box/);
+    expect(s).toMatch(/We do not ask for your date of birth or verify age at sign-up/);
     expect(s).not.toMatch(/\b13 years\b/);
     expect(s).toMatch(/within 30 days of confirming your request/);
     expect(s).toMatch(/governed by the laws of Pakistan/);

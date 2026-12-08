@@ -388,6 +388,8 @@ export const en: Translations = {
     googleUnavailable: "Google sign-in is not available right now. Please use your email and password.", googleNeedsVerification: "An account for this email already exists, but ownership of that email has not been verified yet. It must be verified before Google sign-in can be used. You were not signed in — for now, sign in with your email and password. To enable Google sign-in, choose “Forgot password?” and reset your password once using the link we email you; this confirms the address is yours. If you already did this and still see this message, please contact us.",
     resetEmailSent: "If an account exists for that email, a password reset link is on its way.",
     termsNote: "By signing up, you agree this is a free account for accessing dashboard features — no payment is collected.",
+    ageAcknowledgement: "I confirm that I am 18 years of age or older and agree to the {terms} and {privacy}.",
+    termsOfServiceLink: "Terms of Service", privacyPolicyLink: "Privacy Policy",
     benefitBudget: "Access Budget Workshops", benefitCompare: "Compare Economic Indicators",
     benefitProvincial: "Provincial Budget Intelligence", benefitPreferences: "Save Preferences",
     benefitPremium: "Future Premium Features",

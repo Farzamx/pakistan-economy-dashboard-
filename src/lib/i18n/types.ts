@@ -260,6 +260,8 @@ export interface Translations {
     callbackFailed: string; passwordUpdated: string; passwordUpdatedMailboxVerified: string;
     continueWithGoogle: string; redirectingToGoogle: string; orUseEmail: string; googleCancelled: string; googleFailed: string; googleUnavailable: string; googleNeedsVerification: string;
     termsNote: string;
+    /** Sign-up acknowledgement sentence; {terms} and {privacy} mark where the two links go (each language keeps its own word order). */
+    ageAcknowledgement: string; termsOfServiceLink: string; privacyPolicyLink: string;
     benefitBudget: string; benefitCompare: string; benefitProvincial: string;
     benefitPreferences: string; benefitPremium: string;
     guestTitle: string; guestDesc: string;

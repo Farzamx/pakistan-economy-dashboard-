@@ -94,7 +94,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <LegalList
         items={[
-          "PEIC accounts are only for people aged 18 or over. By creating an account, you confirm that you are 18 or older. We do not verify age at sign-up, but we will close an account, and delete its data, if we learn that its holder is under 18.",
+          "PEIC accounts are only for people aged 18 or over. By creating an account, you confirm that you are 18 or older; the sign-up form asks you to confirm this, and to agree to these Terms and our Privacy Policy, by ticking a box. We do not ask for your date of birth or verify age at sign-up, but we will close an account, and delete its data, if we learn that its holder is under 18.",
           "Give a real email address that you control, and keep your password private. You are responsible for what happens under your account.",
           <>
             If you think someone else has access to your account, reset your password straight away and tell us at {mail}.

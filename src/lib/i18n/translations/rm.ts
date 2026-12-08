@@ -392,6 +392,8 @@ export const rm: Translations = {
     googleUnavailable: "Google sign-in abhi dastiyab nahin. Barah-e-karam email aur password istemal karein.", googleNeedsVerification: "Is email ka account pehle se maujood hai, lekin is email ki ownership ki tasdeeq abhi nahin hui. Google sign-in istemal karne se pehle tasdeeq zaroori hai. Aap sign in nahin hue — filhal apni email aur password se sign in karein. Google sign-in shuru karne ke liye “Password Bhool Gaye?” chunein aur hamari bheji hui link se ek dafa apna password reset karein; is se tasdeeq hoti hai ke yeh address aap ka hai. Agar aap yeh kar chuke hain aur phir bhi yeh paigham nazar aaye to hum se rabta karein.",
     resetEmailSent: "Agar is email ka account maujood hai to password reset link bhej diya gaya hai.",
     termsNote: "Sign up kar ke aap tasdeeq karte hain ke yeh dashboard tak rasaai ke liye muft account hai — koi adaayegi nahin li jaati.",
+    ageAcknowledgement: "Main tasdeeq karta/karti hoon ke meri umar 18 saal ya us se zyada hai, aur main {terms} aur {privacy} se muttafiq hoon.",
+    termsOfServiceLink: "Terms of Service", privacyPolicyLink: "Privacy Policy",
     benefitBudget: "Budget Workshop tak Rasaai", benefitCompare: "Maashi Ashariyoon ka Mawazna",
     benefitProvincial: "Soobayi Budget Intelligence", benefitPreferences: "Tarjeehaat Mahfooz Karein",
     benefitPremium: "Mustaqbil ki Premium Khasusiyaat",

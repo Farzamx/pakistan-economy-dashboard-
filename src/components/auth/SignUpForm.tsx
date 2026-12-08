@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { signUp, type AuthActionResult } from "@/app/auth/actions";
 import { useLanguage } from "@/components/LanguageProvider";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
+import { AGE_ACK_FIELD, AGE_ACK_VALUE, splitAcknowledgement } from "@/lib/signupAcknowledgement";
 
 const INITIAL_STATE: AuthActionResult = { error: null };
 
@@ -33,6 +34,36 @@ export default function SignUpForm({ redirectTo }: { redirectTo: string }) {
           <span className="font-medium text-[var(--text-secondary)]">{t("auth.confirmPassword")}</span>
           <input type="password" name="confirmPassword" required autoComplete="new-password" minLength={8} placeholder="••••••••" className={INPUT_CLASS} />
         </label>
+
+        {/* 18+ / Terms / Privacy acknowledgement: required by the browser here and re-checked by the signUp Server Function. The links open in a new tab so a
+            half-filled form is not lost. */}
+        <div className="flex items-start gap-3 text-sm">
+          <input
+            id="signup-age-acknowledgement"
+            type="checkbox"
+            name={AGE_ACK_FIELD}
+            value={AGE_ACK_VALUE}
+            required
+            className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-[var(--border)] accent-neon-blue"
+          />
+          <label htmlFor="signup-age-acknowledgement" className="leading-relaxed text-[var(--text-secondary)]">
+            {splitAcknowledgement(t("auth.ageAcknowledgement")).map((part, i) =>
+              part.kind === "text" ? (
+                <span key={i}>{part.text}</span>
+              ) : (
+                <a
+                  key={i}
+                  href={part.kind === "terms" ? "/terms" : "/privacy"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-neon-blue underline-offset-2 hover:underline"
+                >
+                  {t(part.kind === "terms" ? "auth.termsOfServiceLink" : "auth.privacyPolicyLink")}
+                </a>
+              ),
+            )}
+          </label>
+        </div>
 
         {state.error && (
           <p className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-400">{state.error}</p>

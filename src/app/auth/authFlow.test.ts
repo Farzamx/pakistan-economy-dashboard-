@@ -104,11 +104,30 @@ describe("login (signIn)", () => {
 });
 
 describe("sign-up (signUp)", () => {
-  const good = { email: "new@b.test", password: "a-long-password", confirmPassword: "a-long-password" };
+  const good = { email: "new@b.test", password: "a-long-password", confirmPassword: "a-long-password", ageAcknowledged: "yes" };
+
+  it("refuses a submission without the ticked 18+ / Terms / Privacy acknowledgement, before calling Supabase (an edited form cannot skip it)", async () => {
+    const { ageAcknowledged: _omit, ...unticked } = good;
+    void _omit;
+    for (const variant of [unticked, { ...unticked, ageAcknowledged: "" }, { ...unticked, ageAcknowledged: "on" }, { ...unticked, ageAcknowledged: "true" }, { ...unticked, ageAcknowledged: "YES" }]) {
+      const r = await redirectedTo(() => signUp(INIT, form({ ...variant, redirectTo: "/budget" })));
+      expect(r.to).toBeNull();
+      expect(r.result).toEqual({ error: "Please confirm that you are 18 or older and agree to the Terms of Service and Privacy Policy." });
+    }
+    expect(h.auth.signUp).not.toHaveBeenCalled();
+    expect(h.jar.size).toBe(0);
+  });
+
+  it("with the acknowledgement ticked, sign-up proceeds normally (the acknowledgement itself is not sent to Supabase)", async () => {
+    const r = await redirectedTo(() => signUp(INIT, form({ ...good, redirectTo: "/budget" })));
+    expect(r.to).toBe("/login?confirm=1&redirect=%2Fbudget");
+    expect(h.auth.signUp).toHaveBeenCalledTimes(1);
+    expect(Object.keys(h.auth.signUp.mock.calls[0][0])).toEqual(["email", "password", "options"]);
+  });
 
   it("refuses mismatched or short passwords before calling Supabase", async () => {
     expect((await signUp(INIT, form({ ...good, confirmPassword: "different" }))).error).toBe("Passwords do not match.");
-    expect((await signUp(INIT, form({ email: "n@b.test", password: "short", confirmPassword: "short" }))).error).toBe("Password must be at least 8 characters.");
+    expect((await signUp(INIT, form({ email: "n@b.test", password: "short", confirmPassword: "short", ageAcknowledged: "yes" }))).error).toBe("Password must be at least 8 characters.");
     expect(h.auth.signUp).not.toHaveBeenCalled();
     expect(h.jar.size).toBe(0);
   });

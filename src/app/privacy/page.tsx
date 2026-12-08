@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { LegalDocument, LegalLink, LegalList, type LegalSection } from "@/components/marketing/LegalDocument";
 import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
-// Every statement below describes what the code and database actually do (checked 7 Dec 2026 against the app code and the database migrations; see
+// Every statement below describes what the code and database actually do (checked 8 Dec 2026 against the app code, the database migrations, the
+// Production database and the owner's Google Analytics settings: 14-month event/user retention, reset on new activity ON, Google Signals ON; see
 // src/lib/legalPages.test.ts). If a practice changes (a new provider, a new field, a deletion feature), update this page and its "Last updated" date in
 // the same change.
 
@@ -86,6 +87,13 @@ const SECTIONS: LegalSection[] = [
           pages are visited, approximate location, device and browser type, and general interactions such as which tool, chart or download was used. We
           remove query strings and fragments from the page addresses we send, and our analytics events never include values you type, profile figures or
           amounts.
+        </p>
+        <p>
+          Google Signals is switched on in our Google Analytics account. For visitors who are signed in to a Google account and have allowed ad
+          personalisation in their Google settings, this lets Google link their visits across devices so that Analytics can show us cross-device and
+          demographic reports (such as age range and interests). We see these only as totals for groups of visitors, never for an identifiable person, and
+          PEIC does not receive anyone&apos;s Google account details this way. You can control this in your{" "}
+          <LegalLink href="https://myadcenter.google.com/">Google ad settings</LegalLink>.
         </p>
         <p>
           <strong>Technical information.</strong>{" "}Like any website, our hosting provider receives your IP address, browser details and the pages you request,
@@ -213,7 +221,7 @@ const SECTIONS: LegalSection[] = [
           "Account information, your Economic Profile, preferences, daily profile copies, report records and your mailbox-verification record are kept for as long as your account exists, and deleted as described in section 9.",
           "Sign-up attempt records for email alerts are short-lived: those more than 24 hours old are deleted automatically the next time the sign-up form is used.",
           "If you unsubscribe from alerts, we keep your email address marked as unsubscribed, with its delivery records, so that we do not email you again. You can ask us to delete it completely.",
-          "Analytics data is kept according to our Google Analytics retention setting and is then deleted by Google. We do not send your account, name or email address to Google Analytics.",
+          "Google Analytics keeps event-level and user-level data (the records tied to an analytics cookie or device) for 14 months, and Google then deletes it. The period restarts for a browser each time it visits the platform again. Totals in Analytics' standard aggregated reports are not removed when that period ends. We do not send your account, name or email address to Google Analytics.",
           "Server logs are kept only briefly by our hosting provider.",
           "Our service providers may keep copies in their logs and backups for a limited period after information is deleted (see section 9).",
         ]}
@@ -252,7 +260,7 @@ const SECTIONS: LegalSection[] = [
           items={[
             "information we are required by law to keep, for as long as the law requires;",
             "copies held in our service providers' logs and backups (section 6), which are removed as those logs and backups expire on the providers' own schedules;",
-            "Google Analytics data, which is not linked to your account or email address, so it cannot be found and deleted for one person; it expires under our analytics retention setting;",
+            "Google Analytics data, which is not linked to your account or email address, so it cannot be found and deleted for one person; it expires after the 14-month analytics retention period described in section 8;",
             "the email exchange about your request, which we keep as a record that it was handled.",
           ]}
         />
@@ -296,8 +304,8 @@ const SECTIONS: LegalSection[] = [
     title: "Age requirement",
     body: (
       <p>
-        PEIC accounts are only for people aged 18 or over, and the site is not directed at anyone younger. We do not verify age when an account is
-        created. If we learn that an account belongs to someone under 18, we will delete it and its data as described in section 9. If you believe this
+        PEIC accounts are only for people aged 18 or over, and the site is not directed at anyone younger. The sign-up form asks you to confirm, by
+        ticking a box, that you are 18 or older. We do not ask for your date of birth and do not verify age when an account is created. If we learn that an account belongs to someone under 18, we will delete it and its data as described in section 9. If you believe this
         has happened, please tell us at {mail}.
       </p>
     ),

@@ -12,6 +12,7 @@ import { cookies, headers } from "next/headers";
 import { AFTER_AUTH_COOKIE, safeRedirectPath } from "@/lib/accessPolicy";
 import { GOOGLE_ERROR_FAILED, GOOGLE_ERROR_UNAVAILABLE, GOOGLE_FLOW_COOKIE, googleSignInEnabled, isTrustedAuthorizeUrl, probeAuthorizeUrl } from "@/lib/googleAuth";
 import { beginMailboxVerification, confirmMailboxVerification } from "@/lib/mailboxVerification";
+import { AGE_ACK_ERROR, hasAgeAcknowledgement } from "@/lib/signupAcknowledgement";
 import { createClient } from "@/lib/supabase/server";
 
 export interface AuthActionResult {
@@ -89,6 +90,10 @@ export async function signUp(_prevState: AuthActionResult, formData: FormData): 
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirmPassword") ?? "");
 
+  // The 18+ / Terms / Privacy acknowledgement (src/lib/signupAcknowledgement.ts). Checked here, not only by the browser, so an edited form cannot skip it.
+  if (!hasAgeAcknowledgement(formData)) {
+    return { error: AGE_ACK_ERROR };
+  }
   if (password !== confirmPassword) {
     return { error: "Passwords do not match." };
   }
