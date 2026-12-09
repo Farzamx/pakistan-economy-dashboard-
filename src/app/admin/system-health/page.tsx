@@ -5,6 +5,7 @@ import { formatAge, REMINDER_INTERVAL_HOURS } from "@/lib/ingestionWatchdog";
 import type { IngestionDiagnosis, IngestionHealth, IngestionMonitorJob } from "@/lib/ingestionWatchdog";
 import type { CronRunRecord } from "@/lib/cronLogging";
 import type { SeriesSourceRanking, Recommendation, SyncTriggerRecord } from "@/lib/systemHealth";
+import { RUN_OUTCOME_LABEL, RUN_OUTCOME_ORDER, summarizeRunDetail, type RunOutcomeCategory } from "@/lib/economicCalendar/automation/runOutcomeSummary";
 
 // Internal operational diagnostics — NOT a public page (Production
 // Reliability & Institutional Upgrade, Part 11). Gated by requireAdmin()
@@ -67,6 +68,36 @@ function hasReportedFailures(detail: string | null): boolean {
   if (!detail) return false;
   const match = detail.match(/(\d+)\s+failed/);
   return !!match && Number(match[1]) > 0;
+}
+
+const OUTCOME_CHIP: Record<RunOutcomeCategory, string> = {
+  released: "bg-emerald-500/15 text-emerald-300",
+  no_new_release: "bg-white/5 text-slate-400",
+  duplicate_refused: "bg-sky-500/15 text-sky-300",
+  source_rejected: "bg-rose-500/15 text-rose-300",
+  lock_contention: "bg-amber-500/15 text-amber-300",
+  database_timeout: "bg-rose-500/15 text-rose-300",
+  unexpected_failure: "bg-rose-500/25 text-rose-200",
+};
+
+/**
+ * Patch v3: the sync-pipeline release steps tag each series with its outcome (syncStepStatus.ts). This shows those tags as
+ * labelled counts so a run reads as "released / no new release / duplicate refused / invalid-stale-future source / lock
+ * contention / database timeout / failure" instead of one success-or-failure dot. Renders nothing for other jobs.
+ */
+function RunOutcomeChips({ detail }: { detail: string | null }) {
+  const counts = summarizeRunDetail(detail);
+  const present = RUN_OUTCOME_ORDER.filter((c) => (counts[c] ?? 0) > 0);
+  if (present.length === 0) return null;
+  return (
+    <span className="inline-flex flex-wrap gap-1">
+      {present.map((c) => (
+        <span key={c} className={`rounded-full px-1.5 py-0.5 text-[11px] ${OUTCOME_CHIP[c]}`}>
+          {RUN_OUTCOME_LABEL[c]} × {counts[c]}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 function rankBadge(rank: number): string {
@@ -623,6 +654,7 @@ export default async function SystemHealthPage() {
                       <>
                         <p className={`mt-1 text-xs ${hasReportedFailures(job.lastSuccess.detail) ? "text-amber-300" : "text-slate-300"}`}>{fmt(job.lastSuccess.startedAt)} · {job.lastSuccess.durationMs}ms</p>
                         <p className="text-[12px] text-slate-500">{job.lastSuccess.jobName}{job.lastSuccess.detail ? ` — ${job.lastSuccess.detail}` : ""}</p>
+                        <RunOutcomeChips detail={job.lastSuccess.detail} />
                       </>
                     ) : (
                       <p className="mt-1 text-xs text-slate-500">No successful run recorded yet</p>
@@ -634,6 +666,7 @@ export default async function SystemHealthPage() {
                       <>
                         <p className="mt-1 text-xs text-rose-400">{fmt(job.lastFailure.startedAt)} · {job.lastFailure.durationMs}ms</p>
                         <p className="text-[12px] text-slate-500">{job.lastFailure.jobName}{job.lastFailure.detail ? ` — ${job.lastFailure.detail}` : ""}</p>
+                        <RunOutcomeChips detail={job.lastFailure.detail} />
                       </>
                     ) : (
                       <p className="mt-1 text-xs text-emerald-400">None recorded</p>
@@ -655,6 +688,7 @@ export default async function SystemHealthPage() {
                           <span>{run.status}</span>
                           <span className="text-slate-600">·</span>
                           <span>{run.durationMs}ms</span>
+                          <RunOutcomeChips detail={run.detail} />
                         </div>
                       ))}
                     </div>

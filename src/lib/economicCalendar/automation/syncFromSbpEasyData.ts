@@ -5,7 +5,7 @@ import { createPublicDataClient } from "@/lib/supabase/publicDataClient";
 import { validateObservationPeriod } from "@/lib/economicCalendar/observationPeriodValidator";
 import { SERIES_PUBLICATION_META } from "@/lib/economicCalendar/seriesPublicationConfig";
 import { recordSourceAttempt } from "@/lib/economicCalendar/sourceHealthTracker";
-import { describeRefusal, releaseEventActual } from "@/lib/economicCalendar/automation/releaseEventActual";
+import { nonReleaseResult, releaseEventActual, type OutcomeClass } from "@/lib/economicCalendar/automation/releaseEventActual";
 
 // Phase 2B Priority 1 automation — syncs `actual_value` on already-scheduled
 // economic_events rows from SBP data, the same canonical-DB-backed source
@@ -175,9 +175,17 @@ export interface SyncResult {
     | "skipped-period-mismatch"
     /** The database (sync_event_actual_checked, 0063) refused the release; `detail` carries the reason. Nothing was written. */
     | "skipped-db-guard"
+    /** The observation month is already released (idempotent duplicate refusal, 0063). Expected; not an incident. */
+    | "skipped-already-released"
+    /** Another release held the series lock until the wait limit expired. Nothing written; the next scheduled run retries. */
+    | "skipped-lock-busy"
     | "skipped-not-configured"
     | "error";
   detail: string;
+  /** Set when the release was not performed: the monitoring class of the outcome (see releaseEventActual.REFUSAL_MAPPING). */
+  outcomeClass?: OutcomeClass;
+  /** Machine-readable refusal / error reason, e.g. observation_too_stale or database_timeout:statement. */
+  reasonCode?: string;
   /** Populated on status="synced"; undefined for all other statuses. */
   provenance?: SyncProvenance;
   /** Milliseconds from sync function entry to return. */
@@ -311,7 +319,7 @@ export async function syncAllFromSbpEasyData(): Promise<SyncResult[]> {
       const error = outcome.kind === "error" ? outcome : null;
 
       if (error) {
-        results.push({ seriesSlug, status: "error", detail: error.message, durationMs: Date.now() - entryMs });
+        results.push({ seriesSlug, ...nonReleaseResult(error, dueEvent.event_date, seriesSlug), dueEventDate: dueEvent.event_date, durationMs: Date.now() - entryMs });
       } else {
         if (didUpdate) {
           invalidateSbpIndicatorCache(target.indicatorKey);
@@ -350,8 +358,7 @@ export async function syncAllFromSbpEasyData(): Promise<SyncResult[]> {
             }
           : {
               seriesSlug,
-              status: outcome.kind === "refused" ? "skipped-db-guard" : "skipped-no-due-event",
-              detail: outcome.kind === "refused" ? describeRefusal(outcome, dueEvent.event_date) : "Event already released or not found at call time.",
+              ...nonReleaseResult(outcome, dueEvent.event_date, seriesSlug),
               durationMs: Date.now() - entryMs,
               dueEventDate: dueEvent.event_date,
             };
@@ -466,7 +473,7 @@ export async function syncSpiFromPbs(): Promise<SyncResult> {
     const didUpdate = outcome.kind === "released";
     const error = outcome.kind === "error" ? outcome : null;
 
-    if (error) return { seriesSlug, status: "error", detail: error.message, durationMs: Date.now() - entryMs };
+    if (error) return { seriesSlug, ...nonReleaseResult(error, dueEvent.event_date, seriesSlug), dueEventDate: dueEvent.event_date, durationMs: Date.now() - entryMs };
     if (didUpdate) invalidateSpiCache();
 
     let nextEventDate: string | undefined;
@@ -502,8 +509,7 @@ export async function syncSpiFromPbs(): Promise<SyncResult> {
         }
       : {
           seriesSlug,
-          status: outcome.kind === "refused" ? "skipped-db-guard" : "skipped-no-due-event",
-          detail: outcome.kind === "refused" ? describeRefusal(outcome, dueEvent.event_date) : "Event already released or not found at call time.",
+          ...nonReleaseResult(outcome, dueEvent.event_date, seriesSlug),
           durationMs: Date.now() - entryMs,
           dueEventDate: dueEvent.event_date,
         };

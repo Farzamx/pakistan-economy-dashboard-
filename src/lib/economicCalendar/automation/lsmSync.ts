@@ -7,7 +7,7 @@ import { recordSourceAttempt } from "@/lib/economicCalendar/sourceHealthTracker"
 import type { SyncResult, SyncProvenance } from "@/lib/economicCalendar/automation/syncFromSbpEasyData";
 import { invalidate } from "@/lib/memoryCache";
 import { releasedEventValueCacheKey } from "@/lib/data/latestReleasedEventValue";
-import { describeRefusal, releaseEventActual } from "@/lib/economicCalendar/automation/releaseEventActual";
+import { nonReleaseResult, releaseEventActual } from "@/lib/economicCalendar/automation/releaseEventActual";
 
 // LSM YoY Sync — Part 4 of Phase 3 (Institutional-Grade Source Intelligence)
 //
@@ -224,7 +224,7 @@ export async function syncLsmYoYFromEasyData(): Promise<SyncResult> {
     const error = outcome.kind === "error" ? outcome : null;
 
     if (error) {
-      return { seriesSlug: SERIES_SLUG, status: "error", detail: error.message, durationMs: Date.now() - entryMs };
+      return { seriesSlug: SERIES_SLUG, ...nonReleaseResult(error, dueEvent.event_date, SERIES_SLUG), dueEventDate: dueEvent.event_date, durationMs: Date.now() - entryMs };
     }
 
     const provenance: SyncProvenance = {
@@ -263,8 +263,7 @@ export async function syncLsmYoYFromEasyData(): Promise<SyncResult> {
     }
     return {
       seriesSlug: SERIES_SLUG,
-      status: outcome.kind === "refused" ? "skipped-db-guard" : "skipped-no-due-event",
-      detail: outcome.kind === "refused" ? describeRefusal(outcome, dueEvent.event_date) : "LSM event already released or not found at call time.",
+      ...nonReleaseResult(outcome, dueEvent.event_date, SERIES_SLUG),
       durationMs: Date.now() - entryMs,
       dueEventDate: dueEvent.event_date,
     };

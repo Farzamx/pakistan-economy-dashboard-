@@ -12,7 +12,7 @@ import { invalidate } from "@/lib/memoryCache";
 import { releasedEventValueCacheKey } from "@/lib/data/latestReleasedEventValue";
 import { storeCpiCategoryBreakdown, type CpiCategoryRow } from "@/lib/data/cpiCategoryBreakdown";
 import { storeCpiMonthlyIndex, type CpiIndexUpsertRow } from "@/lib/data/cpiMonthlyIndex";
-import { describeRefusal, releaseEventActual } from "@/lib/economicCalendar/automation/releaseEventActual";
+import { nonReleaseResult, releaseEventActual } from "@/lib/economicCalendar/automation/releaseEventActual";
 
 // PBS CPI Sync — Phase 7 Step 5
 //
@@ -355,7 +355,7 @@ async function writeSyncResult(
   const didUpdate = outcome.kind === "released";
   const error = outcome.kind === "error" ? outcome : null;
 
-  if (error) return { seriesSlug, status: "error", detail: error.message, durationMs: Date.now() - entryMs };
+  if (error) return { seriesSlug, ...nonReleaseResult(error, dueEvent.event_date, seriesSlug), dueEventDate: dueEvent.event_date, durationMs: Date.now() - entryMs };
 
   const provenance: SyncProvenance = {
     sourceName,
@@ -390,8 +390,7 @@ async function writeSyncResult(
   }
   return {
     seriesSlug,
-    status: outcome.kind === "refused" ? "skipped-db-guard" : "skipped-no-due-event",
-    detail: outcome.kind === "refused" ? describeRefusal(outcome, dueEvent.event_date) : `${seriesSlug} event already released.`,
+    ...nonReleaseResult(outcome, dueEvent.event_date, seriesSlug),
     durationMs: Date.now() - entryMs,
     dueEventDate: dueEvent.event_date,
   };

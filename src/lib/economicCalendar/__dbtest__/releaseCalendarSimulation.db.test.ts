@@ -29,6 +29,7 @@ vi.mock("@/lib/data/spi", () => ({ getSpiHistoryFresh: async () => null, invalid
 
 import { detectAndFillCalendarGaps } from "@/lib/economicCalendar/automation/detectCalendarGaps";
 import { syncAllFromSbpEasyData, type SyncResult } from "@/lib/economicCalendar/automation/syncFromSbpEasyData";
+import { stepOutcome } from "@/lib/economicCalendar/automation/syncStepStatus";
 import { SERIES_PUBLICATION_META } from "@/lib/economicCalendar/seriesPublicationConfig";
 
 // Fake supabase-js: exactly the query shapes the two pipelines use, executed as parameterised SQL.
@@ -263,7 +264,7 @@ function duplicatePlaceholders(o: Outcome) {
     .filter((e) => e.created_in_sim && live.some((x) => x !== e && x.series === e.series && x.ref === e.ref))
     .map((e) => `${e.slug} (${e.status}, ref ${e.ref})`);
 }
-function commonInvariants(o: Outcome, opts: { placeholdersUnique: boolean } = { placeholdersUnique: true }) {
+function commonInvariants(o: Outcome, opts: { placeholdersUnique: boolean; sourceRejectionsExpected?: boolean } = { placeholdersUnique: true }) {
   const synced = releasedInSim(o);
   // nothing premature: a release only on/after its event date, and never two releases of one event
   for (const s of synced) expect(s.eventDate <= s.day, `${s.series} ${s.eventDate} released early on ${s.day}`).toBe(true);
@@ -276,8 +277,13 @@ function commonInvariants(o: Outcome, opts: { placeholdersUnique: boolean } = { 
   }
   // the gap detector / chain never create a second live event for a month that already has one
   if (opts.placeholdersUnique) expect(duplicatePlaceholders(o)).toEqual([]);
-  // no error results from either pipeline
-  const errors = o.log.flatMap((d) => d.results.filter((r) => r.status === "error").map((r) => `${d.day} ${r.seriesSlug}: ${r.detail}`));
+  // no error results from either pipeline — except, where the scenario expects them, source observations the database
+  // rejected (Patch v3: these fail the run on purpose; they are still never released and never notified)
+  const errors = o.log.flatMap((d) =>
+    d.results
+      .filter((r) => r.status === "error" && !(opts.sourceRejectionsExpected && r.outcomeClass === "source_rejected"))
+      .map((r) => `${d.day} ${r.seriesSlug}: ${r.detail}`),
+  );
   expect(errors).toEqual([]);
 }
 function summary(o: Outcome) {
@@ -323,7 +329,16 @@ describe("release-calendar simulation 10 Dec 2026 – 28 Feb 2027", () => {
 
   it("C: the same defective application, with 0063 v2 in the database, publishes nothing mislabelled", async () => {
     const o = await simulate({ apply0063: true, lag: 2, seed: AS_OF_9_DEC });
-    const refused = o.log.flatMap((d) => d.results.filter((r) => r.status === "skipped-db-guard").map((r) => `${d.day} ${r.seriesSlug}: ${r.detail}`));
+    // Patch v3: a wrong-month observation is a SOURCE REJECTION — status "error", the pipeline step fails (visible in
+    // monitoring), nothing is written and no job is queued.
+    const rejected = o.log.flatMap((d) => d.results.filter((r) => r.outcomeClass === "source_rejected"));
+    expect(rejected.length).toBeGreaterThan(0);
+    for (const r of rejected) {
+      expect(r.status).toBe("error");
+      expect(r.reasonCode).toBe("observation_month_mismatch");
+      expect(stepOutcome([r]).status).toBe("failure");
+    }
+    const refused = o.log.flatMap((d) => d.results.filter((r) => r.status !== "synced" && r.outcomeClass !== undefined).map((r) => `${d.day} ${r.seriesSlug}: ${r.detail}`));
     console.info(`[simulation C]\n${summary(o)}\nDB refusals (first 5):\n${refused.slice(0, 5).join("\n")}\n... ${refused.length} total`);
     expect(mislabelled(o)).toEqual([]);
     expect(duplicateMonths(o).filter((k) => !k.startsWith("worker-remittances|2026-08") && !k.startsWith("current-account-balance|2026-07") && !k.startsWith("current-account-balance|2026-09"))).toEqual([]);
@@ -340,7 +355,7 @@ describe("release-calendar simulation 10 Dec 2026 – 28 Feb 2027", () => {
       releasedPerRef.set(`${e.series}|${e.ref}`, (releasedPerRef.get(`${e.series}|${e.ref}`) ?? 0) + 1);
     }
     for (const [k, n] of releasedPerRef) expect(n, k).toBe(1);
-    commonInvariants(o, { placeholdersUnique: false });
+    commonInvariants(o, { placeholdersUnique: false, sourceRejectionsExpected: true });
   }, 300_000);
 
   it("B: lag 1 + 0063 v2 after 0064 + resume releases every month exactly once, correctly labelled, on time", async () => {

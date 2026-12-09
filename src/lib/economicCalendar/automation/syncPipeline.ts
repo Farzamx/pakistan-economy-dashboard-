@@ -48,6 +48,7 @@ import { syncTradeBalanceFromPbs } from "@/lib/economicCalendar/automation/syncT
 import { syncCpiFromPbs } from "@/lib/economicCalendar/automation/syncCpiFromPbs";
 import { processNotificationJobs, type JobProcessingSummary } from "@/lib/notifications/notificationJobWorker";
 import { logCronRun } from "@/lib/cronLogging";
+import { lsmStepOutcome, resultTag, stepOutcome } from "./syncStepStatus";
 import { formatPipelineSummary, formatDetailBlocks } from "@/lib/economicCalendar/automation/pipelineLogger";
 import type { TriggerMeta } from "@/lib/economicCalendar/automation/schedulerMeta";
 import { auditSbpFreshness, type FreshnessAuditEntry } from "@/lib/data/sbpFreshnessAudit";
@@ -160,9 +161,7 @@ export async function runSyncPipeline(meta: TriggerMeta): Promise<PipelineResult
     const stepStart = new Date();
     try {
       cpiPbsResults = await syncCpiFromPbs();
-      const hasErrors = cpiPbsResults.some((r) => r.status === "error");
-      const detail = cpiPbsResults.map((r) => `${r.seriesSlug}:${r.status}`).join(", ");
-      const status = hasErrors ? "failure" : "success";
+      const { status, detail } = stepOutcome(cpiPbsResults);
       await logCronRun("cpi-pbs-sync", stepStart, status, detail);
       jobsSummary.push({ jobName: "cpi-pbs-sync", status, durationMs: Date.now() - stepStart.getTime(), detail });
     } catch (err) {
@@ -177,9 +176,7 @@ export async function runSyncPipeline(meta: TriggerMeta): Promise<PipelineResult
     const stepStart = new Date();
     try {
       tradeBalanceResults = await syncTradeBalanceFromPbs();
-      const hasErrors = tradeBalanceResults.some((r) => r.status === "error");
-      const detail = tradeBalanceResults.map((r) => `${r.seriesSlug}:${r.status}`).join(", ");
-      const status = hasErrors ? "failure" : "success";
+      const { status, detail } = stepOutcome(tradeBalanceResults);
       await logCronRun("trade-balance-sync", stepStart, status, detail);
       jobsSummary.push({ jobName: "trade-balance-sync", status, durationMs: Date.now() - stepStart.getTime(), detail });
     } catch (err) {
@@ -194,8 +191,8 @@ export async function runSyncPipeline(meta: TriggerMeta): Promise<PipelineResult
     const stepStart = new Date();
     try {
       fxReservesResult = await syncFxReservesFromSbpExcel();
-      const status = fxReservesResult.status === "error" ? "failure" : "success";
-      const detail = `${fxReservesResult.status}: ${fxReservesResult.detail}`;
+      const { status } = stepOutcome([fxReservesResult]);
+      const detail = `${resultTag(fxReservesResult)}: ${fxReservesResult.detail}`;
       await logCronRun("fx-reserves-sync", stepStart, status, detail);
       jobsSummary.push({ jobName: "fx-reserves-sync", status, durationMs: Date.now() - stepStart.getTime(), detail });
     } catch (err) {
@@ -212,9 +209,7 @@ export async function runSyncPipeline(meta: TriggerMeta): Promise<PipelineResult
     const stepStart = new Date();
     try {
       syncResults = await syncAllFromSbpEasyData();
-      const hasErrors = syncResults.some((r) => r.status === "error");
-      const detail = syncResults.map((r) => `${r.seriesSlug}:${r.status}`).join(", ");
-      const status = hasErrors ? "failure" : "success";
+      const { status, detail } = stepOutcome(syncResults);
       await logCronRun("sbp-actual-value-sync", stepStart, status, detail);
       jobsSummary.push({ jobName: "sbp-actual-value-sync", status, durationMs: Date.now() - stepStart.getTime(), detail });
     } catch (err) {
@@ -233,14 +228,13 @@ export async function runSyncPipeline(meta: TriggerMeta): Promise<PipelineResult
       const pbsLsm = await syncLsmYoYFromPbs();
       if (pbsLsm.status === "synced") {
         lsmResult = pbsLsm;
-        await logCronRun("lsm-pbs-sync", stepStart, "success", `PBS: ${pbsLsm.status}: ${pbsLsm.detail}`);
+        await logCronRun("lsm-pbs-sync", stepStart, "success", `PBS:${resultTag(pbsLsm)}: ${pbsLsm.detail}`);
         jobsSummary.push({ jobName: "lsm-pbs-sync", status: "success", durationMs: Date.now() - stepStart.getTime(), detail: pbsLsm.detail });
       } else {
         // PBS didn't sync (error, period mismatch, no due event) → try EasyData
         const easyDataLsm = await syncLsmYoYFromEasyData();
-        lsmResult = easyDataLsm;
-        const status = easyDataLsm.status === "error" ? "failure" : "success";
-        const detail = `PBS:${pbsLsm.status} → EasyData:${easyDataLsm.status}: ${easyDataLsm.detail}`;
+        const { status, detail, reportResult } = lsmStepOutcome(pbsLsm, easyDataLsm);
+        lsmResult = reportResult;
         await logCronRun("lsm-yoy-sync", stepStart, status, detail);
         jobsSummary.push({ jobName: "lsm-yoy-sync", status, durationMs: Date.now() - stepStart.getTime(), detail });
       }

@@ -6,7 +6,7 @@ import { recordSourceAttempt } from "@/lib/economicCalendar/sourceHealthTracker"
 import type { SyncResult, SyncProvenance } from "@/lib/economicCalendar/automation/syncFromSbpEasyData";
 import { invalidate } from "@/lib/memoryCache";
 import { releasedEventValueCacheKey } from "@/lib/data/latestReleasedEventValue";
-import { describeRefusal, releaseEventActual } from "@/lib/economicCalendar/automation/releaseEventActual";
+import { nonReleaseResult, releaseEventActual } from "@/lib/economicCalendar/automation/releaseEventActual";
 
 // PBS Trade Balance Sync — Phase 7 Step 4
 //
@@ -366,7 +366,7 @@ export async function syncTradeBalanceFromPbs(): Promise<SyncResult[]> {
         const error = outcome.kind === "error" ? outcome : null;
 
         if (error) {
-          results.push({ seriesSlug: SERIES_SLUG, status: "error", detail: error.message, durationMs: Date.now() - entryMs });
+          results.push({ seriesSlug: SERIES_SLUG, ...nonReleaseResult(error, dueEvent.event_date, SERIES_SLUG), dueEventDate: dueEvent.event_date, durationMs: Date.now() - entryMs });
         } else if (didUpdate) {
           invalidate(releasedEventValueCacheKey(SERIES_SLUG));
           const { data: tbNext } = await supabase
@@ -401,8 +401,7 @@ export async function syncTradeBalanceFromPbs(): Promise<SyncResult[]> {
         } else {
           results.push({
             seriesSlug: SERIES_SLUG,
-            status: outcome.kind === "refused" ? "skipped-db-guard" : "skipped-no-due-event",
-            detail: outcome.kind === "refused" ? describeRefusal(outcome, dueEvent.event_date) : "Trade balance event already released or not found at call time.",
+            ...nonReleaseResult(outcome, dueEvent.event_date, SERIES_SLUG),
             durationMs: Date.now() - entryMs,
             dueEventDate: dueEvent.event_date,
           });
@@ -469,7 +468,7 @@ export async function syncTradeBalanceFromPbs(): Promise<SyncResult[]> {
           const error = outcome.kind === "error" ? outcome : null;
 
           if (error) {
-            results.push({ seriesSlug: "exports-release", status: "error", detail: error.message, durationMs: Date.now() - entryMs });
+            results.push({ seriesSlug: "exports-release", ...nonReleaseResult(error, exportsDueEvent.event_date, "exports-release"), dueEventDate: exportsDueEvent.event_date, durationMs: Date.now() - entryMs });
           } else if (didUpdate) {
             invalidate(releasedEventValueCacheKey("exports-release"));
             const { data: exNext } = await supabase
@@ -501,8 +500,7 @@ export async function syncTradeBalanceFromPbs(): Promise<SyncResult[]> {
           } else {
             results.push({
               seriesSlug: "exports-release",
-              status: outcome.kind === "refused" ? "skipped-db-guard" : "skipped-no-due-event",
-              detail: outcome.kind === "refused" ? describeRefusal(outcome, exportsDueEvent.event_date) : "Exports event already released or not found at call time.",
+              ...nonReleaseResult(outcome, exportsDueEvent.event_date, "exports-release"),
               durationMs: Date.now() - entryMs,
               dueEventDate: exportsDueEvent.event_date,
             });
@@ -569,7 +567,7 @@ export async function syncTradeBalanceFromPbs(): Promise<SyncResult[]> {
           const error = outcome.kind === "error" ? outcome : null;
 
           if (error) {
-            results.push({ seriesSlug: "imports-release", status: "error", detail: error.message, durationMs: Date.now() - entryMs });
+            results.push({ seriesSlug: "imports-release", ...nonReleaseResult(error, importsDueEvent.event_date, "imports-release"), dueEventDate: importsDueEvent.event_date, durationMs: Date.now() - entryMs });
           } else if (didUpdate) {
             invalidate(releasedEventValueCacheKey("imports-release"));
             const { data: imNext } = await supabase
@@ -601,8 +599,7 @@ export async function syncTradeBalanceFromPbs(): Promise<SyncResult[]> {
           } else {
             results.push({
               seriesSlug: "imports-release",
-              status: outcome.kind === "refused" ? "skipped-db-guard" : "skipped-no-due-event",
-              detail: outcome.kind === "refused" ? describeRefusal(outcome, importsDueEvent.event_date) : "Imports event already released or not found at call time.",
+              ...nonReleaseResult(outcome, importsDueEvent.event_date, "imports-release"),
               durationMs: Date.now() - entryMs,
               dueEventDate: importsDueEvent.event_date,
             });

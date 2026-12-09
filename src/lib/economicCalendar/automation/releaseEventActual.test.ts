@@ -55,14 +55,17 @@ describe("releaseEventActual", () => {
     }
   });
 
-  it("classifies 'unauthorized' (42501) separately and other errors as database_error, without leaking the secret", async () => {
+  it("classifies 'unauthorized' (42501), a statement timeout (57014) and other errors distinctly, without leaking the secret", async () => {
     const a = client(async () => ({ data: null, error: { code: "42501", message: "unauthorized" } }));
     expect(await releaseEventActual(a.sb, ARGS)).toMatchObject({ kind: "error", reason: "unauthorized" });
     expect(a.rpc).toHaveBeenCalledTimes(1); // no legacy retry on a security failure
     const b = client(async () => ({ data: null, error: { code: "57014", message: "canceling statement due to statement timeout\nDETAIL: x" } }));
     const o = await releaseEventActual(b.sb, ARGS);
-    expect(o).toMatchObject({ kind: "error", reason: "database_error", message: "canceling statement due to statement timeout" });
+    expect(o).toMatchObject({ kind: "error", reason: "database_timeout", timeoutKind: "statement", code: "57014", message: "canceling statement due to statement timeout" });
+    expect(b.rpc).toHaveBeenCalledTimes(1); // never retried in-run
     expect(JSON.stringify(o)).not.toContain(ARGS.p_internal_secret);
+    const c = client(async () => ({ data: null, error: { code: "XX000", message: "internal error" } }));
+    expect(await releaseEventActual(c.sb, ARGS)).toMatchObject({ kind: "error", reason: "database_error", code: "XX000" });
   });
 
   it.each(["PGRST202", "42883"])("falls back to the legacy boolean function when the checked one is missing (%s)", async (code) => {
