@@ -342,7 +342,7 @@ describe("release-calendar simulation 10 Dec 2026 – 28 Feb 2027", () => {
     console.info(`[simulation C]\n${summary(o)}\nDB refusals (first 5):\n${refused.slice(0, 5).join("\n")}\n... ${refused.length} total`);
     expect(mislabelled(o)).toEqual([]);
     expect(duplicateMonths(o).filter((k) => !k.startsWith("worker-remittances|2026-08") && !k.startsWith("current-account-balance|2026-07") && !k.startsWith("current-account-balance|2026-09"))).toEqual([]);
-    expect(refused.some((r) => /current-account-balance: Database refused 2026-12-16: observation month 2026-10 does not match the event's period 2026-11/.test(r))).toBe(true);
+    expect(refused.some((r) => /current-account-balance: Source observation rejected \(observation_month_mismatch\): Database refused 2026-12-16: observation month 2026-10 does not match the event's period 2026-11/.test(r))).toBe(true);
     // Known limit, by design: the database guard stops the mislabelled RELEASE, not the creation of a placeholder. With the
     // lag-2 application the gap detector still adds a second scheduled event for a month; it stays scheduled (never
     // released, never notified). The lag-1 application change (scenario B) is what removes these placeholders.
