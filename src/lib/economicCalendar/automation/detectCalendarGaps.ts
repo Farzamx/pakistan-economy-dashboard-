@@ -51,7 +51,7 @@ export interface GapDetectionResult {
  * @param lagMonths    Months between observation month-end and release.
  * @param dayOfMonth   Expected day-of-month for the release.
  */
-function expectedReleaseDate(
+export function expectedReleaseDate(
   obsYear: number,
   obsMonth: number,
   lagMonths: number,

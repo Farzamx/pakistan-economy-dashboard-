@@ -208,8 +208,8 @@ export interface PendingAutomationEntry {
 // Per-indicator publication timing (approximate, PKT = UTC+5):
 //   cpi-inflation-release        : ~10:00 PKT, 1st-10th of M+1
 //   core-inflation-release       : same day as CPI (released simultaneously)
-//   current-account-balance      : ~17:00 PKT, ~15th of M+2
-//   worker-remittances           : ~16:00 PKT, ~10th of M+2
+//   current-account-balance      : ~17:00 PKT, ~15th-18th of M+1
+//   worker-remittances           : ~16:00 PKT, ~8th-12th of M+1
 //   treasury-bill-auction-3m/pib : auction day, EasyData lag 0-2 days
 //   sbp-monetary-policy-..       : meeting day, EasyData lag 0-2 days
 //   spi-weekly-inflation-release : Thursday, PBS feed updates same-day
@@ -335,12 +335,18 @@ export const SERIES_PUBLICATION_META: Record<string, SeriesPublicationMeta> = {
   // ── External Sector ────────────────────────────────────────────────────────
 
   "current-account-balance": {
-    periodValidation: { cadence: "monthly", lagMonths: 2 },
+    // lagMonths=1 (release-calendar remediation, 2026-12-09). Was 2, which let the sync stamp the
+    // PREVIOUS month's figure onto each new event (e.g. September data released as "October 2026" on
+    // 2026-11-16). Evidence for 1: the canonical ledger first received October 2026 on 2026-11-18 and
+    // September 2026 by 2026-10-20; the DB rolling calendar (generate_next_occurrence) already dates
+    // each event reference-month-end + 16 days; this series' own description says "15-17 days after
+    // month-end". The old "April published ~June 15" note came from a hand-seeded event whose value
+    // was April's but whose release month was mislabelled.
+    periodValidation: { cadence: "monthly", lagMonths: 1 },
     publicationSchedule:
-      "SBP publishes the monthly current account balance as part of the BPM6 BoP release, " +
-      "approximately 45 days after month-end. April data (month-end April 30) is released " +
-      "around mid-June (lagMonths=2: June event → April obs). Confirmed: April 2026 current " +
-      "account (-$276M = -$0.28B) published ~June 15, 2026.",
+      "SBP publishes the monthly current account balance (BPM6) about 15–18 days after month-end " +
+      "(lagMonths=1: the December ~16th event expects November data). Verified from the canonical " +
+      "ledger: October 2026 first ingested 2026-11-18.",
     officialSource: "State Bank of Pakistan",
     advanceCalendarAvailable: false,
     sourceHierarchy: [
@@ -377,12 +383,16 @@ export const SERIES_PUBLICATION_META: Record<string, SeriesPublicationMeta> = {
   },
 
   "worker-remittances": {
-    periodValidation: { cadence: "monthly", lagMonths: 2 },
+    // lagMonths=1 (release-calendar remediation, 2026-12-09). Was 2; see the current-account entry.
+    // Evidence: the canonical ledger first received July 2026 on 2026-08-12, August on 2026-09-10 and
+    // October on 2026-11-10; the DB rolling calendar dates each event reference-month-end + 9 days.
+    // The old "March published ~May 10" note came from hand-seeded events whose values were March's
+    // and April's but whose titles named the release month.
+    periodValidation: { cadence: "monthly", lagMonths: 1 },
     publicationSchedule:
-      "SBP publishes monthly worker remittances approximately 45–60 days after month-end, " +
-      "released alongside or just before the main BoP data. lagMonths=2: July event expects " +
-      "May data. Confirmed: March remittances ($3.8B) published ~May 10, April remittances " +
-      "($3.53B) published ~June 10.",
+      "SBP publishes monthly worker remittances about 8–12 days after month-end " +
+      "(lagMonths=1: the December ~10th event expects November data). Verified from the canonical " +
+      "ledger: July/August/October 2026 first ingested on 12 Aug / 10 Sep / 10 Nov 2026.",
     officialSource: "State Bank of Pakistan",
     advanceCalendarAvailable: false,
     sourceHierarchy: [

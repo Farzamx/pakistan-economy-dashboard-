@@ -133,7 +133,11 @@ export default function ArchiveBrowser({ events }: Props) {
                   </div>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-[11px] uppercase tracking-wide text-white/35 light:text-slate-400">{t("calendar.actualCol")}</span>
-                    <span className="text-sm font-semibold text-neon-blue">{event.actualValue ?? "—"}</span>
+                    {event.status === "released" ? (
+                      <span className="text-sm font-semibold text-neon-blue">{event.actualValue ?? "—"}</span>
+                    ) : (
+                      <span className="text-sm font-medium text-white/45 light:text-slate-500">{t("calendar.notPublished")}</span>
+                    )}
                   </div>
                 </div>
               </Link>

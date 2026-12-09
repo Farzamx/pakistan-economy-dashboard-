@@ -29,6 +29,7 @@ function icon(status: SyncResult["status"]): string {
     case "error":                   return "✗";
     case "skipped-no-due-event":    return "·";
     case "skipped-period-mismatch": return "⏳";
+    case "skipped-db-guard":        return "⛔";
     case "skipped-fallback-data":   return "⚠";
     case "skipped-not-configured":  return "○";
     default:                        return "?";
@@ -41,6 +42,7 @@ function humanStatus(status: SyncResult["status"]): string {
     case "error":                   return "ERROR";
     case "skipped-no-due-event":    return "skipped — no due event";
     case "skipped-period-mismatch": return "skipped — observation mismatch";
+    case "skipped-db-guard":        return "skipped — refused by database guard";
     case "skipped-fallback-data":   return "skipped — source unavailable";
     case "skipped-not-configured":  return "skipped — not configured";
     default:                        return status;
@@ -199,6 +201,7 @@ export function formatPipelineSummary(input: PipelineSummaryInput): string {
         switch (r.status) {
           case "skipped-no-due-event":    return "no due event";
           case "skipped-period-mismatch": return `obs mismatch${r.observationPeriod ? ` (src: ${r.observationPeriod})` : ""}`;
+          case "skipped-db-guard":        return `database guard: ${r.detail}`;
           case "skipped-fallback-data":   return "source unavailable";
           case "skipped-not-configured":  return "not configured";
           default:                        return r.status;

@@ -5,6 +5,7 @@ import { createPublicDataClient } from "@/lib/supabase/publicDataClient";
 import { validateObservationPeriod } from "@/lib/economicCalendar/observationPeriodValidator";
 import { SERIES_PUBLICATION_META } from "@/lib/economicCalendar/seriesPublicationConfig";
 import { recordSourceAttempt } from "@/lib/economicCalendar/sourceHealthTracker";
+import { describeRefusal, releaseEventActual } from "@/lib/economicCalendar/automation/releaseEventActual";
 
 // Phase 2B Priority 1 automation — syncs `actual_value` on already-scheduled
 // economic_events rows from SBP data, the same canonical-DB-backed source
@@ -100,14 +101,14 @@ export const SYNC_TARGETS: Record<string, SyncTarget> = {
   "current-account-balance": {
     indicatorKey: "currentAccount",
     format: (v) => `$${v}B`,
-    // lagMonths=2 (see SERIES_PUBLICATION_META): SBP publishes BoP current
-    // account ~45 days after month-end. July 15 event expects May obs.
+    // lagMonths=1 (see SERIES_PUBLICATION_META): SBP publishes the BPM6 current
+    // account ~15-18 days after month-end. December 16 event expects November obs.
   },
   "worker-remittances": {
     indicatorKey: "remittances",
     format: (v) => `$${v}B`,
-    // lagMonths=2: remittances published alongside BoP, ~45-60 days lag.
-    // July 9 event expects May obs.
+    // lagMonths=1: remittances published ~8-12 days after month-end.
+    // December 10 event expects November obs.
   },
   "cpi-inflation-release": {
     indicatorKey: "cpiInflation",
@@ -172,6 +173,8 @@ export interface SyncResult {
     | "skipped-no-due-event"
     | "skipped-fallback-data"
     | "skipped-period-mismatch"
+    /** The database (sync_event_actual_checked, 0063) refused the release; `detail` carries the reason. Nothing was written. */
+    | "skipped-db-guard"
     | "skipped-not-configured"
     | "error";
   detail: string;
@@ -296,13 +299,16 @@ export async function syncAllFromSbpEasyData(): Promise<SyncResult[]> {
       }
 
       const actualValue = target.format(indicator.kpi.value, dueEvent.previous_value);
-      const { data: didUpdate, error } = await supabase.rpc("sync_event_actual", {
+      // Released only if the database guard (0063) agrees; a refusal carries its reason.
+      const outcome = await releaseEventActual(supabase, {
         p_internal_secret: workerSecret,
         p_series_slug: seriesSlug,
         p_event_date: dueEvent.event_date,
         p_actual_value: actualValue,
         p_observation_date: obsDate,
       });
+      const didUpdate = outcome.kind === "released";
+      const error = outcome.kind === "error" ? outcome : null;
 
       if (error) {
         results.push({ seriesSlug, status: "error", detail: error.message, durationMs: Date.now() - entryMs });
@@ -344,8 +350,8 @@ export async function syncAllFromSbpEasyData(): Promise<SyncResult[]> {
             }
           : {
               seriesSlug,
-              status: "skipped-no-due-event",
-              detail: "Event already released or not found at call time.",
+              status: outcome.kind === "refused" ? "skipped-db-guard" : "skipped-no-due-event",
+              detail: outcome.kind === "refused" ? describeRefusal(outcome, dueEvent.event_date) : "Event already released or not found at call time.",
               durationMs: Date.now() - entryMs,
               dueEventDate: dueEvent.event_date,
             };
@@ -449,13 +455,16 @@ export async function syncSpiFromPbs(): Promise<SyncResult> {
     }
 
     const actualValue = formatSpiWowActual(matchingPoint.wowPct);
-    const { data: didUpdate, error } = await supabase.rpc("sync_event_actual", {
+    // Released only if the database guard (0063) agrees; a refusal carries its reason.
+    const outcome = await releaseEventActual(supabase, {
       p_internal_secret: workerSecret,
       p_series_slug: seriesSlug,
       p_event_date: dueEvent.event_date,
       p_actual_value: actualValue,
       p_observation_date: dueEvent.event_date,  // SPI: exact weekly date match
     });
+    const didUpdate = outcome.kind === "released";
+    const error = outcome.kind === "error" ? outcome : null;
 
     if (error) return { seriesSlug, status: "error", detail: error.message, durationMs: Date.now() - entryMs };
     if (didUpdate) invalidateSpiCache();
@@ -493,8 +502,8 @@ export async function syncSpiFromPbs(): Promise<SyncResult> {
         }
       : {
           seriesSlug,
-          status: "skipped-no-due-event",
-          detail: "Event already released or not found at call time.",
+          status: outcome.kind === "refused" ? "skipped-db-guard" : "skipped-no-due-event",
+          detail: outcome.kind === "refused" ? describeRefusal(outcome, dueEvent.event_date) : "Event already released or not found at call time.",
           durationMs: Date.now() - entryMs,
           dueEventDate: dueEvent.event_date,
         };

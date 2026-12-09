@@ -7,6 +7,7 @@ import { recordSourceAttempt } from "@/lib/economicCalendar/sourceHealthTracker"
 import type { SyncResult, SyncProvenance } from "@/lib/economicCalendar/automation/syncFromSbpEasyData";
 import { invalidate } from "@/lib/memoryCache";
 import { releasedEventValueCacheKey } from "@/lib/data/latestReleasedEventValue";
+import { describeRefusal, releaseEventActual } from "@/lib/economicCalendar/automation/releaseEventActual";
 
 // LSM YoY Sync — Part 4 of Phase 3 (Institutional-Grade Source Intelligence)
 //
@@ -211,13 +212,16 @@ export async function syncLsmYoYFromEasyData(): Promise<SyncResult> {
     }
 
     // Write the computed YoY to the database via the SECURITY DEFINER RPC.
-    const { data: didUpdate, error } = await supabase.rpc("sync_event_actual", {
+    // Released only if the database guard (0063) agrees; a refusal carries its reason.
+    const outcome = await releaseEventActual(supabase, {
       p_internal_secret: workerSecret,
       p_series_slug: SERIES_SLUG,
       p_event_date: dueEvent.event_date,
       p_actual_value: actualValue,
       p_observation_date: obsDate,
     });
+    const didUpdate = outcome.kind === "released";
+    const error = outcome.kind === "error" ? outcome : null;
 
     if (error) {
       return { seriesSlug: SERIES_SLUG, status: "error", detail: error.message, durationMs: Date.now() - entryMs };
@@ -259,8 +263,8 @@ export async function syncLsmYoYFromEasyData(): Promise<SyncResult> {
     }
     return {
       seriesSlug: SERIES_SLUG,
-      status: "skipped-no-due-event",
-      detail: "LSM event already released or not found at call time.",
+      status: outcome.kind === "refused" ? "skipped-db-guard" : "skipped-no-due-event",
+      detail: outcome.kind === "refused" ? describeRefusal(outcome, dueEvent.event_date) : "LSM event already released or not found at call time.",
       durationMs: Date.now() - entryMs,
       dueEventDate: dueEvent.event_date,
     };

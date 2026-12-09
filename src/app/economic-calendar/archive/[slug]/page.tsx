@@ -32,6 +32,8 @@ import { getAffectedIndicators, getRelatedDashboard } from "@/lib/economicCalend
 import { getMarketFocus } from "@/lib/economicCalendar/marketFocus";
 import { formatReleasedAgo, isWithinRetention } from "@/lib/economicCalendar/retentionConfig";
 import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
+import { resultLabelEn, statusNoticeKey } from "@/lib/economicCalendar/eventStatusDisplay";
+import { T } from "@/components/T";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -48,9 +50,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!event || event.status === "scheduled") return {};
 
   const url = `${SITE_URL}/economic-calendar/archive/${event.slug}`;
-  const resultLabel = event.actualValue ? `Actual ${event.actualValue}` : event.status === "postponed" ? "Postponed" : event.status === "cancelled" ? "Cancelled" : "Released";
+  // Status first: a cancelled row can keep its actual_value as evidence (e.g. a duplicate release withdrawn by the
+  // 2026-12 release-calendar correction) and must still read as "Cancelled", never as a live result.
+  const resultLabel = resultLabelEn(event);
   const title = `${event.title} — ${resultLabel} | Pakistan Economic Calendar Archive`;
-  const description = `${event.title}, ${formatEventDate(event.eventDate)}: actual ${event.actualValue ?? "—"}, forecast was ${event.forecastValue ?? "—"}, previous reading ${event.previousValue ?? "—"}.`;
+  const description =
+    event.status === "released"
+      ? `${event.title}, ${formatEventDate(event.eventDate)}: actual ${event.actualValue ?? "—"}, forecast was ${event.forecastValue ?? "—"}, previous reading ${event.previousValue ?? "—"}.`
+      : `${event.title}, ${formatEventDate(event.eventDate)}: ${resultLabel.toLowerCase()} — no figure was published for this calendar entry.`;
   return {
     title,
     description,
@@ -68,7 +75,7 @@ function buildRelatedGroups(event: EventRecord, sameSeries: EventRecord[], sameC
       heading: "Related Calendar Events",
       links: sameSeries.map((e) => ({
         href: `/economic-calendar/${e.status === "scheduled" ? "event" : "archive"}/${e.slug}`,
-        label: `${formatEventDate(e.eventDate)} — ${e.status === "scheduled" ? "Upcoming" : e.actualValue ? `Actual ${e.actualValue}` : "Released"}`,
+        label: `${formatEventDate(e.eventDate)} — ${resultLabelEn(e)}`,
       })),
     });
   }
@@ -87,7 +94,10 @@ function buildFaq(event: EventRecord) {
   return [
     {
       question: `What was the actual ${event.series.title} figure?`,
-      answer: `${event.actualValue ?? "Not recorded"}, released ${formatEventDate(event.eventDate)}. The forecast ahead of the release was ${event.forecastValue ?? "not available"}, against a previous reading of ${event.previousValue ?? "not available"}.`,
+      answer:
+        event.status === "released"
+          ? `${event.actualValue ?? "Not recorded"}, released ${formatEventDate(event.eventDate)}. The forecast ahead of the release was ${event.forecastValue ?? "not available"}, against a previous reading of ${event.previousValue ?? "not available"}.`
+          : `No figure was published for this calendar entry: it was ${event.status} (${formatEventDate(event.eventDate)}).`,
     },
     {
       question: `What is the ${event.series.title}?`,
@@ -129,6 +139,7 @@ export default async function ArchiveDetailPage({ params }: PageProps) {
   const marketFocus = getMarketFocus(event.series.slug, event.series.category);
   const relatedDashboard = getRelatedDashboard(event.series.slug);
   const stillWithinRetention = event.status === "released" && isWithinRetention(event.eventDate, today);
+  const noticeKey = statusNoticeKey(event.status);
 
   const faqJsonLd = {
     "@context": "https://schema.org",
@@ -182,8 +193,20 @@ export default async function ArchiveDetailPage({ params }: PageProps) {
           </div>
 
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-white light:text-slate-900 sm:text-4xl">{event.title}</h1>
-          <p className="mt-2 text-sm font-medium text-white/50 light:text-slate-500">Released {formatEventDate(event.eventDate)}</p>
+          <p className="mt-2 text-sm font-medium text-white/50 light:text-slate-500">
+            {event.status === "released" ? "Released" : <T tKey="calendar.scheduledFor" />} {formatEventDate(event.eventDate)}
+          </p>
           <p className="mt-3 max-w-2xl text-sm text-white/60 light:text-slate-500 sm:text-base">{event.description ?? event.series.description}</p>
+
+          {noticeKey && (
+            <p
+              role="note"
+              dir="auto"
+              className={`mt-4 max-w-2xl rounded-lg border px-4 py-3 text-sm ${event.status === "cancelled" ? "border-rose-400/30 bg-rose-400/10 text-rose-300 light:text-rose-700" : "border-amber-400/30 bg-amber-400/10 text-amber-300 light:text-amber-700"}`}
+            >
+              <T tKey={noticeKey} />
+            </p>
+          )}
 
           {relatedDashboard && <RelatedDashboardLink label={relatedDashboard.label} href={relatedDashboard.href} />}
 
@@ -198,7 +221,11 @@ export default async function ArchiveDetailPage({ params }: PageProps) {
             </div>
             <div className="flex flex-col gap-1">
               <span className="text-[11px] uppercase tracking-wide text-white/35 light:text-slate-400">Actual</span>
-              <span className="text-lg font-bold text-neon-blue">{event.actualValue ?? "Pending"}</span>
+              {event.status === "released" ? (
+                <span className="text-lg font-bold text-neon-blue">{event.actualValue ?? "Pending"}</span>
+              ) : (
+                <span className="text-base font-semibold text-white/50 light:text-slate-500"><T tKey="calendar.notPublished" /></span>
+              )}
             </div>
           </section>
 
