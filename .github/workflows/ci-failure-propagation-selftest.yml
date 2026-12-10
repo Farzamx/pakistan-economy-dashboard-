@@ -1,0 +1,99 @@
+# CI failure-propagation self-test (release-readiness phase, Dec 2026).
+#
+# Proves, on GitHub's own runners, that a failed required step fails the workflow:
+#   * evaluator-fixtures (every run): the response evaluator used by the scheduled workflows
+#     (scripts/ci/evaluate-cron-response.mjs) must exit 1 for every failure fixture and 0 for every success fixture.
+#   * deliberate-failure (only on branches named ci-selftest/*): a required step deliberately fails, a LATER step that
+#     succeeds runs anyway (if: always()), and the job must still end as failure. That run's conclusion is therefore
+#     "failure" BY DESIGN — it is the evidence. A separate job checks that GitHub recorded the failure.
+#
+# No secrets, no network calls to any deployment, no deploy. Never runs on a schedule.
+
+name: CI Failure Propagation Self-Test
+
+on:
+  push:
+    paths:
+      - 'scripts/ci/**'
+      - '.github/workflows/sync-economic-calendar.yml'
+      - '.github/workflows/global-markets-freshness.yml'
+      - '.github/workflows/weekly-intelligence.yml'
+      - '.github/workflows/ci-failure-propagation-selftest.yml'
+  pull_request:
+    paths:
+      - 'scripts/ci/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  evaluator-fixtures:
+    name: Evaluator exits 1 on every failure fixture, 0 on every success fixture
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/ci
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Run the fixtures
+        run: |
+          ev=scripts/ci/evaluate-cron-response.mjs
+          bad=0
+          check() { # kind http_code expected_exit json
+            printf '%s' "$4" > body.json
+            set +e; node "$ev" "$1" "$2" body.json > out.txt 2>&1; got=$?; set -e
+            if [ "$got" = "$3" ]; then echo "ok   $1 http=$2 -> exit $got"; else echo "FAIL $1 http=$2 -> exit $got (expected $3)"; cat out.txt; bad=1; fi
+          }
+          OK='{"jobsSummary":[{"jobName":"official-calendar-sync","status":"success"},{"jobName":"cpi-pbs-sync","status":"success"},{"jobName":"event-triggered-intelligence","status":"skipped"}],"totalSynced":2,"totalFailed":0}'
+          FAILED_STEP='{"jobsSummary":[{"jobName":"official-calendar-sync","status":"success"},{"jobName":"cpi-pbs-sync","status":"failure"},{"jobName":"sbp-freshness-audit","status":"success"}],"totalSynced":0,"totalFailed":0}'
+          check sync-pipeline 200 0 "$OK"
+          check sync-pipeline 200 1 "$FAILED_STEP"
+          check sync-pipeline 200 1 '{"jobsSummary":[{"jobName":"a","status":"success"}],"totalFailed":2}'
+          check sync-pipeline 200 1 '{"ranAt":"x"}'
+          check sync-pipeline 200 1 'not json'
+          check sync-pipeline 500 1 "$OK"
+          check sync-pipeline 401 1 'Unauthorized'
+          check global-markets 200 0 '{"summary":{"checked":12,"fresh":12,"needsReview":0,"pipelineFailure":0,"serveError":0}}'
+          check global-markets 200 1 '{"summary":{"checked":12,"fresh":11,"needsReview":0,"pipelineFailure":1,"serveError":0}}'
+          check weekly-intelligence 200 0 '{"success":true,"skipped":true}'
+          check weekly-intelligence 200 1 '{"success":false}'
+          exit "$bad"
+
+  deliberate-failure:
+    name: A required step fails, a later step succeeds -> the job must fail
+    if: startsWith(github.ref, 'refs/heads/ci-selftest/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/ci
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Required step (deliberately fails — a sync response with one failed pipeline step)
+        run: |
+          printf '%s' '{"jobsSummary":[{"jobName":"official-calendar-sync","status":"success"},{"jobName":"cpi-pbs-sync","status":"failure"}],"totalSynced":0,"totalFailed":0}' > body.json
+          node scripts/ci/evaluate-cron-response.mjs sync-pipeline 200 body.json
+      - name: Later step that succeeds (must not turn the job green)
+        if: always()
+        run: echo "this later step succeeded"
+
+  confirm-recorded-failure:
+    name: GitHub recorded the deliberate failure
+    needs: deliberate-failure
+    if: always() && startsWith(github.ref, 'refs/heads/ci-selftest/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the needs result
+        run: |
+          echo "deliberate-failure result: ${{ needs.deliberate-failure.result }}"
+          test "${{ needs.deliberate-failure.result }}" = "failure"
