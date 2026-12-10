@@ -13,10 +13,11 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import yaml from "js-yaml";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { isolatedChildEnv } from "../../src/lib/testUtils/productionIsolation";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const WF = (f: string) => path.join(ROOT, ".github", "workflows", f);
-const SECRET = "test-cron-secret-7f3a9c"; // synthetic; must never appear in any output
+const SECRET = "dead-wf-test-cron-secret-7f3a9c"; // synthetic dead value; must never appear in any output
 
 function findBash(): string | null {
   if (process.platform !== "win32") return "bash";
@@ -63,14 +64,12 @@ async function runStep(file: string, r: Reply | null, appUrl = base) {
   const sep = process.platform === "win32" ? ";" : ":";
   const extra = process.platform === "win32" ? [path.dirname(BASH!), path.resolve(path.dirname(BASH!), "..", "mingw64", "bin"), path.resolve(path.dirname(BASH!), "..", "..", "mingw64", "bin")] : [];
   const res = await new Promise<{ status: number | null; stdout: string; stderr: string }>((resolve) => {
-    const p: ChildProcessWithoutNullStreams = spawn(BASH!, ["--noprofile", "--norc", "-eo", "pipefail", "step.sh"], { cwd: work, stdio: "pipe", env: {
-      PATH: [path.dirname(process.execPath), ...extra, process.env.PATH ?? ""].join(sep),
-      SYSTEMROOT: process.env.SYSTEMROOT ?? "",
-      APP_URL: appUrl,
-      CRON_SECRET: SECRET,
-      TRIGGER_TYPE: "scheduled",
-      GITHUB_STEP_SUMMARY: summary,
-    } as unknown as NodeJS.ProcessEnv });
+    // Allow-listed OS variables only, every credential dead (isolatedChildEnv asserts it); APP_URL is the loopback stand-in.
+    const env = isolatedChildEnv(ROOT, process.env, { APP_URL: appUrl, CRON_SECRET: SECRET, TRIGGER_TYPE: "scheduled", GITHUB_STEP_SUMMARY: summary });
+    const inheritedPath = Object.entries(env).find(([k]) => k.toUpperCase() === "PATH")?.[1] ?? "";
+    for (const k of Object.keys(env)) if (k.toUpperCase() === "PATH") delete env[k];
+    env.PATH = [path.dirname(process.execPath), ...extra, inheritedPath].join(sep);
+    const p: ChildProcessWithoutNullStreams = spawn(BASH!, ["--noprofile", "--norc", "-eo", "pipefail", "step.sh"], { cwd: work, stdio: "pipe", env });
     let stdout = "", stderr = "";
     p.stdout.on("data", (d: Buffer) => (stdout += d));
     p.stderr.on("data", (d: Buffer) => (stderr += d));
