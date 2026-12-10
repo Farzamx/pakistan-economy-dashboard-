@@ -114,6 +114,116 @@ describe("0063c (proposed)", () => {
     expect(classifyRpcError({ code: "57014", message: "canceling statement due to statement timeout" })).toMatchObject({ kind: "error", reason: "database_timeout" });
   });
 
+  it("normal release: no contention, one job, session lock_timeout untouched", async () => {
+    await insertEvent(db, { series: SERIES, date: "2026-12-10", ref: "2026-11-01" });
+    const t0 = Date.now();
+    expect(await call(caller, "2026-12-10", "2026-11-30")).toMatchObject({ released: true, observation_period: "2026-11" });
+    expect(Date.now() - t0).toBeLessThan(1000);
+    expect((await caller.query("show lock_timeout")).rows[0].lock_timeout).toBe("8s");
+    expect((await db.query("select count(*)::int n from public.notification_jobs")).rows[0].n).toBe(1);
+  });
+
+  it("per-series isolation: a held lock on one series does not delay another series", async () => {
+    await insertEvent(db, { series: "current-account-balance", date: "2026-12-16", ref: "2026-11-01" });
+    await holder.query("select pg_advisory_lock(hashtext('public.sync_event_actual'), hashtext($1))", [await sid()]); // remittances
+    const t0 = Date.now();
+    const r = await caller.query(`select public.sync_event_actual_checked($1, 'current-account-balance', '2026-12-16'::date, 'X', '2026-11-30') r`, [TEST_SECRET]);
+    const ms = Date.now() - t0;
+    await holder.query("select pg_advisory_unlock_all()");
+    expect(r.rows[0].r).toMatchObject({ released: true });
+    expect(ms).toBeLessThan(1000);
+  });
+
+  it("duplicate protection is unchanged: same month on another event, and the same event again", async () => {
+    await insertEvent(db, { series: SERIES, date: "2026-12-10", ref: "2026-11-01" });
+    await insertEvent(db, { series: SERIES, date: "2026-12-11", ref: "2026-11-01" });
+    expect(await call(caller, "2026-12-10", "2026-11-30")).toMatchObject({ released: true });
+    expect(await call(caller, "2026-12-11", "2026-11-30")).toMatchObject({ released: false, reason: "observation_already_released" });
+    expect(await call(caller, "2026-12-10", "2026-11-30")).toMatchObject({ released: false, reason: "event_not_eligible" });
+    expect((await db.query("select count(*)::int n from public.notification_jobs")).rows[0].n).toBe(1);
+  });
+
+  const failing = async (body: string, run: () => Promise<unknown>) => {
+    await db.query(`create function public._t_fail() returns trigger language plpgsql as $f$ begin ${body} return new; end $f$;
+      create trigger _t_fail before update on public.economic_events for each row execute function public._t_fail();`);
+    try {
+      return await run().then(() => null, (e: { code?: string; message: string }) => e);
+    } finally {
+      await db.query("drop trigger _t_fail on public.economic_events; drop function public._t_fail()");
+    }
+  };
+
+  it("a slow statement that is NOT lock contention stays a database timeout (never lock_busy); nothing written", async () => {
+    await insertEvent(db, { series: SERIES, date: "2026-12-10", ref: "2026-11-01" });
+    await caller.query("set statement_timeout = '1s'");
+    const e = await failing("perform pg_sleep(2);", () => call(caller, "2026-12-10", "2026-11-30"));
+    await caller.query("set statement_timeout = '3s'");
+    expect(e?.code).toBe("57014");
+    expect(classifyRpcError(e!)).toMatchObject({ kind: "error", reason: "database_timeout", timeoutKind: "statement" });
+    expect((await db.query("select status, actual_value from public.economic_events")).rows[0]).toEqual({ status: "scheduled", actual_value: null });
+    expect((await db.query("select count(*)::int n from public.notification_jobs")).rows[0].n).toBe(0);
+  });
+
+  it("an unexpected database error is a visible database_error (never lock_busy); nothing written", async () => {
+    await insertEvent(db, { series: SERIES, date: "2026-12-10", ref: "2026-11-01" });
+    const e = await failing("raise exception 'simulated failure' using errcode = 'XX000';", () => call(caller, "2026-12-10", "2026-11-30"));
+    expect(e?.code).toBe("XX000");
+    expect(classifyRpcError(e!)).toMatchObject({ kind: "error", reason: "database_error", code: "XX000" });
+    expect((await db.query("select status from public.economic_events")).rows[0].status).toBe("scheduled");
+    expect((await db.query("select count(*)::int n from public.notification_jobs")).rows[0].n).toBe(0);
+  });
+
+  it("a row lock held WITHOUT the series lock is not reported as lock_busy (the bound covers only the series lock)", async () => {
+    await insertEvent(db, { series: SERIES, date: "2026-12-10", ref: "2026-11-01" });
+    await holder.query("begin; select id from public.economic_events for update");
+    const e = await call(caller, "2026-12-10", "2026-11-30").then(() => null, (x: { code?: string }) => x);
+    await holder.query("rollback");
+    expect(e?.code).toBe("57014"); // statement_timeout 3 s fires before the 8 s lock_timeout, as on Supabase
+    expect((await db.query("select status from public.economic_events")).rows[0].status).toBe("scheduled");
+  });
+
+  it("all eight monthly series: lock_busy, then every 0063 v2 guard, then one release and one duplicate refusal", async () => {
+    const monthly = ["cpi-inflation-release", "core-inflation-release", "exports-release", "imports-release", "trade-balance",
+      "large-scale-manufacturing-lsm-growth", "current-account-balance", "worker-remittances"];
+    for (const s of monthly) {
+      await insertEvent(db, { series: s, date: "2026-12-10", ref: "2026-11-01" });
+      const c = (obs: string | null) => caller.query(`select public.sync_event_actual_checked($1, $2, '2026-12-10'::date, 'V', $3) r`, [TEST_SECRET, s, obs]).then((r) => r.rows[0].r);
+      const id = (await db.query("select id::text from public.economic_event_series where slug = $1", [s])).rows[0].id;
+      await holder.query("select pg_advisory_lock(hashtext('public.sync_event_actual'), hashtext($1))", [id]);
+      expect(await c("2026-11-30"), s).toMatchObject({ reason: "lock_busy" });
+      await holder.query("select pg_advisory_unlock_all()");
+      expect(await c(null), s).toMatchObject({ reason: "missing_observation_date" });
+      expect(await c("2026-13-45"), s).toMatchObject({ reason: "invalid_observation_date" });
+      expect(await c("2026-05-31"), s).toMatchObject({ reason: "observation_too_stale" });
+      expect(await c("2027-01-31"), s).toMatchObject({ reason: "observation_in_future" });
+      expect(await c("2026-10-31"), s).toMatchObject({ reason: "observation_month_mismatch" });
+      expect(await c("2026-11-30"), s).toMatchObject({ released: true });
+      expect(await c("2026-11-30"), s).toMatchObject({ released: false, reason: "event_not_eligible" });
+    }
+    const jobs = (await db.query("select count(*)::int n from public.notification_jobs")).rows[0].n;
+    expect(jobs).toBe(8);
+  }, 60_000);
+
+  it("refuses to apply over a body that is not exactly 0063 v2, and to roll back a hand-edited 0063c body", async () => {
+    const drift = async () => {
+      const d = await def();
+      await db.query(d.replace(/\nbegin\n/, "\nbegin\n  -- hand edit\n"));
+    };
+    await db.applySql(C_ROLLBACK); // back to v2
+    const v2 = await def();
+    await drift();
+    await expect(db.applySql(C)).rejects.toThrow(/not the expected 0063 v2 body/);
+    await db.query("rollback");
+    await db.query(v2);
+    await db.applySql(C);
+    const c = await def();
+    await drift();
+    await expect(db.applySql(C_ROLLBACK)).rejects.toThrow(/not the exact 0063c body/);
+    await db.query("rollback");
+    await db.query(c); // the reviewed 0063c body again
+    expect(await def()).toBe(c);
+  });
+
   it("rollback restores the exact 0063 v2 definition; a second rollback is refused", async () => {
     await db.applySql(C_ROLLBACK);
     expect(await def()).toBe(v2Def);

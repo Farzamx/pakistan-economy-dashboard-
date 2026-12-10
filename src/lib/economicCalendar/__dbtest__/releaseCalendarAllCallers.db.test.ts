@@ -9,7 +9,8 @@
 // asserts that each is reported correctly that day and that the month is released on the next day's run, once.
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type pg from "pg";
-import { SERIES, startLocalDb, TEST_SECRET, type LocalDb } from "./embeddedDb";
+import path from "node:path";
+import { MIGRATION_0063, SERIES, startLocalDb, TEST_SECRET, type LocalDb } from "./embeddedDb";
 import { emptySources, holdSeriesLock, label, SRC, sourceFetch, type SourceState } from "./callerHarness";
 
 const h = vi.hoisted(() => ({
@@ -160,8 +161,10 @@ async function runPipelineDay(): Promise<{ results: SyncResult[]; steps: Step[] 
 let rpcSession: pg.Client | null = null;
 let holder: pg.Client | null = null;
 
-async function simulate(faults: Fault[] = []): Promise<Outcome> {
+// with0063c: the proposed bounded series-lock wait (supabase/proposed/0063c_release_lock_busy.sql) on top of 0063 v2.
+async function simulate(faults: Fault[] = [], with0063c = false): Promise<Outcome> {
   const db = await startLocalDb({ apply0063: true, today: "2026-12-10" });
+  if (with0063c) await db.applySql(path.join(path.dirname(MIGRATION_0063), "0063c_release_lock_busy.sql"));
   h.harness.db = db;
   rpcSession = await db.client();
   holder = await db.client();
@@ -283,9 +286,12 @@ afterEach(() => {
   h.harness.hook = null;
 });
 
-describe("all nine call sites, day by day, 10 Dec 2026 – 28 Feb 2027", () => {
+describe.each([
+  { db: "0063 v2", with0063c: false },
+  { db: "0063 v2 + 0063c", with0063c: true },
+])("all nine call sites, day by day, 10 Dec 2026 – 28 Feb 2027 ($db)", ({ with0063c }) => {
   it("no faults: every observation released once, correctly labelled, on time; one job each; no failures", async () => {
-    const o = await simulate();
+    const o = await simulate([], with0063c);
     invariants(o);
     expect(errorsOf(o).map((e) => `${e.day} ${e.series} ${e.reason ?? "-"} ${e.detail}`)).toEqual([]);
     expect(o.log.flatMap((d) => d.steps.filter((s) => s.status === "failure"))).toEqual([]);
@@ -304,7 +310,7 @@ describe("all nine call sites, day by day, 10 Dec 2026 – 28 Feb 2027", () => {
       { day: "2026-12-15", kind: "connect_timeout", series: ["trade-balance", "exports-release", "imports-release"] },
       { day: "2026-12-17", kind: "lock_busy", series: ["current-account-balance", "spi-weekly-inflation-release"] },
     ];
-    const o = await simulate(faults);
+    const o = await simulate(faults, with0063c);
     invariants(o);
     const on = (day: string) => o.log.find((d) => d.day === day)!;
     const r = (day: string, series: string) => on(day).results.filter((x) => x.seriesSlug === series);

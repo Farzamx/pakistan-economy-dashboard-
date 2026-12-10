@@ -15,6 +15,12 @@ begin
   if position('''lock_busy''' in v_def) = 0 then
     raise exception '0063c: rollback: the function is not the 0063c version';
   end if;
+  -- Exactly the reviewed 0063c body (a hand-edited function is never overwritten). replace() = local test clock only.
+  if (select md5(replace(p.prosrc, 'public._test_today()', 'current' || '_date')) from pg_proc p
+       where p.oid = to_regprocedure('public.sync_event_actual_checked(text, text, date, text, text)'))
+     is distinct from 'e1eea27d10d5bdc5276eb6ae1210b17a' then
+    raise exception '0063c: rollback: the function is not the exact 0063c body — stop and investigate';
+  end if;
 end $$;
 
 create or replace function public.sync_event_actual_checked(
@@ -152,24 +158,29 @@ declare
   fn text;
   v_owner text;
 begin
+  if (select md5(replace(p.prosrc, 'public._test_today()', 'current' || '_date')) from pg_proc p
+       where p.oid = to_regprocedure('public.sync_event_actual_checked(text, text, date, text, text)'))
+     is distinct from 'f945d749fc59dc6386f5acbc636d0845' then
+    raise exception '0063c: rollback: the restored body is not the exact 0063 v2 body';
+  end if;
   foreach fn in array array['public.sync_event_actual(text, text, date, text, text)',
                             'public.sync_event_actual_checked(text, text, date, text, text)'] loop
     select r.rolname into v_owner from pg_proc p join pg_roles r on r.oid = p.proowner where p.oid = to_regprocedure(fn);
-    if v_owner is distinct from 'postgres' and v_owner is distinct from current_user then raise exception '0063: unexpected owner % of %', v_owner, fn; end if;
-    if not (select prosecdef from pg_proc where oid = to_regprocedure(fn)) then raise exception '0063: % is not SECURITY DEFINER', fn; end if;
+    if v_owner is distinct from 'postgres' and v_owner is distinct from current_user then raise exception '0063c: unexpected owner % of %', v_owner, fn; end if;
+    if not (select prosecdef from pg_proc where oid = to_regprocedure(fn)) then raise exception '0063c: % is not SECURITY DEFINER', fn; end if;
     if (select proconfig from pg_proc where oid = to_regprocedure(fn)) is distinct from array['search_path=""'] then
-      raise exception '0063: % has an unexpected search_path', fn;
+      raise exception '0063c: % has an unexpected search_path', fn;
     end if;
-    if not has_function_privilege('anon', fn, 'EXECUTE') then raise exception '0063: anon cannot execute %', fn; end if;
+    if not has_function_privilege('anon', fn, 'EXECUTE') then raise exception '0063c: anon cannot execute %', fn; end if;
     if exists (select 1 from pg_roles where rolname = 'authenticated') and has_function_privilege('authenticated', fn, 'EXECUTE') then
-      raise exception '0063: authenticated can execute %', fn;
+      raise exception '0063c: authenticated can execute %', fn;
     end if;
     if exists (select 1 from pg_roles where rolname = 'service_role') and has_function_privilege('service_role', fn, 'EXECUTE') then
-      raise exception '0063: service_role can execute %', fn;
+      raise exception '0063c: service_role can execute %', fn;
     end if;
     if exists (select 1 from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
                 where p.oid = to_regprocedure(fn) and a.grantee = 0) then
-      raise exception '0063: PUBLIC holds a privilege on %', fn;
+      raise exception '0063c: PUBLIC holds a privilege on %', fn;
     end if;
   end loop;
 end $$;
