@@ -1044,6 +1044,52 @@ async function buildIndicatorResultFromCanonical(key: SbpIndicatorKey, config: I
   return seriesToIndicatorResult(config, series);
 }
 
+/** How an observation is identified: monthly series by their month, as-needed / weekly series by the exact date. */
+export type SbpPeriodGranularity = "month" | "day";
+
+export type SbpPeriodLookup =
+  | { status: "found"; kpiValue: Kpi["value"]; observationDate: string }
+  | { status: "missing"; latestObservationDate: string };
+
+/**
+ * The indicator exactly as it read when `period` was the newest observation: the canonical history is cut off after
+ * that period's row and the SAME buildKpi as getSbpIndicator() is applied, so the value is formatted the way the
+ * release itself was. Used by post-release verification, which must compare a released event with its own period —
+ * not with whatever the series has published since (a later month is not evidence that an earlier release was wrong).
+ *
+ * `period` is "YYYY-MM-DD"; with granularity "month" any row in the same calendar month matches. Throws when the
+ * ledger is unreadable (the caller reports that as unverifiable, never as a mismatch). No cache: it reads the ledger.
+ */
+export async function getSbpIndicatorForPeriod(
+  key: SbpIndicatorKey,
+  period: string,
+  granularity: SbpPeriodGranularity,
+): Promise<SbpPeriodLookup> {
+  const config = CONFIGS[key];
+  const series = await fetchCanonicalSbpSeries(key);
+  const matches = (date: string) => (granularity === "month" ? date.slice(0, 7) === period.slice(0, 7) : date === period);
+  let index = -1;
+  for (let i = series.history.length - 1; i >= 0; i--) {
+    if (matches(series.history[i].date)) {
+      index = i;
+      break;
+    }
+  }
+  if (index === -1) return { status: "missing", latestObservationDate: series.latestDate };
+  const latest = series.history[index];
+  const previous = index > 0 ? series.history[index - 1] : null;
+  const asOf: SbpSeries = {
+    ...series,
+    latestValue: latest.value,
+    latestDate: latest.date,
+    previousValue: previous?.value ?? null,
+    previousDate: previous?.date ?? null,
+    history: series.history.slice(0, index + 1),
+  };
+  const result = seriesToIndicatorResult(config, asOf);
+  return { status: "found", kpiValue: result.kpi.value, observationDate: latest.date };
+}
+
 /**
  * Stamps both meta.sourceStatus (internal, always accurate) and
  * kpi.sourceStatus/kpi.source (user-facing — drives DataQualityBadge) with
