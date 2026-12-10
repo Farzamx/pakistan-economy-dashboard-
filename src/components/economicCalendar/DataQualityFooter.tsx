@@ -38,9 +38,14 @@ export default function DataQualityFooter({ event, nextExpectedRelease }: { even
     },
   };
 
-  const confidenceLabel = event.dataConfidence === "confirmed" ? t("calendar.dsConfirmed") : t("calendar.dsEstimated");
-  const confidenceClass =
-    event.dataConfidence === "confirmed"
+  // A cancelled / postponed row is never "Confirmed": it has no published figure, whatever data_confidence the row kept.
+  const notPublished = event.status === "cancelled" || event.status === "postponed";
+  const confidenceLabel = notPublished
+    ? t("calendar.notPublished")
+    : event.dataConfidence === "confirmed" ? t("calendar.dsConfirmed") : t("calendar.dsEstimated");
+  const confidenceClass = notPublished
+    ? "border-rose-400/30 bg-rose-400/10 text-rose-400"
+    : event.dataConfidence === "confirmed"
       ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-400"
       : "border-amber-400/30 bg-amber-400/10 text-amber-400";
   const dateTimeMeta = DATE_TIME_CLASSIFICATION_META[event.dateTimeClassification];

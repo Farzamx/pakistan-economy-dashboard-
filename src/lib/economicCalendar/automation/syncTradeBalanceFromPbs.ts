@@ -6,6 +6,7 @@ import { recordSourceAttempt } from "@/lib/economicCalendar/sourceHealthTracker"
 import type { SyncResult, SyncProvenance } from "@/lib/economicCalendar/automation/syncFromSbpEasyData";
 import { invalidate } from "@/lib/memoryCache";
 import { releasedEventValueCacheKey } from "@/lib/data/latestReleasedEventValue";
+import { nonReleaseResult, releaseEventActual } from "@/lib/economicCalendar/automation/releaseEventActual";
 
 // PBS Trade Balance Sync — Phase 7 Step 4
 //
@@ -353,16 +354,19 @@ export async function syncTradeBalanceFromPbs(): Promise<SyncResult[]> {
         const sign = balanceBn >= 0 ? "+" : "";
         const balanceValue = `${sign}$${balanceBn.toFixed(2)}B`;
 
-        const { data: didUpdate, error } = await supabase.rpc("sync_event_actual", {
+        // Released only if the database guard (0063) agrees; a refusal carries its reason.
+        const outcome = await releaseEventActual(supabase, {
           p_internal_secret: workerSecret,
           p_series_slug: SERIES_SLUG,
           p_event_date: dueEvent.event_date,
           p_actual_value: balanceValue,
           p_observation_date: release.obsDate,
         });
+        const didUpdate = outcome.kind === "released";
+        const error = outcome.kind === "error" ? outcome : null;
 
         if (error) {
-          results.push({ seriesSlug: SERIES_SLUG, status: "error", detail: error.message, durationMs: Date.now() - entryMs });
+          results.push({ seriesSlug: SERIES_SLUG, ...nonReleaseResult(error, dueEvent.event_date, SERIES_SLUG), dueEventDate: dueEvent.event_date, durationMs: Date.now() - entryMs });
         } else if (didUpdate) {
           invalidate(releasedEventValueCacheKey(SERIES_SLUG));
           const { data: tbNext } = await supabase
@@ -397,8 +401,7 @@ export async function syncTradeBalanceFromPbs(): Promise<SyncResult[]> {
         } else {
           results.push({
             seriesSlug: SERIES_SLUG,
-            status: "skipped-no-due-event",
-            detail: "Trade balance event already released or not found at call time.",
+            ...nonReleaseResult(outcome, dueEvent.event_date, SERIES_SLUG),
             durationMs: Date.now() - entryMs,
             dueEventDate: dueEvent.event_date,
           });
@@ -453,16 +456,19 @@ export async function syncTradeBalanceFromPbs(): Promise<SyncResult[]> {
           });
         } else {
           const exportsValue = `$${(release.exportsMillionUsd / 1000).toFixed(2)}B`;
-          const { data: didUpdate, error } = await supabase.rpc("sync_event_actual", {
+          // Released only if the database guard (0063) agrees; a refusal carries its reason.
+          const outcome = await releaseEventActual(supabase, {
             p_internal_secret: workerSecret,
             p_series_slug: "exports-release",
             p_event_date: exportsDueEvent.event_date,
             p_actual_value: exportsValue,
             p_observation_date: release.obsDate,
           });
+          const didUpdate = outcome.kind === "released";
+          const error = outcome.kind === "error" ? outcome : null;
 
           if (error) {
-            results.push({ seriesSlug: "exports-release", status: "error", detail: error.message, durationMs: Date.now() - entryMs });
+            results.push({ seriesSlug: "exports-release", ...nonReleaseResult(error, exportsDueEvent.event_date, "exports-release"), dueEventDate: exportsDueEvent.event_date, durationMs: Date.now() - entryMs });
           } else if (didUpdate) {
             invalidate(releasedEventValueCacheKey("exports-release"));
             const { data: exNext } = await supabase
@@ -494,8 +500,7 @@ export async function syncTradeBalanceFromPbs(): Promise<SyncResult[]> {
           } else {
             results.push({
               seriesSlug: "exports-release",
-              status: "skipped-no-due-event",
-              detail: "Exports event already released or not found at call time.",
+              ...nonReleaseResult(outcome, exportsDueEvent.event_date, "exports-release"),
               durationMs: Date.now() - entryMs,
               dueEventDate: exportsDueEvent.event_date,
             });
@@ -550,16 +555,19 @@ export async function syncTradeBalanceFromPbs(): Promise<SyncResult[]> {
           });
         } else {
           const importsValue = `$${(release.importsMillionUsd / 1000).toFixed(2)}B`;
-          const { data: didUpdate, error } = await supabase.rpc("sync_event_actual", {
+          // Released only if the database guard (0063) agrees; a refusal carries its reason.
+          const outcome = await releaseEventActual(supabase, {
             p_internal_secret: workerSecret,
             p_series_slug: "imports-release",
             p_event_date: importsDueEvent.event_date,
             p_actual_value: importsValue,
             p_observation_date: release.obsDate,
           });
+          const didUpdate = outcome.kind === "released";
+          const error = outcome.kind === "error" ? outcome : null;
 
           if (error) {
-            results.push({ seriesSlug: "imports-release", status: "error", detail: error.message, durationMs: Date.now() - entryMs });
+            results.push({ seriesSlug: "imports-release", ...nonReleaseResult(error, importsDueEvent.event_date, "imports-release"), dueEventDate: importsDueEvent.event_date, durationMs: Date.now() - entryMs });
           } else if (didUpdate) {
             invalidate(releasedEventValueCacheKey("imports-release"));
             const { data: imNext } = await supabase
@@ -591,8 +599,7 @@ export async function syncTradeBalanceFromPbs(): Promise<SyncResult[]> {
           } else {
             results.push({
               seriesSlug: "imports-release",
-              status: "skipped-no-due-event",
-              detail: "Imports event already released or not found at call time.",
+              ...nonReleaseResult(outcome, importsDueEvent.event_date, "imports-release"),
               durationMs: Date.now() - entryMs,
               dueEventDate: importsDueEvent.event_date,
             });

@@ -140,6 +140,8 @@ export interface Translations {
     affectedIndicators: string; expectedFocus: string; goDeeper: string;
     viewFullCalendar: string; viewArchive: string; icsLink: string;
     surpriseAnalysis: string; vsForecasted: string; surprise: string; notRecorded: string;
+    statusUpcoming: string; statusReleased: string; statusPostponed: string; statusCancelled: string; notPublished: string;
+    cancelledNotice: string; postponedNotice: string; scheduledFor: string;
     relatedEvents: string; relatedCalendar: string;
     dataQuality: string;
     dsSource: string; dsLastUpdated: string; dsConfidence: string;

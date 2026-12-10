@@ -3,6 +3,7 @@ import { createPublicDataClient } from "@/lib/supabase/publicDataClient";
 import type { EconomicEvent, EventCategory, ImportanceLevel } from "./economicCalendarTypes";
 import { getMarketImpactScore } from "./marketImpactScore";
 import { isWithinRetention } from "./retentionConfig";
+import { publishedValue } from "./eventStatusDisplay";
 
 // Data-access layer for the Economic Calendar. Supabase is the single
 // source of truth for every display surface — the hub page
@@ -138,7 +139,9 @@ function mapEvent(row: EventRow): EventRecord | null {
     eventTime: row.event_time,
     previousValue: row.previous_value,
     forecastValue: row.forecast_value,
-    actualValue: row.actual_value,
+    // Only a released event has a published figure. A cancelled / postponed row can keep actual_value in the database as
+    // evidence (e.g. a release withdrawn by a correction); it is never shown as a result on any surface.
+    actualValue: publishedValue(row.status, row.actual_value),
     status: row.status as EventStatus,
     importance: row.importance as ImportanceLevel,
     description: row.description,

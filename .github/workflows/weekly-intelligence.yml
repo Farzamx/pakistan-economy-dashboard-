@@ -39,9 +39,24 @@ jobs:
     name: Trigger weekly intelligence recompute
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    permissions:
+      contents: read
+    defaults:
+      run:
+        # Explicit bash = "bash --noprofile --norc -eo pipefail {0}": every failing command (also inside a pipeline) fails
+        # the step. No step uses continue-on-error; there are no cleanup or notification steps that could mask a failure —
+        # a failed run is reported by GitHub's own failed-workflow notification (see docs in the release-readiness report).
+        shell: bash
 
     steps:
-      - name: Call weekly intelligence cron endpoint
+      - name: Check out the response evaluator only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (pinned, as in cpi-pbs-runner-probe.yml)
+        with:
+          sparse-checkout: scripts/ci
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Call weekly intelligence cron endpoint and check the result
         env:
           APP_URL: ${{ vars.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -50,51 +65,38 @@ jobs:
           echo "run=${{ github.run_id }} event=${{ github.event_name }} time=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
           if [ -z "${APP_URL}" ]; then
-            echo "FATAL: APP_URL is empty or not configured."
-            echo "Set it in GitHub -> Settings -> Secrets and variables -> Variables -> APP_URL"
+            echo "::error::APP_URL is empty or not configured (Settings -> Secrets and variables -> Variables -> APP_URL)."
+            exit 1
+          fi
+          if [ -z "${CRON_SECRET}" ]; then
+            echo "::error::secrets.CRON_SECRET is not available to this run."
             exit 1
           fi
 
           ENDPOINT="${APP_URL}/api/cron/weekly-intelligence"
           echo "endpoint: ${ENDPOINT}"
 
+          # curl: body -> body.json, headers -> headers.txt, status code -> stdout. set +e so diagnostics print before any exit;
+          # the exit code is handled explicitly. The secret is only ever passed as a header value and never echoed.
           set +e
-          response=$(curl -sS \
-            --max-time 55 \
-            -w '\n===curl-metrics===\nhttp_code=%{http_code}\ntime_total=%{time_total}s\n' \
+          http_code=$(curl -sS --max-time 55 \
+            -o body.json -D headers.txt -w '%{http_code}' \
             -H "Authorization: Bearer ${CRON_SECRET}" \
-            "${ENDPOINT}" 2>&1)
+            "${ENDPOINT}" 2> curl-error.txt)
           curl_exit=$?
           set -e
 
+          echo "=== curl exit ${curl_exit}, HTTP ${http_code:-none} ==="
           if [ "${curl_exit}" -ne 0 ]; then
-            echo "curl failed before receiving a response (exit ${curl_exit})."
-            echo "${response}" | head -c 4000
+            echo "::error::curl failed before a complete response (exit ${curl_exit}): 3 = bad URL, 6 = DNS, 7 = refused, 28 = timeout"
+            head -c 2000 curl-error.txt || true
             exit "${curl_exit}"
           fi
-
-          http_code=$(echo "${response}" | sed -n '/^===curl-metrics===/,$p' | grep '^http_code=' | cut -d= -f2)
-          body=$(echo "${response}" | sed '/^===curl-metrics===/,$d')
-
+          echo "=== Response headers ==="
+          head -n 30 headers.txt
+          echo "=== Response body (first 4000 bytes) ==="
+          head -c 4000 body.json
           echo ""
-          echo "=== HTTP ${http_code} ==="
-          echo "${body}" | head -c 4000
 
-          if [ "${http_code}" != "200" ]; then
-            echo "FAIL: weekly intelligence endpoint returned HTTP ${http_code} (expected 200)"
-            exit 1
-          fi
-
-          success=$(echo "${body}" | jq -r '.success // false' 2>/dev/null || echo false)
-          skipped=$(echo "${body}" | jq -r '.skipped // false' 2>/dev/null || echo false)
-          if [ "${success}" != "true" ]; then
-            echo "FAIL: response reported success=false"
-            exit 1
-          fi
-
-          echo ""
-          if [ "${skipped}" = "true" ]; then
-            echo "OK: already computed this ISO week (primary Vercel cron run succeeded) — no action needed."
-          else
-            echo "OK: weekly intelligence recomputed by this safety-net trigger (primary run was missed or failed)."
-          fi
+          # The verdict: HTTP status AND the outcome inside the body (a failed step fails this step, the job and the run).
+          node scripts/ci/evaluate-cron-response.mjs weekly-intelligence "${http_code}" body.json

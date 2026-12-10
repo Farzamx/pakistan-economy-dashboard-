@@ -30,6 +30,7 @@ import { computeNextExpectedRelease } from "@/lib/economicCalendar/releaseFreque
 import { getAffectedIndicators, getRelatedDashboard } from "@/lib/economicCalendar/indicatorConnections";
 import { getMarketFocus } from "@/lib/economicCalendar/marketFocus";
 import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
+import { resultLabelEn } from "@/lib/economicCalendar/eventStatusDisplay";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -65,7 +66,7 @@ function buildRelatedGroups(event: EventRecord, sameSeries: EventRecord[], sameC
       heading: "Related Calendar Events",
       links: sameSeries.map((e) => ({
         href: `/economic-calendar/${e.status === "scheduled" ? "event" : "archive"}/${e.slug}`,
-        label: `${formatEventDate(e.eventDate)} — ${e.status === "scheduled" ? "Upcoming" : e.actualValue ? `Actual ${e.actualValue}` : "Released"}`,
+        label: `${formatEventDate(e.eventDate)} — ${resultLabelEn(e)}`,
       })),
     });
   }

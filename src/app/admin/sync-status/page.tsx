@@ -3,6 +3,18 @@ import { requireAdmin } from "@/lib/adminAccess";
 import { createPublicDataClient } from "@/lib/supabase/publicDataClient";
 import { getDataIntegrityAlerts } from "@/lib/economicCalendar/dataIntegrityAlerts";
 import { getLatestWeeklyIntelligenceSnapshot } from "@/lib/data/weeklyIntelligence";
+import { getCronRunHistory } from "@/lib/cronLogging";
+import { latestAttemptPerSeries, RELEASE_STEP_JOBS, RUN_OUTCOME_LABEL, type RunOutcomeCategory } from "@/lib/economicCalendar/automation/runOutcomeSummary";
+
+const ATTEMPT_STYLE: Record<RunOutcomeCategory, string> = {
+  released: "bg-emerald-500/10 text-emerald-400",
+  no_new_release: "bg-white/5 text-slate-400",
+  duplicate_refused: "bg-sky-500/10 text-sky-300",
+  source_rejected: "bg-rose-500/15 text-rose-300",
+  lock_contention: "bg-amber-500/15 text-amber-300",
+  database_timeout: "bg-rose-500/15 text-rose-300",
+  unexpected_failure: "bg-rose-500/25 text-rose-200",
+};
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -134,6 +146,12 @@ export default async function SyncStatusPage() {
   // produced the CURRENT Health Score / Recession / Default numbers.
   const latestIntelligence = await getLatestWeeklyIntelligenceSnapshot();
 
+  // Patch v3: the latest automated release attempt per series, from the release steps' run history (cron_run_log, read with
+  // the server-side worker secret — this page is admin-only). Distinguishes released / no new release / duplicate refused /
+  // rejected source / lock contention / database timeout / failure.
+  const releaseRuns = (await Promise.all(RELEASE_STEP_JOBS.map((j) => getCronRunHistory(j, 10)))).flat();
+  const lastAttempt = latestAttemptPerSeries(releaseRuns);
+
   return (
     <main className="min-h-screen bg-[#05060f] px-6 py-10 text-white sm:px-10">
       <div className="mx-auto max-w-6xl space-y-10">
@@ -232,6 +250,7 @@ export default async function SyncStatusPage() {
                   <th className="px-4 py-3 font-medium">Released At</th>
                   <th className="px-4 py-3 font-medium">Next Scheduled</th>
                   <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium">Last Sync Attempt</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -265,6 +284,18 @@ export default async function SyncStatusPage() {
                           ? <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[12px] font-semibold text-amber-400">OVERDUE</span>
                           : <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-[12px] font-semibold text-emerald-400">OK</span>}
                       </td>
+                      <td className="px-4 py-3">
+                        {(() => {
+                          const a = lastAttempt.get(series.slug);
+                          if (!a) return <span className="text-slate-600">—</span>;
+                          return (
+                            <>
+                              <span className={`rounded px-2 py-0.5 text-[12px] font-semibold ${ATTEMPT_STYLE[a.category]}`}>{RUN_OUTCOME_LABEL[a.category]}</span>
+                              <p className="mt-1 text-[11px] text-slate-500">{a.reasonCode ?? a.status} · {fmt(a.at)}</p>
+                            </>
+                          );
+                        })()}
+                      </td>
                     </tr>
                   );
                 })}
@@ -277,7 +308,7 @@ export default async function SyncStatusPage() {
         <p className="text-xs text-slate-600">
           Internal — not indexed. Auth: {admin.email}. Data from{" "}
           <code className="text-slate-500">economic_events</code> and{" "}
-          <code className="text-slate-500">economic_event_series</code>.
+          <code className="text-slate-500">economic_event_series</code>; last sync attempt from <code className="text-slate-500">cron_run_log</code>.
         </p>
       </div>
     </main>

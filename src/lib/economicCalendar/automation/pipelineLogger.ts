@@ -29,6 +29,9 @@ function icon(status: SyncResult["status"]): string {
     case "error":                   return "✗";
     case "skipped-no-due-event":    return "·";
     case "skipped-period-mismatch": return "⏳";
+    case "skipped-db-guard":        return "⛔";
+    case "skipped-already-released": return "=";
+    case "skipped-lock-busy":       return "⧗";
     case "skipped-fallback-data":   return "⚠";
     case "skipped-not-configured":  return "○";
     default:                        return "?";
@@ -41,6 +44,9 @@ function humanStatus(status: SyncResult["status"]): string {
     case "error":                   return "ERROR";
     case "skipped-no-due-event":    return "skipped — no due event";
     case "skipped-period-mismatch": return "skipped — observation mismatch";
+    case "skipped-db-guard":        return "skipped — refused by database guard";
+    case "skipped-already-released": return "skipped — month already released (duplicate)";
+    case "skipped-lock-busy":       return "deferred — series lock busy; next run retries";
     case "skipped-fallback-data":   return "skipped — source unavailable";
     case "skipped-not-configured":  return "skipped — not configured";
     default:                        return status;
@@ -78,7 +84,7 @@ function formatIndicatorBlock(r: SyncResult, stepLabel?: string): string {
   } else if (r.status === "error") {
     lines.push(`Fetch:               UNKNOWN`);
     lines.push(`Source:              ${source}`);
-    lines.push(`Outcome:             FAILED`);
+    lines.push(`Outcome:             FAILED${r.outcomeClass ? ` (${r.outcomeClass}${r.reasonCode ? `: ${r.reasonCode}` : ""})` : ""}`);
     lines.push(`Error:               ${r.detail}`);
   } else {
     // skipped-*
@@ -199,6 +205,9 @@ export function formatPipelineSummary(input: PipelineSummaryInput): string {
         switch (r.status) {
           case "skipped-no-due-event":    return "no due event";
           case "skipped-period-mismatch": return `obs mismatch${r.observationPeriod ? ` (src: ${r.observationPeriod})` : ""}`;
+          case "skipped-db-guard":        return `database guard: ${r.detail}`;
+          case "skipped-already-released": return `duplicate (already released): ${r.reasonCode ?? ""}`;
+          case "skipped-lock-busy":       return `DEFERRED — series lock busy; next run retries`;
           case "skipped-fallback-data":   return "source unavailable";
           case "skipped-not-configured":  return "not configured";
           default:                        return r.status;
@@ -215,7 +224,7 @@ export function formatPipelineSummary(input: PipelineSummaryInput): string {
     lines.push("  (none)");
   } else {
     for (const r of errors) {
-      lines.push(`  ✗ ${r.seriesSlug}`);
+      lines.push(`  ✗ ${r.seriesSlug}${r.outcomeClass ? `  [${r.outcomeClass}${r.reasonCode ? ` ${r.reasonCode}` : ""}]` : ""}`);
       lines.push(`    ${r.detail.slice(0, 200)}`);
     }
   }

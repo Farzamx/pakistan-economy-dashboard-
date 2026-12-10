@@ -59,7 +59,16 @@ export async function GET(request: Request) {
     totalFailed: result.totalFailed,
   });
 
+  // Per-step outcome (job name + status only; details stay in cron_run_log). The HTTP status stays 200 whenever the pipeline
+  // ran — Vercel cron and other schedulers keep their behaviour — and the GitHub workflow fails the run from these fields
+  // (scripts/ci/evaluate-cron-response.mjs), so a failed step can no longer hide behind a green run.
+  const jobsSummary = result.jobsSummary.map((j) => ({ jobName: j.jobName, status: j.status }));
+  const failedSteps = jobsSummary.filter((j) => j.status === "failure").map((j) => j.jobName);
+
   return NextResponse.json({
+    ok: failedSteps.length === 0 && result.totalFailed === 0,
+    failedSteps,
+    jobsSummary,
     ranAt: result.triggeredAt,
     scheduler: meta.schedulerName,
     durationMs: result.totalDurationMs,

@@ -3,6 +3,7 @@ import { validateObservationPeriod } from "@/lib/economicCalendar/observationPer
 import { SERIES_PUBLICATION_META } from "@/lib/economicCalendar/seriesPublicationConfig";
 import { recordSourceAttempt } from "@/lib/economicCalendar/sourceHealthTracker";
 import type { SyncResult, SyncProvenance } from "@/lib/economicCalendar/automation/syncFromSbpEasyData";
+import { nonReleaseResult, releaseEventActual } from "@/lib/economicCalendar/automation/releaseEventActual";
 
 // PBS LSM Sync — Phase 7 Step 2
 //
@@ -213,16 +214,19 @@ export async function syncLsmYoYFromPbs(): Promise<SyncResult> {
     const sign = pbsResult.yoyPct >= 0 ? "+" : "";
     const actualValue = `${sign}${pbsResult.yoyPct.toFixed(1)}% YoY`;
 
-    const { data: didUpdate, error } = await supabase.rpc("sync_event_actual", {
+    // Released only if the database guard (0063) agrees; a refusal carries its reason.
+    const outcome = await releaseEventActual(supabase, {
       p_internal_secret: workerSecret,
       p_series_slug: SERIES_SLUG,
       p_event_date: dueEvent.event_date,
       p_actual_value: actualValue,
       p_observation_date: pbsResult.obsDate,
     });
+    const didUpdate = outcome.kind === "released";
+    const error = outcome.kind === "error" ? outcome : null;
 
     if (error) {
-      return { seriesSlug: SERIES_SLUG, status: "error", detail: error.message, durationMs: Date.now() - entryMs };
+      return { seriesSlug: SERIES_SLUG, ...nonReleaseResult(error, dueEvent.event_date, SERIES_SLUG), dueEventDate: dueEvent.event_date, durationMs: Date.now() - entryMs };
     }
 
     const provenance: SyncProvenance = {
@@ -260,8 +264,7 @@ export async function syncLsmYoYFromPbs(): Promise<SyncResult> {
         }
       : {
           seriesSlug: SERIES_SLUG,
-          status: "skipped-no-due-event",
-          detail: "LSM event already released or not found at call time.",
+          ...nonReleaseResult(outcome, dueEvent.event_date, SERIES_SLUG),
           durationMs: Date.now() - entryMs,
           dueEventDate: dueEvent.event_date,
         };

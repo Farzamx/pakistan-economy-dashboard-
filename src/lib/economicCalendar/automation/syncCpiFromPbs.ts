@@ -12,6 +12,7 @@ import { invalidate } from "@/lib/memoryCache";
 import { releasedEventValueCacheKey } from "@/lib/data/latestReleasedEventValue";
 import { storeCpiCategoryBreakdown, type CpiCategoryRow } from "@/lib/data/cpiCategoryBreakdown";
 import { storeCpiMonthlyIndex, type CpiIndexUpsertRow } from "@/lib/data/cpiMonthlyIndex";
+import { nonReleaseResult, releaseEventActual } from "@/lib/economicCalendar/automation/releaseEventActual";
 
 // PBS CPI Sync — Phase 7 Step 5
 //
@@ -343,15 +344,18 @@ async function writeSyncResult(
   const sign = yoyPct >= 0 ? "+" : "";
   const actualValue = `${sign}${yoyPct.toFixed(1)}% YoY`;
 
-  const { data: didUpdate, error } = await supabase.rpc("sync_event_actual", {
+  // Released only if the database guard (0063) agrees; a refusal carries its reason.
+  const outcome = await releaseEventActual(supabase, {
     p_internal_secret: workerSecret,
     p_series_slug: seriesSlug,
     p_event_date: dueEvent.event_date,
     p_actual_value: actualValue,
     p_observation_date: obsDate,
   });
+  const didUpdate = outcome.kind === "released";
+  const error = outcome.kind === "error" ? outcome : null;
 
-  if (error) return { seriesSlug, status: "error", detail: error.message, durationMs: Date.now() - entryMs };
+  if (error) return { seriesSlug, ...nonReleaseResult(error, dueEvent.event_date, seriesSlug), dueEventDate: dueEvent.event_date, durationMs: Date.now() - entryMs };
 
   const provenance: SyncProvenance = {
     sourceName,
@@ -386,8 +390,7 @@ async function writeSyncResult(
   }
   return {
     seriesSlug,
-    status: "skipped-no-due-event",
-    detail: `${seriesSlug} event already released.`,
+    ...nonReleaseResult(outcome, dueEvent.event_date, seriesSlug),
     durationMs: Date.now() - entryMs,
     dueEventDate: dueEvent.event_date,
   };
