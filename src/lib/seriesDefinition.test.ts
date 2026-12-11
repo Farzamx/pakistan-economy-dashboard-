@@ -59,6 +59,9 @@ describe("4. shared series definitions preserve existing series metadata", () =>
       marketType: "forex",
       expectsReleaseDate: false,
       expectsSourceUpdatedAt: false,
+      // Phase 5: the publication-lag model's two fields (seriesRegistry.ts SBP_PUBLICATION_LAG_DAYS / DELAY_TOLERANCE_DAYS).
+      publicationLagDays: 10,
+      delayToleranceDays: 10,
     });
   });
 
