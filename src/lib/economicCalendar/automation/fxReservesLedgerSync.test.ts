@@ -147,6 +147,22 @@ describe("server-side FX reserves ledger step", () => {
     expect(await currentPeriods(ledger)).toEqual(WEEKS.map(([d]) => d)); // exactly one current row per week
   });
 
+  it("a dropped database connection is retried once, then succeeds", async () => {
+    const ledger = new InMemoryLedger(SECRET);
+    let dropped = false;
+    const client = {
+      rpc: async (name: string, args: Record<string, unknown>) => {
+        if (name === "get_canonical_observation_history" && !dropped) {
+          dropped = true;
+          return { data: null, error: { message: "TypeError: fetch failed" } };
+        }
+        return ledger.rpc(name, args);
+      },
+    } as unknown as SupabaseClient;
+    const r = await syncFxReservesLedger({ supabase: client, internalSecret: SECRET, adapter: createCloudNetLiquidReservesAdapter(okFetch(), TODAY), retryBaseDelayMs: 1 });
+    expect(r).toMatchObject({ status: "success", outcome: "updated", periodsWritten: 4 });
+  });
+
   it("a ledger/database failure is a failure (database-error), not a source outage", async () => {
     const client = { rpc: async () => ({ data: null, error: { message: "TypeError: fetch failed" } }) } as unknown as SupabaseClient;
     const r = await syncFxReservesLedger({ supabase: client, internalSecret: SECRET, adapter: createCloudNetLiquidReservesAdapter(okFetch(), TODAY), retryBaseDelayMs: 1 });

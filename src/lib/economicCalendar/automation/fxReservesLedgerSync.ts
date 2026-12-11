@@ -13,8 +13,11 @@
 //            "unchanged" the ledger already holds everything the file has (the normal case between publications)
 //   skipped  "source-unavailable(<kind>)"  SBP timed out / refused / 5xx / 429 after bounded retries. Nothing written,
 //            nothing claimed. Not a success: a run of skips leaves the last success ageing, and the watchdog alerts.
-//   failure  "invalid-response" (not an XLSX, unparsable, empty, future-dated) or any ledger/database error. Never
-//            retried, so the run is reported red.
+//   failure  "invalid-response" (not an XLSX, unparsable, empty, future-dated; never retried) or a ledger/database error
+//            ("database-error"; a dropped connection is retried once first). The run is reported red.
+// A wrong worker secret is only detectable when something must be written: reads need no secret, so a run with nothing new
+// reports "unchanged". The misconfiguration surfaces at the next new week (and log_cron_run, which needs the same secret,
+// fails at once, so the watchdog sees no successful runs).
 // A concurrent writer (laptop and cloud, or two overlapping triggers) can make one run lose the race for a new period: the
 // ledger's partial unique index rejects the second current row. That is detected and the run re-diffs once; the second
 // pass finds the period already stored and reports "unchanged". No duplicate canonical row can exist.
@@ -51,6 +54,8 @@ export interface FxReservesLedgerDeps {
 
 const DEFAULT_RETRY_BASE_DELAY_MS = 2000;
 const UNIQUE_VIOLATION = /duplicate key|unique constraint|23505/i;
+const LEDGER_RPC = /get_canonical_observation_history|ingest_raw_observation|resolve_canonical_observation/;
+const TRANSIENT_DB = /fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|timed? ?out|socket hang up|network/i;
 
 function done(status: LedgerStepStatus, outcome: string, detail: string, o?: SeriesIngestOutcome): FxReservesLedgerResult {
   return { status, outcome, detail: `cloud:${outcome}: ${detail}`, periodsWritten: o?.periodsWritten ?? 0, latestPeriod: o?.latestPeriod ?? null };
@@ -69,21 +74,34 @@ export async function syncFxReservesLedger(deps: FxReservesLedgerDeps): Promise<
       isRetryable: isRetryableSourceError,
     });
 
+  // A dropped database connection (Staging validation, 11 Dec: "get_canonical_observation_history failed: TypeError: fetch
+  // failed" under two concurrent runs) gets one bounded retry, like a source outage. Any other ledger error is not retried.
+  const runWithDbRetry = async (): Promise<SeriesIngestOutcome> => {
+    try {
+      return await run();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (!(LEDGER_RPC.test(message) && TRANSIENT_DB.test(message))) throw err;
+      await new Promise((r) => setTimeout(r, deps.retryBaseDelayMs ?? DEFAULT_RETRY_BASE_DELAY_MS));
+      return run();
+    }
+  };
+
   let outcome: SeriesIngestOutcome;
   try {
     try {
-      outcome = await run();
+      outcome = await runWithDbRetry();
     } catch (err) {
       // Lost a race with a concurrent writer for a new period: re-diff once. The period is then already stored.
       if (!UNIQUE_VIOLATION.test(err instanceof Error ? err.message : String(err))) throw err;
-      outcome = await run();
+      outcome = await runWithDbRetry();
       if (outcome.status === "updated" || outcome.status === "unchanged") {
         return outcomeResult(outcome, " (after a concurrent write of the same period)");
       }
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    const isLedgerError = /get_canonical_observation_history|ingest_raw_observation|resolve_canonical_observation/.test(message);
+    const isLedgerError = LEDGER_RPC.test(message);
     if (isLedgerError) return done("failure", "database-error", message);
     const kind = classifySourceError(err);
     if (isSourceUnavailable(kind)) return done("skipped", `source-unavailable(${kind})`, `${message} — nothing written; the next scheduled run retries`);
