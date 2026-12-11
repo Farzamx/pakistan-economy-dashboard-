@@ -48,6 +48,7 @@ import {
   M2_YOY_GROWTH_PROVIDER_ID,
 } from "@/lib/data/canonicalResolutionConfig";
 import { logCronRun } from "@/lib/cronLogging";
+import { ensureNetworkOrExit } from "@/lib/providers/networkReadiness";
 import { enterScript, runIfEntryPoint } from "@/lib/providers/scriptEntry";
 
 // The 20 homepage KPI indicators, plus any extra series that are real SBP
@@ -315,6 +316,9 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  // Phase 5: wait for the network before the first request (a task launched in a brief wake from standby otherwise
+  // fails unrecorded). After the configuration checks, so a misconfigured run still exits before any network access.
+  await ensureNetworkOrExit(JOB_NAME);
   const supabase = getSupabase();
   const series = allIngestibleSeries();
 

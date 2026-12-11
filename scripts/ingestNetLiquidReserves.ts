@@ -31,6 +31,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { ingestOneSeries } from "@/lib/providers/ingestionOrchestrator";
 import { netLiquidReservesAdapter, NET_LIQUID_RESERVES_INDICATOR_KEY } from "@/lib/providers/netLiquidReservesAdapter";
 import { logCronRun } from "@/lib/cronLogging";
+import { ensureNetworkOrExit } from "@/lib/providers/networkReadiness";
 import { enterScript, runIfEntryPoint } from "@/lib/providers/scriptEntry";
 
 const JOB_NAME = "netliquidreserves-ingestion";
@@ -54,6 +55,9 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  // Phase 5: wait for the network before the first request (a task launched in a brief wake from standby otherwise
+  // fails unrecorded). After the configuration checks, so a misconfigured run still exits before any network access.
+  await ensureNetworkOrExit(JOB_NAME);
   const supabase = getSupabase();
 
   console.log(`[ingest:netliquidreserves] Started — run ${runId} — ${startedAt.toISOString()}`);
