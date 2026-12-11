@@ -11,7 +11,9 @@
 // cronLogging.ts). Nothing here is fabricated.
 
 import { getSbpIndicator } from "@/lib/data/sbpServer";
-import { getAllSbpIndicatorKeys, getSbpIndicatorFrequency, type SbpIndicatorKey, type Frequency } from "@/lib/data/sbp";
+import { evaluateSbpFreshness, getAllSbpIndicatorKeys, getSbpIndicatorFrequency, type SbpIndicatorKey, type SbpMetaBase, type Frequency } from "@/lib/data/sbp";
+import { evaluateFreshness, type FreshnessResult } from "@/lib/freshness/freshnessEngine";
+import { FX_RESERVES_INDICATOR_KEY, getSeriesDefinition } from "@/lib/freshness/seriesRegistry";
 import { getCanonicalFreshnessSummary } from "@/lib/data/sbpCanonicalStore";
 import { canonicalIndicatorKey } from "@/lib/data/canonicalResolutionConfig";
 import { getSpiHistory } from "@/lib/data/spi";
@@ -173,44 +175,45 @@ async function checkResend(): Promise<DataSourceCheck> {
 // and how old that is relative to each indicator's own declared cadence —
 // so staleness is detectable even if SBP itself is completely unreachable
 // from every network this platform's own infrastructure touches.
-const SLA_GRACE_DAYS: Record<Frequency, number> = {
-  "Monthly": 40,     // one release cycle + ~10 day buffer
-  "Weekly": 14,       // a few days' post-week-end publication lag is normal, not a fault
-  "As-Needed": 45,    // fine for indicators whose real cadence is genuinely near-fortnightly (T-Bill auctions) — see per-indicator overrides below for the ones that aren't
-  "Annual": 450,      // >1 full cycle + a generous buffer for annual fiscal-year finalization lag
-};
+//
+// Phase 5: the verdict now comes from the same freshness engine and series registry as the public badges (publication-lag
+// model), instead of a separate flat "age > SLA days" rule that called every monthly series overdue before its normal
+// release date. The admin view adds what the public badge leaves out: the expected publication date, the date it turns
+// stale, whether the last ingestion attempt failed (source_health_log), and the engine's own reason.
 
-// Production Readiness Audit (Phase 6A.3) finding: a single "As-Needed"
-// grace period is wrong for this category — it lumps together indicators
-// with very different real cadences. Computed directly from this
-// project's own backfilled history (p95 gap between consecutive periods,
-// migration 0050's canonical_observations):
-//   policyRate:  p95 gap 452 days, max 616 — SBP holds rates unchanged for
-//                months at a time; that is normal monetary policy, not a
-//                pipeline failure. A flat 45-day grace would flag "overdue"
-//                during almost every ordinary hold period.
-//   lsm:         age 69 days when checked, well inside Pakistan's
-//                well-documented ~2-month LSM publication lag (this is a
-//                Monthly-frequency indicator, but 40 days is too tight for
-//                this specific series).
-//   pibYield3y:  p95 gap 56 days, max 294 — less frequent than T-Bill
-//                auctions; 45 days is too tight.
-// tbillYield3m (p95 gap 16, max 30) is NOT overridden — the "As-Needed"
-// default already covers it with room to spare.
-const SLA_GRACE_OVERRIDE_DAYS: Partial<Record<SbpIndicatorKey, number>> = {
-  policyRate: 120,
-  pibYield3y: 90,
-  lsm: 75,
-};
+/** The operator-facing status: the engine's state, collapsed only where two states need the same action. */
+export type CanonicalFreshnessStatus = "fresh" | "awaiting-publication" | "delayed" | "stale" | "source-unavailable" | "validation-failed" | "never-ingested" | "ledger-unreadable";
+
+export function canonicalStatusFor(state: FreshnessResult["state"]): CanonicalFreshnessStatus {
+  switch (state) {
+    case "current":
+    case "market-closed":
+      return "fresh";
+    case "awaiting-release":
+      return "awaiting-publication";
+    case "delayed-release":
+    case "ingestion-lagging":
+      return "delayed";
+    case "source-unavailable":
+      return "source-unavailable";
+    case "validation-failed":
+      return "validation-failed";
+    default:
+      return "stale";
+  }
+}
 
 export interface CanonicalIndicatorFreshness {
-  indicatorKey: SbpIndicatorKey;
+  /** An SBP indicator key, or the Forex_Arch headline series ("sbp-forex-arch:netLiquidReserves"). */
+  indicatorKey: SbpIndicatorKey | typeof FX_RESERVES_INDICATOR_KEY;
   latestObservationPeriod: string | null;
+  /** When the latest observation became current in the ledger (last successful write that changed it). */
   vintage: string | null;
   ageDays: number | null;
   frequency: Frequency;
-  slaGraceDays: number;
-  status: "fresh" | "overdue" | "never-ingested";
+  status: CanonicalFreshnessStatus;
+  /** The engine's own verdict (state, expected publication date, stale-after date, reason). Null when there is no observation to judge. */
+  freshness: FreshnessResult | null;
   /**
    * Post-deployment hardening audit finding: an "overdue" status alone
    * doesn't tell an operator WHY — "SBP genuinely hasn't published a newer
@@ -225,6 +228,41 @@ export interface CanonicalIndicatorFreshness {
   lastIngestionError: string | null;
 }
 
+/** Pure: one row of the admin freshness table. Exported for tests. */
+export function buildCanonicalFreshnessRow(
+  key: SbpIndicatorKey | typeof FX_RESERVES_INDICATOR_KEY,
+  frequency: Frequency,
+  row: { latestObservationPeriod: string; vintage: string | null } | undefined,
+  health: { consecutiveFailures: number; lastError: string | null } | undefined,
+  now: Date,
+  ledgerReadable = true,
+): CanonicalIndicatorFreshness {
+  const ingestionStatus: CanonicalIndicatorFreshness["ingestionStatus"] = !health ? "unknown" : health.consecutiveFailures > 0 ? "failing" : "ok";
+  const lastIngestionError = health?.consecutiveFailures ? health.lastError : null;
+  const base = { indicatorKey: key, frequency, ingestionStatus, lastIngestionError };
+  if (!row) {
+    // An empty summary usually means the ledger READ failed, not that nothing was ever ingested — say which.
+    return { ...base, latestObservationPeriod: null, vintage: null, ageDays: null, status: ledgerReadable ? "never-ingested" : "ledger-unreadable", freshness: null };
+  }
+  const evidence = { lastIngestionAttemptFailed: ingestionStatus === "failing" };
+  const freshness =
+    key === FX_RESERVES_INDICATOR_KEY
+      ? evaluateFreshness(
+          { observationPeriod: row.latestObservationPeriod, value: null, releaseDate: null, sourceUpdatedAt: null, fetchedAt: null, vintage: row.vintage },
+          getSeriesDefinition(FX_RESERVES_INDICATOR_KEY)!,
+          { now, evidence },
+        )
+      : evaluateSbpFreshness(key, { observationDate: row.latestObservationPeriod, lastUpdated: row.vintage } as SbpMetaBase, now, evidence);
+  return {
+    ...base,
+    latestObservationPeriod: row.latestObservationPeriod,
+    vintage: row.vintage,
+    ageDays: Math.floor((now.getTime() - new Date(row.latestObservationPeriod).getTime()) / 86_400_000),
+    status: canonicalStatusFor(freshness.state),
+    freshness,
+  };
+}
+
 async function getCanonicalSbpFreshness(): Promise<CanonicalIndicatorFreshness[]> {
   const [summary, keys, sourceHealth] = await Promise.all([
     getCanonicalFreshnessSummary(),
@@ -235,37 +273,16 @@ async function getCanonicalSbpFreshness(): Promise<CanonicalIndicatorFreshness[]
   const healthByKey = new Map(
     sourceHealth.filter((h) => h.sourceName === "sbp-easydata").map((h) => [h.seriesSlug, h]),
   );
-  const now = Date.now();
+  const now = new Date();
+  const ledgerReadable = summary.length > 0;
 
-  return keys.map((key): CanonicalIndicatorFreshness => {
-    const frequency = getSbpIndicatorFrequency(key);
-    const slaGraceDays = SLA_GRACE_OVERRIDE_DAYS[key] ?? SLA_GRACE_DAYS[frequency];
-    const row = byKey.get(canonicalIndicatorKey(key));
-    const health = healthByKey.get(key);
-    const ingestionStatus: CanonicalIndicatorFreshness["ingestionStatus"] = !health
-      ? "unknown"
-      : health.consecutiveFailures > 0
-        ? "failing"
-        : "ok";
-    const lastIngestionError = health?.consecutiveFailures ? health.lastError : null;
-
-    if (!row) {
-      return { indicatorKey: key, latestObservationPeriod: null, vintage: null, ageDays: null, frequency, slaGraceDays, status: "never-ingested", ingestionStatus, lastIngestionError };
-    }
-
-    const ageDays = Math.floor((now - new Date(row.latestObservationPeriod).getTime()) / 86_400_000);
-    return {
-      indicatorKey: key,
-      latestObservationPeriod: row.latestObservationPeriod,
-      vintage: row.vintage,
-      ageDays,
-      frequency,
-      slaGraceDays,
-      status: ageDays > slaGraceDays ? "overdue" : "fresh",
-      ingestionStatus,
-      lastIngestionError,
-    };
-  });
+  const rows = keys.map((key) =>
+    buildCanonicalFreshnessRow(key, getSbpIndicatorFrequency(key), byKey.get(canonicalIndicatorKey(key)), healthByKey.get(key), now, ledgerReadable),
+  );
+  // The headline FX-reserves figure is not an EasyData series (SBP Forex_Arch.xlsx, written by the sync pipeline's step 5b
+  // and the laptop backstop) — shown here because it is the series that went stale in December 2026.
+  rows.push(buildCanonicalFreshnessRow(FX_RESERVES_INDICATOR_KEY, "Weekly", byKey.get(FX_RESERVES_INDICATOR_KEY), undefined, now, ledgerReadable));
+  return rows;
 }
 
 export interface WeeklyIntelligenceHealth {
@@ -307,7 +324,7 @@ export interface CronJobInfo {
 // fabricated since nothing was persisted anywhere.
 export const CRON_JOBS: CronJobInfo[] = [
   { jobNames: ["revalidate-fx"], path: "/api/revalidate-fx", schedule: "0 3 * * *  (daily, 03:00 UTC)", description: "Forces an FX rate cache refresh — a freshness floor, not the main mechanism (15min L2 cache already does most of the work)." },
-  { jobNames: ["official-calendar-sync", "calendar-gap-detection", "cpi-pbs-sync", "trade-balance-sync", "fx-reserves-sync", "sbp-actual-value-sync", "lsm-pbs-sync", "lsm-yoy-sync", "notification-worker", "sbp-freshness-audit", "post-release-verification", "event-triggered-intelligence"], path: "/api/cron/sync-economic-calendar", schedule: "*/15 * * * *  (every 15 min, GitHub Actions — primary) + 0 18 * * *  (daily safety net, Vercel)", description: "Scheduler-agnostic sync pipeline: official calendar reconciliation, gap detection, SBP EasyData + LSM YoY actual-value sync, notification drain. Primary trigger: GitHub Actions (.github/workflows/sync-economic-calendar.yml) every 15 minutes — detects new SBP/PBS data within ~15 min of publication. Vercel cron (18:00 UTC daily) is a safety net. Each trigger logs to sync_trigger_log with its scheduler identity." },
+  { jobNames: ["official-calendar-sync", "calendar-gap-detection", "cpi-pbs-sync", "trade-balance-sync", "fx-reserves-sync", "netliquidreserves-ingestion", "sbp-actual-value-sync", "lsm-pbs-sync", "lsm-yoy-sync", "notification-worker", "sbp-freshness-audit", "post-release-verification", "event-triggered-intelligence"], path: "/api/cron/sync-economic-calendar", schedule: "0 7,12,14,18 * * *  (four daily Vercel crons — primary) + */15 * * * *  (GitHub Actions — supplementary; GitHub runs it only ~2-3 times a day)", description: "Scheduler-agnostic sync pipeline: official calendar reconciliation, gap detection, PBS CPI/trade/LSM, SBP Forex_Arch FX reserves (calendar event + ledger, step 5b), SBP EasyData actual-value release (reads the ledger the local runner writes), notification drain, freshness audit, post-release verification. Primary: four daily Vercel crons (07:00, 12:00, 14:00, 18:00 UTC — after the 03:00 UTC local SBP run and around SBP/PBS afternoon publications). GitHub Actions (.github/workflows/sync-economic-calendar.yml, */15) adds runs when GitHub schedules them; overlapping runs are safe (per-series release lock, ledger writes only changed periods). Each trigger logs to sync_trigger_log with its scheduler identity." },
   { jobNames: ["notification-worker-safety-net"], path: "/api/cron/process-notification-jobs", schedule: "0 20 * * *  (daily, 20:00 UTC)", description: "Safety-net sweep for any notification job the calendar sync's inline drain missed." },
   { jobNames: ["weekly-intelligence"], path: "/api/cron/weekly-intelligence", schedule: "0 6 * * 1  (Mondays, 06:00 UTC, Vercel — primary) + 0 12 * * 1  (Mondays, 12:00 UTC, GitHub Actions — safety net)", description: "Computes Health Score + Recession/Default probabilities once, stores the snapshot the homepage reads. Idempotent — a duplicate invocation in the same ISO week is rejected by a DB constraint and logged as 'skipped', not an error. GitHub Actions safety net (.github/workflows/weekly-intelligence.yml) added by PEIC v2.3 after the audit found this was the only cron job without GitHub Actions redundancy." },
   { jobNames: ["sbp-local-ingestion"], path: "npm run ingest:sbp (scripts/ingestSbp.ts)", schedule: "Local machine, Windows Task Scheduler — see docs/local-ingestion-setup.md", description: "Institutional Data Core Wave 1: SBP EasyData is Cloudflare-blocked from Vercel/GitHub Actions/Supabase Edge Functions (confirmed by direct testing), so ingestion runs from a machine that can actually reach it, writing to raw_observations/canonical_observations (migration 0050). The dashboard's render path reads only from canonical_observations — never SBP EasyData directly. Execution environment is explicitly temporary; the command and its logic are unchanged when it moves to a VPS/cron later." },
