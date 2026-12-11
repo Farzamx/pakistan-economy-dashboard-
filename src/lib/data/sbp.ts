@@ -8,7 +8,7 @@ import { dedupeInFlight, getFresh, getStale, setCache } from "@/lib/memoryCache"
 import { canonicalIndicatorKey, FOOD_INFLATION_URBAN_INDICATOR_KEY, M2_YOY_GROWTH_INDICATOR_KEY } from "@/lib/data/canonicalResolutionConfig";
 import { getCanonicalSbpHistory } from "@/lib/data/sbpCanonicalStore";
 import { sbpTransportGet } from "@/lib/data/sbpTransport";
-import { evaluateFreshness, type FreshnessResult } from "@/lib/freshness/freshnessEngine";
+import { evaluateFreshness, type FreshnessEvidence, type FreshnessResult } from "@/lib/freshness/freshnessEngine";
 import { getSbpSeriesDefinition } from "@/lib/freshness/seriesRegistry";
 import {
   fallbackCoreInflation,
@@ -1141,7 +1141,7 @@ function withSourceStatus(key: SbpIndicatorKey, result: SbpIndicatorResult | Sbp
  * recomputes freshness for the new date without introducing another
  * freshness algorithm.
  */
-export function evaluateSbpFreshness(key: SbpIndicatorKey, meta: SbpMetaBase, now: Date = new Date()): FreshnessResult {
+export function evaluateSbpFreshness(key: SbpIndicatorKey, meta: SbpMetaBase, now: Date = new Date(), evidence?: FreshnessEvidence): FreshnessResult {
   return evaluateFreshness(
     {
       observationPeriod: meta.observationDate ?? null,
@@ -1152,7 +1152,7 @@ export function evaluateSbpFreshness(key: SbpIndicatorKey, meta: SbpMetaBase, no
       vintage: meta.lastUpdated ?? null,
     },
     getSbpSeriesDefinition(key),
-    { now },
+    { now, evidence },
   );
 }
 

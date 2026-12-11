@@ -106,6 +106,17 @@ export interface SeriesDefinition extends SharedSeriesDefinition {
    * cadenceInterval), keeping the end-to-end tolerance equal to graceDays.
    */
   graceDays: number;
+  /**
+   * Phase 5 (operational reliability): the source's NORMAL publication lag — days between the end of a period and the day
+   * the source publishes it (SBP remittances ~10, current account ~18, LSM ~50). When set (and the cadence has a fixed
+   * interval), the next observation is expected on observationPeriod + cadence interval + publicationLagDays, the series is
+   * "awaiting-release" (healthy) until then, "delayed-release" for delayToleranceDays after it, and "stale" only beyond
+   * that. Without it a monthly series looked "Delayed" every month before its normal release date (9 Dec audit, RC1).
+   * Unset keeps the original cadence + graceDays model exactly.
+   */
+  publicationLagDays?: number;
+  /** Days past the expected publication date that still count as "delayed-release" before "stale" (only with publicationLagDays). */
+  delayToleranceDays?: number;
   /** Whether this provider is known to expose a genuine release_date for its observations. False does not mean "broken" — it means the engine must never fabricate one (e.g. SBP EasyData today). */
   expectsReleaseDate: boolean;
   /** Whether this provider is known to expose its own source_updated_at. */
@@ -168,8 +179,10 @@ export interface FreshnessResult {
   observationPeriod: string | null;
   /** The due date the engine actually evaluated against — calendar-derived when evidence.calendarNextReleaseDate was supplied, otherwise cadence-derived, otherwise null (as-needed with no calendar evidence). */
   expectedPeriodOrDate: string | null;
-  /** Whether expectedPeriodOrDate came from genuine scheduling evidence (calendar) vs cadence arithmetic. Null when there was no due-date estimate at all. */
-  expectedDateSource: "calendar" | "cadence" | null;
+  /** Whether expectedPeriodOrDate came from genuine scheduling evidence (calendar), from cadence plus the series' normal publication lag, or from cadence arithmetic alone. Null when there was no due-date estimate at all. */
+  expectedDateSource: "calendar" | "publication-lag" | "cadence" | null;
+  /** Phase 5: the date after which the series counts as "stale" (publication-lag model only; null otherwise). Operator display. */
+  staleAfter?: string | null;
   ageDays: number | null;
   reasonCode: string;
   reason: string;
@@ -330,10 +343,62 @@ export function evaluateFreshness(
   const ageDays = daysBetween(observation.observationPeriod, now);
   const cadenceIntervalDays = CADENCE_INTERVAL_DAYS[seriesDefinition.cadence];
   const cadenceDueDate = cadenceIntervalDays > 0 ? addDays(observation.observationPeriod, cadenceIntervalDays) : null;
-  const dueDate = evidence.calendarNextReleaseDate ?? cadenceDueDate;
-  const dueDateSource: FreshnessResult["expectedDateSource"] = evidence.calendarNextReleaseDate ? "calendar" : dueDate ? "cadence" : null;
+  // Publication-lag model (Phase 5): the next period ENDS at cadenceDueDate and the source publishes it publicationLagDays
+  // later. Calendar evidence, when supplied, still wins (it is a real scheduled date, not an estimate).
+  const lagDays = seriesDefinition.publicationLagDays;
+  const usesPublicationLag = !evidence.calendarNextReleaseDate && cadenceDueDate !== null && lagDays !== undefined && lagDays >= 0;
+  const publicationDueDate = usesPublicationLag ? addDays(cadenceDueDate, lagDays) : null;
+  const dueDate = evidence.calendarNextReleaseDate ?? publicationDueDate ?? cadenceDueDate;
+  const dueDateSource: FreshnessResult["expectedDateSource"] = evidence.calendarNextReleaseDate
+    ? "calendar"
+    : usesPublicationLag
+      ? "publication-lag"
+      : dueDate
+        ? "cadence"
+        : null;
+  const delayToleranceDays = seriesDefinition.delayToleranceDays ?? 0;
+  const staleAfter = usesPublicationLag && publicationDueDate ? addDays(publicationDueDate, delayToleranceDays) : null;
 
   const today = todayIso(now);
+
+  if (usesPublicationLag && publicationDueDate && cadenceDueDate && !evidence.releaseAlreadyReflected) {
+    // The next period has not even ended yet: the served observation is the newest that can exist.
+    if (today <= cadenceDueDate) {
+      trail.push(`the next period ends ${cadenceDueDate}; the served period ${observation.observationPeriod} is the newest that can exist`);
+      return result({
+        state: "current",
+        seriesId: seriesDefinition.seriesId,
+        observationPeriod: observation.observationPeriod,
+        expectedPeriodOrDate: publicationDueDate,
+        expectedDateSource: "publication-lag",
+        staleAfter,
+        ageDays,
+        reasonCode: "within-cadence-window",
+        reason: "Latest expected observation is present and current.",
+        evidence: trail,
+        delivery,
+      });
+    }
+    // The next period has ended but its normal publication date has not arrived: awaiting publication, not delayed.
+    // Positive evidence that the source already published (knownLatestSourcePeriod) still takes precedence below.
+    const sourceKnownNewer = evidence.knownLatestSourcePeriod && evidence.knownLatestSourcePeriod > observation.observationPeriod;
+    if (today <= publicationDueDate && !sourceKnownNewer) {
+      trail.push(`the next period ended ${cadenceDueDate}; the source normally publishes it about ${lagDays} day(s) later, by ${publicationDueDate}`);
+      return result({
+        state: "awaiting-release",
+        seriesId: seriesDefinition.seriesId,
+        observationPeriod: observation.observationPeriod,
+        expectedPeriodOrDate: publicationDueDate,
+        expectedDateSource: "publication-lag",
+        staleAfter,
+        ageDays,
+        reasonCode: "awaiting-normal-publication",
+        reason: "The next observation is within the source's normal publication lag and has not been published yet.",
+        evidence: trail,
+        delivery,
+      });
+    }
+  }
 
   if (evidence.releaseAlreadyReflected) {
     trail.push("the scheduled release has passed, but this period's value already reflects that outcome (e.g. a policy hold) — not treated as a delay");
@@ -351,7 +416,9 @@ export function evaluateFreshness(
     });
   }
 
-  if (dueDate && today <= dueDate) {
+  // (The publication-lag model has already returned for every on-schedule case above; it only reaches this point past its
+  // due date or with positive evidence of a newer source period, which the checks below must see.)
+  if (dueDate && today <= dueDate && !usesPublicationLag) {
     // <= , not < : the due date itself is still "on schedule", not yet
     // overdue -- overdue means strictly after the expected date.
     trail.push(`next expected release (${dueDate}, ${dueDateSource}) has not occurred yet`);
@@ -489,16 +556,26 @@ export function evaluateFreshness(
   // standard. A calendar-derived due date isn't built by adding the
   // interval, so it consumes none of the total up front -- the full
   // graceDays applies past it.
-  const remainingGraceDays = dueDateSource === "cadence" ? Math.max(0, seriesDefinition.graceDays - cadenceIntervalDays) : seriesDefinition.graceDays;
+  // Publication-lag model: the tolerance past the expected publication date is delayToleranceDays, nothing else.
+  const remainingGraceDays = usesPublicationLag
+    ? delayToleranceDays
+    : dueDateSource === "cadence"
+      ? Math.max(0, seriesDefinition.graceDays - cadenceIntervalDays)
+      : seriesDefinition.graceDays;
   const overdueDays = daysBetween(dueDate, now);
   if (overdueDays <= remainingGraceDays) {
-    trail.push(`expected release window (${dueDate}) has passed by ${overdueDays} day(s), within the remaining ${remainingGraceDays}-day buffer (${seriesDefinition.graceDays}-day total tolerance from the observation period), with no evidence of publication`);
+    trail.push(
+      usesPublicationLag
+        ? `the expected publication date (${dueDate}) has passed by ${overdueDays} day(s), within the ${remainingGraceDays}-day delay tolerance (stale after ${staleAfter}), with no evidence of publication`
+        : `expected release window (${dueDate}) has passed by ${overdueDays} day(s), within the remaining ${remainingGraceDays}-day buffer (${seriesDefinition.graceDays}-day total tolerance from the observation period), with no evidence of publication`,
+    );
     return result({
       state: "delayed-release",
       seriesId: seriesDefinition.seriesId,
       observationPeriod: observation.observationPeriod,
       expectedPeriodOrDate: dueDate,
       expectedDateSource: dueDateSource,
+      staleAfter,
       ageDays,
       reasonCode: "past-due-within-grace",
       reason: "The expected release window has passed but the source has not published the expected observation.",
@@ -507,13 +584,18 @@ export function evaluateFreshness(
     });
   }
 
-  trail.push(`expected release window (${dueDate}) has passed by ${overdueDays} day(s), beyond the remaining ${remainingGraceDays}-day buffer (${seriesDefinition.graceDays}-day total tolerance from the observation period)`);
+  trail.push(
+    usesPublicationLag
+      ? `the expected publication date (${dueDate}) has passed by ${overdueDays} day(s), beyond the ${remainingGraceDays}-day delay tolerance`
+      : `expected release window (${dueDate}) has passed by ${overdueDays} day(s), beyond the remaining ${remainingGraceDays}-day buffer (${seriesDefinition.graceDays}-day total tolerance from the observation period)`,
+  );
   return result({
     state: "stale",
     seriesId: seriesDefinition.seriesId,
     observationPeriod: observation.observationPeriod,
     expectedPeriodOrDate: dueDate,
     expectedDateSource: dueDateSource,
+    staleAfter,
     ageDays,
     reasonCode: "beyond-grace",
     reason: "The observation is materially older than the expected cadence.",

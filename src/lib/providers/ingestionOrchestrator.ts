@@ -50,6 +50,8 @@ export interface OrchestratorOptions {
   maxRetries?: number;
   retryBaseDelayMs?: number;
   concurrency?: number;
+  /** Phase 5: decides whether a fetch error is worth retrying. Default: every error (the original behaviour). A permanent error (wrong content, implausible data) is thrown at once instead of being retried. */
+  isRetryable?: (err: unknown) => boolean;
 }
 
 const DEFAULT_MAX_RETRIES = 2;
@@ -78,6 +80,7 @@ async function fetchWithRetry(
   sinceDate: string | undefined,
   maxRetries: number,
   retryBaseDelayMs: number,
+  isRetryable: (err: unknown) => boolean = () => true,
 ): Promise<NormalizedObservation[]> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -85,6 +88,7 @@ async function fetchWithRetry(
       return await adapter.fetchObservations({ indicatorKey, sinceDate });
     } catch (err) {
       lastErr = err;
+      if (!isRetryable(err)) break;
       if (attempt < maxRetries) {
         const delay = retryBaseDelayMs * (attempt + 1);
         console.warn(`    retry ${attempt + 1}/${maxRetries} for ${indicatorKey} (${adapter.providerId}) in ${delay}ms: ${err instanceof Error ? err.message : String(err)}`);
@@ -92,6 +96,7 @@ async function fetchWithRetry(
       }
     }
   }
+  // Re-throw the original error object (not a copy) so a caller can still classify it (e.g. a SourceFetchError's kind).
   throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
 }
 
@@ -136,7 +141,7 @@ export async function ingestOneSeries(
   const existingByPeriod = new Map(existing.map((r) => [r.observationPeriod, r]));
   const sinceDate = incrementalStartDate(existing);
 
-  const observations = await fetchWithRetry(adapter, indicatorKey, sinceDate, maxRetries, retryBaseDelayMs);
+  const observations = await fetchWithRetry(adapter, indicatorKey, sinceDate, maxRetries, retryBaseDelayMs, options.isRetryable);
 
   for (const obs of observations) {
     const v = validateNormalizedObservation(obs);

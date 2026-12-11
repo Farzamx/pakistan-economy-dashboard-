@@ -31,6 +31,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { ingestManySeries, type IngestJob } from "@/lib/providers/ingestionOrchestrator";
 import { worldBankAdapter, WORLD_BANK_SERIES } from "@/lib/providers/worldBankAdapter";
 import { logCronRun } from "@/lib/cronLogging";
+import { ensureNetworkOrExit } from "@/lib/providers/networkReadiness";
 import { enterScript, runIfEntryPoint } from "@/lib/providers/scriptEntry";
 
 const JOB_NAME = "worldbank-gdp-growth-ingestion";
@@ -54,6 +55,9 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  // Phase 5: wait for the network before the first request (a task launched in a brief wake from standby otherwise
+  // fails unrecorded). After the configuration checks, so a misconfigured run still exits before any network access.
+  await ensureNetworkOrExit(JOB_NAME);
   const supabase = getSupabase();
   const jobs: IngestJob[] = Object.keys(WORLD_BANK_SERIES).map((indicatorKey) => ({ adapter: worldBankAdapter, indicatorKey }));
 

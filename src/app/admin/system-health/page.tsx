@@ -4,7 +4,7 @@ import { getSystemHealthSnapshot } from "@/lib/systemHealth";
 import { formatAge, REMINDER_INTERVAL_HOURS } from "@/lib/ingestionWatchdog";
 import type { IngestionDiagnosis, IngestionHealth, IngestionMonitorJob } from "@/lib/ingestionWatchdog";
 import type { CronRunRecord } from "@/lib/cronLogging";
-import type { SeriesSourceRanking, Recommendation, SyncTriggerRecord } from "@/lib/systemHealth";
+import type { CanonicalFreshnessStatus, SeriesSourceRanking, Recommendation, SyncTriggerRecord } from "@/lib/systemHealth";
 import { RUN_OUTCOME_LABEL, RUN_OUTCOME_ORDER, summarizeRunDetail, type RunOutcomeCategory } from "@/lib/economicCalendar/automation/runOutcomeSummary";
 
 // Internal operational diagnostics — NOT a public page (Production
@@ -28,6 +28,28 @@ const STATUS_DOT: Record<string, string> = {
   unknown: "bg-slate-400",
   overdue: "bg-amber-400",
   "never-run": "bg-rose-400",
+};
+
+const FRESHNESS_DOT: Record<CanonicalFreshnessStatus, string> = {
+  fresh: "bg-emerald-400",
+  "awaiting-publication": "bg-sky-400",
+  delayed: "bg-amber-400",
+  stale: "bg-rose-400",
+  "source-unavailable": "bg-rose-400",
+  "validation-failed": "bg-rose-400",
+  "never-ingested": "bg-slate-400",
+  "ledger-unreadable": "bg-slate-400",
+};
+
+const FRESHNESS_LABEL: Record<CanonicalFreshnessStatus, string> = {
+  fresh: "Fresh",
+  "awaiting-publication": "Awaiting publication",
+  delayed: "Delayed",
+  stale: "Stale",
+  "source-unavailable": "Source unavailable",
+  "validation-failed": "Validation failure",
+  "never-ingested": "Never ingested",
+  "ledger-unreadable": "Ledger unreadable",
 };
 
 const SEVERITY_COLOR: Record<Recommendation["severity"], string> = {
@@ -313,50 +335,52 @@ export default async function SystemHealthPage() {
           return <IngestionHealthCard key={job.ingestionJobName} title={copy.title} description={copy.description} health={health} diagnosis={diagnosis} recentRuns={recentRuns} />;
         })}
 
-        {/* ── Canonical SBP Freshness (Institutional Data Core Wave 1) ──── */}
+        {/* ── Data Freshness (Phase 5: same engine as the public badges, plus the operator detail) ──── */}
         <section>
-          <h2 className="text-lg font-semibold">Canonical SBP Freshness</h2>
+          <h2 className="text-lg font-semibold">Data Freshness</h2>
           <p className="mt-1 text-xs text-slate-500">
-            What canonical_observations actually has for each of the 20 SBP indicators, and how old that is vs. each indicator&apos;s own declared cadence — never a re-query of SBP itself (which is Cloudflare-blocked from every shared cloud/CI network this platform has tested). Populated by the local ingestion runner (<code>npm run ingest:sbp</code>).
+            What canonical_observations holds for each SBP series and the headline FX reserves, judged against each series&apos; normal publication lag. <strong>Awaiting</strong> = the source has not yet reached its normal publication date (nothing to do). <strong>Delayed</strong> = past that date, within tolerance. <strong>Stale</strong> = beyond tolerance. <strong>Source unavailable</strong> = the last ingestion attempt failed. EasyData series are written by the local runner (<code>npm run ingest:sbp</code>); FX reserves by the scheduled sync (step 5b) with the local runner as backstop.
           </p>
           <div className="mt-3 overflow-x-auto rounded-xl border border-white/10">
             <table className="w-full text-left text-sm">
               <thead className="bg-white/[0.03] text-xs uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-4 py-2">Indicator</th>
+                  <th className="px-4 py-2">Series</th>
                   <th className="px-4 py-2">Status</th>
-                  <th className="px-4 py-2">Why</th>
                   <th className="px-4 py-2">Latest Period</th>
-                  <th className="px-4 py-2">Age</th>
-                  <th className="px-4 py-2">SLA Grace</th>
-                  <th className="px-4 py-2">Ingested</th>
+                  <th className="px-4 py-2">Next Expected</th>
+                  <th className="px-4 py-2">Stale After</th>
+                  <th className="px-4 py-2">Last Written</th>
+                  <th className="px-4 py-2">Why</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
                 {snapshot.canonicalSbpFreshness.map((f) => (
                   <tr key={f.indicatorKey}>
-                    <td className="px-4 py-2.5 font-medium">{f.indicatorKey}</td>
+                    <td className="px-4 py-2.5 font-medium">
+                      {f.indicatorKey}
+                      <span className="ml-1 text-xs text-slate-500">({f.frequency})</span>
+                    </td>
                     <td className="px-4 py-2.5">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className={`h-2 w-2 rounded-full ${STATUS_DOT[f.status === "fresh" ? "ok" : f.status === "overdue" ? "overdue" : "never-run"]}`} />
-                        {f.status}
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <span className={`h-2 w-2 rounded-full ${FRESHNESS_DOT[f.status]}`} />
+                        {FRESHNESS_LABEL[f.status]}
                       </span>
                     </td>
+                    <td className="px-4 py-2.5 text-slate-400">
+                      {f.latestObservationPeriod ?? "—"}
+                      {f.ageDays !== null && <span className="ml-1 text-xs text-slate-500">({f.ageDays}d)</span>}
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-400">{f.freshness?.expectedPeriodOrDate ?? "—"}</td>
+                    <td className="px-4 py-2.5 text-slate-400">{f.freshness?.staleAfter ?? "—"}</td>
+                    <td className="px-4 py-2.5 text-slate-400 text-xs">{fmt(f.vintage)}</td>
                     <td className="px-4 py-2.5 text-xs">
-                      {f.status !== "overdue" ? (
-                        <span className="text-slate-500">—</span>
-                      ) : f.ingestionStatus === "failing" ? (
-                        <span className="text-rose-400" title={f.lastIngestionError ?? undefined}>ingestion failing</span>
-                      ) : f.ingestionStatus === "ok" ? (
-                        <span className="text-amber-400">SBP hasn&apos;t published newer data</span>
+                      {f.ingestionStatus === "failing" ? (
+                        <span className="text-rose-400" title={f.lastIngestionError ?? undefined}>last ingestion attempt failed{f.lastIngestionError ? `: ${f.lastIngestionError}` : ""}</span>
                       ) : (
-                        <span className="text-slate-500">no recent ingestion attempt recorded</span>
+                        <span className="text-slate-500">{f.freshness?.reason ?? (f.status === "ledger-unreadable" ? "the ledger could not be read" : "no observation ingested")}</span>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-slate-400">{f.latestObservationPeriod ?? "—"}</td>
-                    <td className="px-4 py-2.5 text-slate-400">{f.ageDays !== null ? `${f.ageDays}d` : "—"}</td>
-                    <td className="px-4 py-2.5 text-slate-400">{f.slaGraceDays}d ({f.frequency})</td>
-                    <td className="px-4 py-2.5 text-slate-400 text-xs">{fmt(f.vintage)}</td>
                   </tr>
                 ))}
               </tbody>

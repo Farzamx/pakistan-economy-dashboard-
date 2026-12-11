@@ -10,6 +10,7 @@
 //   3. PBS CPI/Core PDF sync   — primary for CPI + Core (PDF, published 1st of M+1)
 //   4. PBS Trade Balance sync  — primary for trade-balance (advance Excel, 16th–18th of M+1)
 //   5. FX Reserves sync        — SBP Forex_Arch.xlsx (weekly net SBP reserves)
+//   5b. FX Reserves ledger     — the same file into canonical_observations (server-side; Phase 5)
 //   6. SBP EasyData + PBS SPI  — EasyData for all monthly series (CPI/Core skipped if already synced)
 //   7. LSM sync                — PBS WordPress primary → EasyData fallback
 //   8. Notification worker     — drains jobs created by steps 3-7's DB trigger
@@ -55,6 +56,8 @@ import { auditSbpFreshness, type FreshnessAuditEntry } from "@/lib/data/sbpFresh
 import { verifyRecentReleases, type VerificationEntry } from "@/lib/economicCalendar/automation/postReleaseVerification";
 import { SERIES_PUBLICATION_META } from "@/lib/economicCalendar/seriesPublicationConfig";
 import { runWeeklyIntelligenceCycle } from "@/lib/weeklyIntelligenceCompute";
+import { FX_RESERVES_LEDGER_JOB_NAME, syncFxReservesLedger, type FxReservesLedgerResult } from "@/lib/economicCalendar/automation/fxReservesLedgerSync";
+import { createPublicDataClient } from "@/lib/supabase/publicDataClient";
 
 export interface JobSummaryEntry {
   jobName: string;
@@ -74,6 +77,8 @@ export interface PipelineResult {
   tradeBalanceResults: SyncResult[];
   /** FX reserves from SBP Forex_Arch.xlsx (Step 5). */
   fxReservesResult: SyncResult | null;
+  /** Server-side FX reserves ledger ingestion (Step 5b, Phase 5) — see fxReservesLedgerSync.ts. */
+  fxReservesLedger: FxReservesLedgerResult | null;
   /** EasyData + PBS SPI sync results (Step 6). CPI/Core are skipped if already synced by PBS. */
   syncResults: SyncResult[];
   /** LSM result — PBS primary used when available, EasyData fallback otherwise (Step 7). */
@@ -110,6 +115,7 @@ export async function runSyncPipeline(meta: TriggerMeta): Promise<PipelineResult
   let cpiPbsResults: SyncResult[] = [];
   let tradeBalanceResults: SyncResult[] = [];
   let fxReservesResult: SyncResult | null = null;
+  let fxReservesLedger: FxReservesLedgerResult | null = null;
   let syncResults: SyncResult[] = [];
   let lsmResult: SyncResult | null = null;
   let notifications: JobProcessingSummary[] = [];
@@ -199,6 +205,22 @@ export async function runSyncPipeline(meta: TriggerMeta): Promise<PipelineResult
       const detail = err instanceof Error ? err.message : String(err);
       await logCronRun("fx-reserves-sync", stepStart, "failure", detail);
       jobsSummary.push({ jobName: "fx-reserves-sync", status: "failure", durationMs: Date.now() - stepStart.getTime(), detail });
+    }
+  }
+
+  // ── Step 5b: FX reserves into the ledger (server-side; Phase 5) ────────────
+  // The headline FX-reserves figure reads canonical_observations, which only the laptop used to write. See
+  // fxReservesLedgerSync.ts. Logged under the job the existing watchdog monitors; a source outage is "skipped", not success.
+  {
+    const stepStart = new Date();
+    try {
+      fxReservesLedger = await syncFxReservesLedger({ supabase: createPublicDataClient(), internalSecret: workerSecret });
+      await logCronRun(FX_RESERVES_LEDGER_JOB_NAME, stepStart, fxReservesLedger.status, fxReservesLedger.detail);
+      jobsSummary.push({ jobName: FX_RESERVES_LEDGER_JOB_NAME, status: fxReservesLedger.status, durationMs: Date.now() - stepStart.getTime(), detail: fxReservesLedger.detail });
+    } catch (err) {
+      const detail = `cloud:unexpected-error: ${err instanceof Error ? err.message : String(err)}`;
+      await logCronRun(FX_RESERVES_LEDGER_JOB_NAME, stepStart, "failure", detail);
+      jobsSummary.push({ jobName: FX_RESERVES_LEDGER_JOB_NAME, status: "failure", durationMs: Date.now() - stepStart.getTime(), detail });
     }
   }
 
@@ -387,6 +409,7 @@ export async function runSyncPipeline(meta: TriggerMeta): Promise<PipelineResult
     cpiPbsResults,
     tradeBalanceResults,
     fxReservesResult,
+    fxReservesLedger,
     syncResults,
     lsmResult,
     notifications,

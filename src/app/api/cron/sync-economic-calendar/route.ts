@@ -79,6 +79,7 @@ export async function GET(request: Request) {
     cpiPbsResults: result.cpiPbsResults,
     tradeBalanceResults: result.tradeBalanceResults,
     fxReservesResult: result.fxReservesResult,
+    fxReservesLedger: result.fxReservesLedger,
     results: result.syncResults,
     lsmResult: result.lsmResult,
     notifications: result.notifications,
