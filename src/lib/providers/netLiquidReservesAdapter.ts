@@ -61,6 +61,7 @@
 import * as XLSX from "xlsx";
 import type { NormalizedObservation, ProviderAdapter } from "./providerAdapter";
 import { sbpTransportGetBinary } from "@/lib/data/sbpTransport";
+import { SourceFetchError, classifySourceError, kindForHttpStatus } from "./sourceFetchError";
 import { FOREX_ARCH_URL, parseFxReservesSheetHistory, type FxReservesWeeklyRow } from "@/lib/economicCalendar/automation/syncFxReservesFromSbpExcel";
 
 /**
@@ -112,7 +113,11 @@ export async function fetchNetLiquidReservesSeries(): Promise<NormalizedObservat
 
   const workbook = XLSX.read(body, { type: "buffer" });
   const history: FxReservesWeeklyRow[] = parseFxReservesSheetHistory(workbook);
+  return normalizeNetLiquidReservesRows(history);
+}
 
+/** The one mapping from parsed Forex_Arch rows to ledger observations — shared by the curl (laptop) and fetch (cloud) adapters. */
+export function normalizeNetLiquidReservesRows(history: FxReservesWeeklyRow[]): NormalizedObservation[] {
   const sourceUpdatedAt = null; // never exposed by this source -- see file header
   const releaseDate = null; // never exposed by this source -- see file header
   const sourceReference = buildNetLiquidReservesSourceReference();
@@ -131,6 +136,54 @@ export async function fetchNetLiquidReservesSeries(): Promise<NormalizedObservat
     sourceReference,
     methodology: null,
   }));
+}
+
+/**
+ * Phase 5: the same file fetched with the platform's own fetch(), for server-side scheduled ingestion. www.sbp.org.pk (unlike
+ * easydata.sbp.org.pk) answers cloud hosts: the calendar pipeline's fx-reserves-sync has read this exact file from Vercel and
+ * GitHub Actions every run. Every failure is a SourceFetchError with a kind, so the caller can tell "SBP unreachable" from
+ * "SBP answered wrongly". Observations dated after `today` are refused outright (never stored, never retried).
+ */
+export async function fetchNetLiquidReservesSeriesCloud(
+  fetchImpl: typeof fetch = fetch,
+  today: string = new Date().toISOString().slice(0, 10),
+): Promise<NormalizedObservation[]> {
+  let res: Response;
+  try {
+    res = await fetchImpl(FOREX_ARCH_URL, { cache: "no-store", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  } catch (err) {
+    const kind = classifySourceError(err);
+    throw new SourceFetchError(kind === "invalid-response" ? "network" : kind, `Forex_Arch.xlsx request failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  if (!res.ok) throw new SourceFetchError(kindForHttpStatus(res.status), `Forex_Arch.xlsx returned HTTP ${res.status}`, res.status);
+  const body = Buffer.from(await res.arrayBuffer());
+  if (!looksLikeXlsx(body)) {
+    throw new SourceFetchError("invalid-response", `Forex_Arch.xlsx response is not an XLSX file (first bytes ${body.subarray(0, 4).toString("hex")})`);
+  }
+  let history: FxReservesWeeklyRow[];
+  try {
+    history = parseFxReservesSheetHistory(XLSX.read(body, { type: "buffer" }));
+  } catch (err) {
+    throw new SourceFetchError("invalid-response", `Forex_Arch.xlsx could not be parsed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  if (history.length === 0) throw new SourceFetchError("invalid-response", "Forex_Arch.xlsx contained no weekly observations");
+  const future = history.filter((r) => r.weekEndingDate > today);
+  if (future.length > 0) {
+    throw new SourceFetchError("invalid-response", `Forex_Arch.xlsx has ${future.length} observation(s) dated after ${today} (first ${future[0].weekEndingDate}) — refused`);
+  }
+  return normalizeNetLiquidReservesRows(history);
+}
+
+export function createCloudNetLiquidReservesAdapter(fetchImpl: typeof fetch = fetch, today?: string): ProviderAdapter {
+  return {
+    providerId: NET_LIQUID_RESERVES_PROVIDER_ID,
+    async fetchObservations({ indicatorKey }) {
+      if (indicatorKey !== NET_LIQUID_RESERVES_INDICATOR_KEY) {
+        throw new SourceFetchError("invalid-response", `cloud netLiquidReservesAdapter: unsupported indicatorKey "${indicatorKey}"`);
+      }
+      return fetchNetLiquidReservesSeriesCloud(fetchImpl, today);
+    },
+  };
 }
 
 export const netLiquidReservesAdapter: ProviderAdapter = {
