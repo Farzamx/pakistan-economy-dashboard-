@@ -81,6 +81,50 @@ const SBP_GRACE_OVERRIDE_DAYS: Partial<Record<SbpIndicatorKey, number>> = {
   lsm: 75,
 };
 
+// Phase 5 (operational reliability): each series' NORMAL publication lag — days between the end of a period and SBP
+// publishing it — so a value is "awaiting release" (healthy) until its normal publication date instead of "Delayed" every
+// month (9 Dec 2026 freshness audit, RC1). Values are taken from the ledger's own first-ingest timestamps (raw_observations,
+// audited 9 Dec) rounded UP by a couple of days, never down:
+//   remittances: Jul→12 Aug, Aug→10 Sep, Oct→10 Nov, Nov→10 Dec                          → 12
+//   current account / trade / exports / imports / FDI (BoP release): Oct→18 Nov           → 19
+//   REER ~18; monthly reserves (foreignReserves, netBankReserves) ~20                      → 20 / 22
+//   CPI / core / WPI (PBS publishes the 1st business day; SBP EasyData within ~4 days)     → 6
+//   USD/PKR monthly average: Nov present by 10 Dec                                         → 10
+//   LSM: Sep→16–21 Nov (~50 days)                                                          → 55
+//   M2 / private credit (weekly, Friday position): 27 Nov ingested 8 Dec (~11 days)        → 12
+// As-needed series (policy rate, T-bill, PIB) have no fixed interval, so a lag does not apply; fiscalBalance (annual) has no
+// verified publication date for the full fiscal year and keeps the original graceDays model.
+const SBP_PUBLICATION_LAG_DAYS: Partial<Record<SbpIndicatorKey, number>> = {
+  remittances: 12,
+  currentAccount: 19,
+  tradeBalance: 19,
+  exports: 19,
+  imports: 19,
+  fdiInflows: 19,
+  reer: 20,
+  foreignReserves: 22,
+  netBankReserves: 22,
+  cpiInflation: 6,
+  coreInflation: 6,
+  wpiInflation: 6,
+  usdPkr: 10,
+  lsm: 55,
+  moneySupplyM2: 12,
+  privateCreditGrowth: 12,
+};
+
+/** Days past the expected publication date that are still "Delayed" before a series becomes "Stale" (publication-lag model only). */
+const DELAY_TOLERANCE_DAYS: Partial<Record<ReleaseCadence, number>> = {
+  weekly: 7,
+  monthly: 10,
+};
+
+/** The publication-lag fields for one series, or {} (original model) when no lag is declared. Exported for tests and systemHealth. */
+export function publicationLagFields(lagDays: number | undefined, cadence: ReleaseCadence): Pick<SeriesDefinition, "publicationLagDays" | "delayToleranceDays"> {
+  if (lagDays === undefined) return {};
+  return { publicationLagDays: lagDays, delayToleranceDays: DELAY_TOLERANCE_DAYS[cadence] ?? 0 };
+}
+
 // USD/PKR, being a genuine tradeable FX rate (not merely SBP's own reported
 // mid-rate print), is the one SBP-sourced indicator with a real market
 // session — every other SBP indicator is a statistical release with no
@@ -109,6 +153,7 @@ function sbpSeriesDefinition(key: SbpIndicatorKey): SeriesDefinition {
     provider: SBP_EASYDATA_PROVIDER_ID,
     cadence,
     graceDays: SBP_GRACE_OVERRIDE_DAYS[key] ?? CADENCE_GRACE_DAYS[cadence],
+    ...publicationLagFields(SBP_PUBLICATION_LAG_DAYS[key], cadence),
     marketType: SBP_MARKET_TYPE[key],
     expectsReleaseDate: SBP_EXPECTS_RELEASE_DATE,
     expectsSourceUpdatedAt: SBP_EXPECTS_SOURCE_UPDATED_AT,
@@ -125,6 +170,7 @@ const EXTRA_SERIES_DEFINITIONS: Record<string, SeriesDefinition> = {
     provider: SBP_EASYDATA_PROVIDER_ID,
     cadence: "monthly",
     graceDays: CADENCE_GRACE_DAYS.monthly,
+    ...publicationLagFields(SBP_PUBLICATION_LAG_DAYS.cpiInflation, "monthly"),
     expectsReleaseDate: SBP_EXPECTS_RELEASE_DATE,
     expectsSourceUpdatedAt: SBP_EXPECTS_SOURCE_UPDATED_AT,
   },
@@ -133,6 +179,7 @@ const EXTRA_SERIES_DEFINITIONS: Record<string, SeriesDefinition> = {
     provider: SBP_EASYDATA_PROVIDER_ID,
     cadence: "weekly",
     graceDays: CADENCE_GRACE_DAYS.weekly,
+    ...publicationLagFields(SBP_PUBLICATION_LAG_DAYS.moneySupplyM2, "weekly"),
     expectsReleaseDate: SBP_EXPECTS_RELEASE_DATE,
     expectsSourceUpdatedAt: SBP_EXPECTS_SOURCE_UPDATED_AT,
   },
@@ -152,6 +199,8 @@ const EXTRA_SERIES_DEFINITIONS: Record<string, SeriesDefinition> = {
     provider: FX_RESERVES_PROVIDER_ID,
     cadence: "weekly",
     graceDays: CADENCE_GRACE_DAYS.weekly,
+    // Friday position, published by SBP the following week (Thursday/Friday): ~7 days.
+    ...publicationLagFields(7, "weekly"),
     expectsReleaseDate: false,
     expectsSourceUpdatedAt: false,
   },
