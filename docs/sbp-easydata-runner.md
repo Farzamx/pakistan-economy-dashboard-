@@ -11,7 +11,7 @@ unchanged and remains the production mechanism and, after any switch-over, the f
 | Mode | Command | Job name in `cron_run_log` | What it does | SBP requests |
 |---|---|---|---|---|
 | Sweep (existing) | `npx tsx scripts/ingestSbp.ts` | `sbp-local-ingestion` | Fetches every SBP series' `/data`, writes only changed periods, then records "data" publication evidence per series | ~22 per run, 5 in parallel |
-| Targeted (new) | `npx tsx scripts/ingestSbp.ts --targeted` | `sbp-publication-check` | Reads the ledger and the publication registry; asks SBP `/meta` ("Available Upto") only for series that can have news; ingests exactly the series SBP has published beyond the ledger; verifies the ledger reached that period | 0–10, typically 2–6, 2.5 s apart |
+| Targeted (new) | `npx tsx scripts/ingestSbp.ts --targeted` | `sbp-publication-check` | Reads the ledger and the publication registry; asks SBP `/meta` ("Available Upto") only for series that can have news; ingests exactly the series SBP has published beyond the ledger; verifies the ledger reached that period | at most 6 series per run (highest priority first; the rest wait for the next run, unrecorded): worst case 24 requests, typically 2–6, 2.5 s apart |
 
 Both accept `--only=label1,label2` (labels as in the script, e.g. `remittances,currentAccount`) for manual recovery.
 
@@ -92,6 +92,29 @@ step is a separate release decision.
 
 **Schedule.** Targeted runs daily at 10:30, 14:30, 18:30 and 22:30 PKT; the sweep stays daily at 08:00 PKT. That is about
 22 + 4×(2–6) SBP requests a day, spread out.
+
+## 4b. Option B — first authenticated test on GitHub (Staging only)
+
+The workflow `.github/workflows/sbp-runner-staging-test.yml` is for this test only.
+
+- **What runs it:** pushing `.github/sbp-runner-staging-test/request.txt` to the Phase 6 branch. The file holds 1–6
+  comma-separated series labels. There is no schedule and no manual dispatch, and pushing the workflow file itself does
+  not run it.
+- **Where it runs:** `windows-latest`, using Windows' own `curl.exe`.
+- **What it does:** a targeted run, then a repeat run that must write nothing.
+- **Safety:**
+  - it refuses to start unless the Supabase URL **and** the anon key's own `ref` claim are the Staging project's;
+  - it reads secrets from the GitHub Environment `sbp-runner`;
+  - runs queue instead of overlapping, and the job is killed at 30 minutes.
+
+Environment secrets (exact names, read by the runner code):
+
+| Secret | Value (Staging) | Where to find it |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://<staging-ref>.supabase.co` | Supabase dashboard → Staging project → Project Settings → API |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the Staging **legacy anon** key (a JWT) | same page, "Legacy API keys" → `anon` `public` |
+| `NOTIFICATION_WORKER_SECRET` | the Staging `notification_worker` secret | Supabase dashboard → **Staging** project → SQL editor: `select value from public.internal_secrets where key = 'notification_worker';` (copy it straight into the GitHub form; do not save it anywhere else) |
+| `SBP_EASYDATA_API_KEY` | the SBP EasyData API key | the EasyData portal account (the same key the laptop uses; SBP has no "Staging" key) |
 
 ## 5. Credentials
 
