@@ -129,17 +129,18 @@ describe("SBP Production workflow — Production guard and secrets", () => {
 });
 
 describe("temporary Staging test artifacts are gone (Phase 6 pre-production cleanup)", () => {
-  it("the one-off Staging test workflow and its request-file trigger are not in what will be merged", () => {
+  it("the one-off Staging test workflow, its request-file trigger and the unauthenticated runner probe are not in what will be merged", () => {
     expect(fs.existsSync(path.join(WF_DIR, "sbp-runner-staging-test.yml"))).toBe(false);
     expect(fs.existsSync(path.join(ROOT, ".github", "sbp-runner-staging-test"))).toBe(false);
+    expect(fs.existsSync(path.join(WF_DIR, "sbp-easydata-runner-probe.yml"))).toBe(false);
   });
 
-  it("no workflow uses the Staging test environment or its request file; no workflow that receives secrets triggers on the Phase 6 branch; only this workflow uses sbp-production", () => {
+  it("no workflow uses the Staging test environment or its request file; no workflow names the Phase 6 branch; only this workflow uses sbp-production", () => {
     for (const f of fs.readdirSync(WF_DIR).filter((n) => /\.ya?ml$/.test(n))) {
       const text = fs.readFileSync(path.join(WF_DIR, f), "utf8");
       expect(text, f).not.toMatch(/environment:\s*sbp-runner\b|sbp-runner-staging-test/);
-      // The unauthenticated reachability probe (no secrets, permissions: {}) may keep its branch trigger; a secret-bearing workflow may not.
-      if (/secrets\./.test(text)) expect(text, f).not.toMatch(/feat\/phase6-sbp-autonomous-ingestion/);
+      // No workflow may trigger on (or otherwise name) the Phase 6 feature branch once merged; the one-off probe is gone too.
+      expect(text, f).not.toMatch(/feat\/phase6-sbp-autonomous-ingestion/);
       if (f !== path.basename(PROD_FILE)) expect(text, f).not.toMatch(/sbp-production/);
     }
   });
