@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-16"?>
+<!--
+  PEIC - SBP Publication Check  ·  Windows Task Scheduler definition  ·  Phase 6
+
+  STATUS: A TEMPLATE IN THE REPOSITORY. IT IS NOT REGISTERED ANYWHERE. Nothing runs on a schedule because this file exists.
+  The two {{PLACEHOLDERS}} must be rendered first (docs/sbp-easydata-runner.md, "Install"). It needs migration 0066 on the
+  target database; without it the run logs "registry not deployed" and makes no SBP request beyond the ledger read.
+
+  WHAT IT DOES. scripts/ingestSbp.ts in targeted mode (the "targeted" flag in Arguments below): reads the ledger and the source-publication registry, asks SBP's /meta endpoint
+  ("Available Upto") only for series that can have news (never checked, a published period not yet ingested, as-needed series,
+  in their publication window, or not checked successfully for 20 h), then ingests exactly the series SBP has published beyond
+  the ledger, and verifies the ledger reached that period. Typical run: 2-6 SBP requests, 2.5 s apart; it stops on the first
+  403/429 (SBP's edge rate-limits bursts; measured 12 Dec: ~28 back-to-back requests -> blocked for <45 min).
+
+  It COMPLEMENTS the existing "PEIC SBP Ingestion" task (the daily full sweep, job sbp-local-ingestion), which stays as it is.
+  This task logs as job sbp-publication-check.
+
+  WHEN IT RUNS (PKT, UTC+5): every day at 10:30, 14:30, 18:30 and 22:30. SBP publishes during Pakistani office hours; the
+  22:30 run catches late-evening refreshes before the next morning's sweep. About 120 runs a month.
+
+  OVERLAP. MultipleInstancesPolicy=IgnoreNew stops this task starting twice; the script's host lock
+  (%TEMP%\peic-sbp-easydata-runner.lock, shared with the sweep) makes a run that finds the sweep in progress log "skipped" and
+  exit 0. The script stops itself after 25 min; the execution limit below (30 min) is the outer bound.
+  RETRIES. No RestartOnFailure: the next trigger is at most 12 h away, and repeating a request into a rate limit makes it worse.
+-->
+<Task version="1.3" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Description>Phase 6: SBP EasyData targeted publication check + recovery ingestion via scripts/ingestSbp.ts --targeted. Daily 10:30, 14:30, 18:30, 22:30 PKT.</Description>
+    <URI>\PEIC - SBP Publication Check</URI>
+  </RegistrationInfo>
+  <Principals>
+    <Principal id="Author">
+      <LogonType>InteractiveToken</LogonType>
+    </Principal>
+  </Principals>
+  <Settings>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <ExecutionTimeLimit>PT30M</ExecutionTimeLimit>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <WakeToRun>true</WakeToRun>
+    <IdleSettings>
+      <Duration>PT10M</Duration>
+      <WaitTimeout>PT1H</WaitTimeout>
+      <StopOnIdleEnd>true</StopOnIdleEnd>
+      <RestartOnIdle>false</RestartOnIdle>
+    </IdleSettings>
+    <UseUnifiedSchedulingEngine>true</UseUnifiedSchedulingEngine>
+  </Settings>
+  <Triggers>
+    <CalendarTrigger>
+      <StartBoundary>2026-12-14T10:30:00+05:00</StartBoundary>
+      <ScheduleByWeek>
+        <WeeksInterval>1</WeeksInterval>
+        <DaysOfWeek>
+          <Sunday />
+          <Monday />
+          <Tuesday />
+          <Wednesday />
+          <Thursday />
+          <Friday />
+          <Saturday />
+        </DaysOfWeek>
+      </ScheduleByWeek>
+    </CalendarTrigger>
+    <CalendarTrigger>
+      <StartBoundary>2026-12-14T14:30:00+05:00</StartBoundary>
+      <ScheduleByWeek>
+        <WeeksInterval>1</WeeksInterval>
+        <DaysOfWeek>
+          <Sunday />
+          <Monday />
+          <Tuesday />
+          <Wednesday />
+          <Thursday />
+          <Friday />
+          <Saturday />
+        </DaysOfWeek>
+      </ScheduleByWeek>
+    </CalendarTrigger>
+    <CalendarTrigger>
+      <StartBoundary>2026-12-14T18:30:00+05:00</StartBoundary>
+      <ScheduleByWeek>
+        <WeeksInterval>1</WeeksInterval>
+        <DaysOfWeek>
+          <Sunday />
+          <Monday />
+          <Tuesday />
+          <Wednesday />
+          <Thursday />
+          <Friday />
+          <Saturday />
+        </DaysOfWeek>
+      </ScheduleByWeek>
+    </CalendarTrigger>
+    <CalendarTrigger>
+      <StartBoundary>2026-12-14T22:30:00+05:00</StartBoundary>
+      <ScheduleByWeek>
+        <WeeksInterval>1</WeeksInterval>
+        <DaysOfWeek>
+          <Sunday />
+          <Monday />
+          <Tuesday />
+          <Wednesday />
+          <Thursday />
+          <Friday />
+          <Saturday />
+        </DaysOfWeek>
+      </ScheduleByWeek>
+    </CalendarTrigger>
+  </Triggers>
+  <Actions Context="Author">
+    <Exec>
+      <Command>{{NODE_EXE}}</Command>
+      <Arguments>"{{REPO_DIR}}\node_modules\tsx\dist\cli.mjs" "{{REPO_DIR}}\scripts\ingestSbp.ts" --targeted</Arguments>
+      <WorkingDirectory>{{REPO_DIR}}</WorkingDirectory>
+    </Exec>
+  </Actions>
+</Task>
