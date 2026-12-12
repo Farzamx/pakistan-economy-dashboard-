@@ -23,7 +23,7 @@ import { assertEnvIsolated } from "@/lib/testUtils/productionIsolation";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { SourceRequestGate } from "@/lib/sourcePublication/sbpRunPlan";
-import { EXTRA_SERIES_KEYS, ingestSeries, parseOnly, parseRunMode, type IngestibleSeries } from "./ingestSbp";
+import { EXTRA_SERIES_KEYS, PUBLICATION_CHECK_JOB_NAME, expectedTargetRefusal, ingestSeries, parseOnly, parseRunMode, type IngestibleSeries } from "./ingestSbp";
 
 // Phase F.2b-S: importing ./ingestSbp is now inert (its start-up sits behind runIfEntryPoint()), so this file
 // needs none of the protection Phase F.2b-R had to add here — the `process.exit` stub and the explanatory block
@@ -288,5 +288,61 @@ describe("Phase 6 — runner safety (edge refusal, duplicates, revisions, run mo
     const sbpSource = readFileSync(path.resolve(__dirname, "../src/lib/data/sbp.ts"), "utf8");
     expect(sbpSource).toContain(`FOOD_INFLATION_URBAN_SERIES_KEY = "${EXTRA_SERIES_KEYS.foodInflationUrban}"`);
     expect(sbpSource).toContain(`M2_YOY_GROWTH_SERIES_KEY = "${EXTRA_SERIES_KEYS.moneySupplyM2YoyGrowth}"`);
+  });
+});
+
+// Phase 6 (G1): the in-script second layer of the Production guard. The workflow runs scripts/verifyRunnerTarget.ts first; this
+// check inside ingestSbp.ts runs again before the lock, the worker-secret check and any network call, so a workflow edit that
+// drops the guard step still cannot point a declared-Production run at another project.
+describe("expectedTargetRefusal — PEIC_EXPECTED_SUPABASE_REF (Phase 6 G1)", () => {
+  const b64url = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const fakeJwt = (claims: Record<string, unknown>) => `${b64url({ alg: "HS256" })}.${b64url(claims)}.ZmFrZQ`;
+  const PROD = "jmephdhyglbsetdthgby";
+  const STG = "gtqxrqgwrmcvamhkbpvi";
+  const prodEnv = (o: Record<string, string | undefined> = {}) => ({
+    PEIC_EXPECTED_SUPABASE_REF: PROD,
+    NEXT_PUBLIC_SUPABASE_URL: `https://${PROD}.supabase.co`,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: fakeJwt({ ref: PROD, role: "anon" }),
+    NOTIFICATION_WORKER_SECRET: "fake-worker-value",
+    SBP_EASYDATA_API_KEY: "fake-sbp-value",
+    ...o,
+  });
+
+  it("is inert when no target is declared (the laptop and the Staging test runner keep their existing behaviour)", () => {
+    expect(expectedTargetRefusal({})).toBeNull();
+    expect(expectedTargetRefusal({ PEIC_EXPECTED_SUPABASE_REF: "  ", NEXT_PUBLIC_SUPABASE_URL: `https://${STG}.supabase.co` })).toBeNull();
+  });
+
+  it("accepts a complete, matching Production environment", () => {
+    expect(expectedTargetRefusal(prodEnv())).toBeNull();
+  });
+
+  it("refuses Staging values, a service-role key, a missing secret and an unknown declared ref", () => {
+    expect(expectedTargetRefusal(prodEnv({ NEXT_PUBLIC_SUPABASE_URL: `https://${STG}.supabase.co` }))).toBe("NEXT_PUBLIC_SUPABASE_URL is the staging project, not production");
+    expect(expectedTargetRefusal(prodEnv({ NEXT_PUBLIC_SUPABASE_ANON_KEY: fakeJwt({ ref: STG, role: "anon" }) }))).toBe("NEXT_PUBLIC_SUPABASE_ANON_KEY belongs to the staging project, not production");
+    expect(expectedTargetRefusal(prodEnv({ SUPABASE_SERVICE_ROLE_KEY: "x-fake" }))).toMatch(/service-role key/);
+    expect(expectedTargetRefusal(prodEnv({ NOTIFICATION_WORKER_SECRET: undefined }))).toBe("environment secret NOTIFICATION_WORKER_SECRET is missing or empty");
+    expect(expectedTargetRefusal(prodEnv({ SBP_EASYDATA_API_KEY: "" }))).toBe("environment secret SBP_EASYDATA_API_KEY is missing or empty");
+    expect(expectedTargetRefusal(prodEnv({ PEIC_EXPECTED_SUPABASE_REF: "abcdefghijklmnopqrst" }))).toBe("PEIC_EXPECTED_SUPABASE_REF is not a known PEIC project");
+  });
+
+  it("main() runs the check before the lock, the worker-secret check and any SBP or database call", () => {
+    const src = readFileSync(path.resolve(__dirname, "ingestSbp.ts"), "utf8");
+    const main = src.slice(src.indexOf("async function main("));
+    const at = (needle: string) => {
+      const i = main.indexOf(needle);
+      expect(i, needle).toBeGreaterThan(-1);
+      return i;
+    };
+    const guard = at("expectedTargetRefusal(process.env)");
+    expect(guard).toBeLessThan(at("const internalSecret = process.env.NOTIFICATION_WORKER_SECRET"));
+    expect(guard).toBeLessThan(at("acquireRunLock("));
+    expect(guard).toBeLessThan(at("ensureNetworkOrExit("));
+    expect(guard).toBeLessThan(at("getSupabase()"));
+    expect(guard).toBeLessThan(at("runTargeted("));
+  });
+
+  it("the targeted mode logs under the job name the GitHub runner watchdog monitors", () => {
+    expect(PUBLICATION_CHECK_JOB_NAME).toBe("sbp-publication-check");
   });
 });

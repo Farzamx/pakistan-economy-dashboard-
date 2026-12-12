@@ -66,6 +66,7 @@ import {
 } from "@/lib/sourcePublication/sbpRunPlan";
 import { fetchSbpMetaRaw } from "@/lib/sourcePublication/sbpMetaFetch";
 import { getPublicationRecords, recordSourceCheck } from "@/lib/sourcePublication/registryStore";
+import { targetForRef, verifyRunnerTarget } from "@/lib/sourcePublication/runnerTarget";
 import type { PublicationRecord } from "@/lib/sourcePublication/publicationStatus";
 
 // The 20 homepage KPI indicators, plus any extra series that are real SBP
@@ -390,6 +391,20 @@ function selectedSeries(): IngestibleSeries[] {
   return onlyLabels ? all.filter((s) => onlyLabels!.includes(s.label)) : all;
 }
 
+/**
+ * Null when the run may proceed: either no expected project is declared (PEIC_EXPECTED_SUPABASE_REF unset: the laptop and
+ * manual runs, unchanged), or the declared one is a known project and the environment's URL and anon key belong to it.
+ * Otherwise the reason to refuse (never a value). Exported for tests.
+ */
+export function expectedTargetRefusal(env: Record<string, string | undefined>): string | null {
+  const declared = (env.PEIC_EXPECTED_SUPABASE_REF ?? "").trim();
+  if (declared === "") return null;
+  const target = targetForRef(declared);
+  if (!target) return "PEIC_EXPECTED_SUPABASE_REF is not a known PEIC project";
+  const verdict = verifyRunnerTarget(env, target);
+  return verdict.ok ? null : verdict.reason;
+}
+
 /** A short, non-secret label for which host ran this (PEIC_RUNNER_NAME, e.g. "always-on-host" or "laptop"). */
 function runnerLabel(): string {
   const raw = process.env.PEIC_RUNNER_NAME ?? "";
@@ -549,6 +564,15 @@ async function main(): Promise<void> {
     onlyLabels = parseOnly(process.argv.slice(2), allIngestibleSeries().map((s) => s.label));
   } catch (err) {
     console.error(`[ingest:sbp] ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  }
+
+  // Phase 6 (G1): a runner that declares its database (PEIC_EXPECTED_SUPABASE_REF, set by the Production workflow) is held to
+  // it HERE as well as in the workflow's own guard step, before the lock, the network wait, any SBP request or any database
+  // call. A host that does not declare one (the laptop) is unaffected.
+  const targetRefusal = expectedTargetRefusal(process.env);
+  if (targetRefusal) {
+    console.error(`[ingest:sbp] REFUSED: ${targetRefusal}. No SBP request or database call was made.`);
     process.exit(1);
   }
 

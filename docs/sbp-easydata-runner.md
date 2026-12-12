@@ -116,6 +116,90 @@ Environment secrets (exact names, read by the runner code):
 | `NOTIFICATION_WORKER_SECRET` | the Staging `notification_worker` secret | Supabase dashboard → **Staging** project → SQL editor: `select value from public.internal_secrets where key = 'notification_worker';` (copy it straight into the GitHub form; do not save it anywhere else) |
 | `SBP_EASYDATA_API_KEY` | the SBP EasyData API key | the EasyData portal account (the same key the laptop uses; SBP has no "Staging" key) |
 
+## 4c. Option B in Production — workflow, watchdog, activation (G1/G2)
+
+Built and tested, **not active**. Nothing runs until the owner completes the steps at the end of this section.
+
+**Workflow** — `.github/workflows/sbp-production-check.yml`
+
+- **Triggers:**
+  - a schedule at 05:37, 09:37, 13:37 and 17:37 UTC;
+  - `workflow_dispatch`, with an optional `only` list of 1–6 series.
+  - There is no `pull_request` or `push` trigger, so fork code never reaches the secrets.
+- **Where it runs:** only in this repository and only from `main`.
+  - GitHub runs schedules from the default branch only, so nothing runs before the merge.
+  - A scheduled run is also skipped unless the repository variable `SBP_PRODUCTION_SCHEDULE_ENABLED` is exactly `true`. That
+    variable is the schedule's on/off switch.
+- **Environment and limits:** GitHub Environment `sbp-production`; `windows-latest`; concurrency group `sbp-easydata-runner`,
+  shared with the Staging test (runs queue and are never cancelled); 30-minute job timeout.
+- **Production guard, in two layers:**
+  1. The step `scripts/verifyRunnerTarget.ts --target=production` runs before any SBP request or database call. It refuses the
+     run unless all of these hold:
+     - the URL is exactly `https://jmephdhyglbsetdthgby.supabase.co`;
+     - the anon key's own `ref` claim is the same Production ref;
+     - the key's role is `anon`;
+     - all four values are present;
+     - no `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SERVICE_KEY` is set.
+
+     So a Staging URL, a Staging key, a service-role key, or a missing or malformed value is refused.
+  2. `ingestSbp.ts` repeats the same check itself (`PEIC_EXPECTED_SUPABASE_REF`) before the lock and the first request.
+- **What it runs:** the targeted mode only: at most 6 series, requests 2.5 s apart, and the first 403/429 stops every further
+  request with no retry. Each run writes rows tagged `runner=github-hosted-production`. It sends no e-mail.
+
+**Watchdog** — the "SBP GitHub runner" job in `src/lib/ingestionWatchdog.ts`, run by the existing Vercel watchdog cron
+
+- **Source of truth for the last successful GitHub run:** Production `cron_run_log`, job `sbp-publication-check`, status
+  `success`, with the exact field `runner=github-hosted-production`.
+  - Rows from the laptop or the Staging test never count.
+  - Once the 50-row window no longer holds that success, the watchdog's own ledger (`sbp-github-runner-watchdog`, field
+    `last-success=`) carries it forward.
+- **Separate from the laptop:** the laptop sweep (`sbp-local-ingestion` / `sbp-ingestion-watchdog`) is monitored exactly as
+  before. Neither job's health can hide or trigger the other's.
+- **Alerting:** an alert is sent after **30 h** without a GitHub success (five lost ticks).
+  - The watchdog cron runs once a day (09:00 UTC, `vercel.json`), so the alert comes at the first daily check past 30 h.
+    In the worst case that is about 54 h after the last success.
+  - A second daily watchdog tick would shorten this, but it is not part of G2: it would change the cadence of every
+    monitored job, the laptop's included.
+  - There is one alert per episode, then a reminder every 72 h.
+  - A new success ends the episode, and the first healthy check records `resolved-episode=<key>` (plus `was-alerted` when an
+    alert had gone out).
+- **Telling causes apart without the worker secret:** when the job is unhealthy, the watchdog also reads GitHub's **public**
+  run history for this workflow (no token). This separates a stopped schedule from runs that fail before they can log, which
+  is what a wrong worker secret or a refused target looks like. If GitHub cannot be reached, the alert is still sent.
+
+| Condition (`diag=`) | Meaning |
+|---|---|
+| (state `not-activated`) | `SBP_GITHUB_RUNNER_ACTIVE_SINCE` unset or in the future. Recorded as `skipped`; never alerts |
+| (state `activating`) | Within 30 h of activation. No alert yet |
+| `operating` | A runner success within 30 h |
+| `sbp-key-rejected` | Runs reach the database, but SBP answers 401 |
+| `sbp-edge-refusing` | Runs reach the database, but SBP answers 403/429 |
+| `execution-failing` | The latest recorded run failed for another reason |
+| `failing-before-logging` | GitHub shows failed runs, but none logged: wrong worker secret, refused target, or setup failure |
+| `schedule-stopped` | GitHub shows no run in 30 h: the switch is off, or GitHub disabled the schedule |
+| `runs-not-logging` | GitHub shows runs that did not fail but logged nothing (skipped, cancelled, waiting) |
+| `no-runs-recorded` | Nothing logged, and GitHub's history could not be read |
+
+**Activation (owner, in this order; each step needs approval)**
+
+1. Create the GitHub Environment `sbp-production`:
+   - deployment branches: `main` only;
+   - the four secrets with the **Production** values (same names as in §4b);
+   - no service-role key.
+2. Apply migration 0066 to Production, after a backup.
+3. Merge to `main` and deploy, so Vercel serves the new watchdog job, still `not-activated`.
+4. Run the workflow once by hand from `main` (Actions → *SBP Production Publication Check* → Run workflow) and confirm a
+   `sbp-publication-check` row with `runner=github-hosted-production`.
+5. Set the Vercel Production variable `SBP_GITHUB_RUNNER_ACTIVE_SINCE` to the current UTC time (ISO, for example
+   `2026-12-20T05:00:00Z`), and set the repository variable `SBP_PRODUCTION_SCHEDULE_ENABLED` = `true`.
+
+**Turn it off:**
+
+- delete `SBP_PRODUCTION_SCHEDULE_ENABLED`, or set it to anything else;
+- unset `SBP_GITHUB_RUNNER_ACTIVE_SINCE` so the watchdog stops alerting.
+
+The laptop sweep is unaffected either way.
+
 ## 5. Credentials
 
 - The runner uses the anon key plus the worker secret, the same rights the laptop runner already has. It does not use a
@@ -147,7 +231,9 @@ Environment secrets (exact names, read by the runner code):
 
 - **Recover a series:** `npx tsx scripts/ingestSbp.ts --targeted --only=<label>`. To re-fetch regardless of the registry, use
   `npx tsx scripts/ingestSbp.ts --only=<label>`.
-- **Disable:** `schtasks /Change /TN "PEIC - SBP Publication Check" /DISABLE`. On Vercel, the publication-alert step needs no
+- **Disable (GitHub, Production):** delete the repository variable `SBP_PRODUCTION_SCHEDULE_ENABLED` (scheduled runs are then
+  skipped) and unset `SBP_GITHUB_RUNNER_ACTIVE_SINCE` on Vercel (the watchdog returns to `not-activated`). See §4c.
+- **Disable (Task Scheduler):** `schtasks /Change /TN "PEIC - SBP Publication Check" /DISABLE`. On Vercel, the publication-alert step needs no
   switch: it is inert without migration 0066, and the rollback is `supabase/rollbacks/0066_source_publication_registry_down.sql`.
 - **Laptop fallback:** the laptop `PEIC SBP Ingestion` task is left untouched. If a new runner misbehaves, disable it; the
   laptop continues exactly as before.

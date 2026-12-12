@@ -1,0 +1,121 @@
+# SBP EasyData publication check — PRODUCTION (Phase 6, G1).
+#
+# What it runs: scripts/ingestSbp.ts --targeted on a GitHub-hosted Windows runner. It asks SBP /meta which periods are published
+# for the series that can have news, and ingests exactly what Production's ledger is missing (idempotent: a repeat writes
+# nothing). The laptop's daily full sweep ("PEIC SBP Ingestion") is untouched and stays the fallback.
+#
+# When it runs:
+#   - schedule: 05:37, 09:37, 13:37 and 17:37 UTC (10:37/14:37/18:37/22:37 PKT; odd minutes avoid GitHub's top-of-hour queue,
+#     and every tick is at least 2.5 h from the laptop sweep at 03:00 UTC). GitHub only runs schedules from the DEFAULT branch,
+#     so nothing here runs before this file is merged to main. Even then, scheduled runs are SKIPPED until the owner sets the
+#     repository variable SBP_PRODUCTION_SCHEDULE_ENABLED to "true" (Settings > Secrets and variables > Actions > Variables).
+#     That variable is the schedule's on/off switch; deleting it (or any other value) turns the schedule off again.
+#   - workflow_dispatch: a manual run from main (Actions > this workflow > Run workflow), optionally limited to 1-6 series.
+#   - Never on pull_request / pull_request_target / push: fork code can never reach the environment's secrets.
+#
+# Safety, enforced below:
+#   - Only main, only this repository: the job's `if` and the sbp-production environment's own branch rule (main only).
+#   - Production only: a guard step (scripts/verifyRunnerTarget.ts --target=production) stops the job before any SBP request or
+#     database call unless the URL is the Production project's AND the anon key's own `ref` claim is Production's AND its role is
+#     anon; a Staging URL or key, a service-role key, or a missing/empty secret is refused. ingestSbp.ts repeats the same check
+#     itself (PEIC_EXPECTED_SUPABASE_REF) before its first request.
+#   - No service-role key: the runner uses the anon key + worker secret only (the laptop's rights). No e-mail: nothing the runner
+#     imports sends mail (alerts are the Vercel watchdog's job).
+#   - SBP rate limit: at most 6 series per run, requests 2.5 s apart, the first 403/429 stops every further request (no retry).
+#   - Single instance: the concurrency group is shared with the Staging test workflow, so no two GitHub runs overlap; the job is
+#     killed at 30 minutes and the script stops itself at 25.
+#   - Secrets reach only the two steps that need them; GitHub masks them, and the scripts never print them.
+#
+# Monitoring: every run that reaches the database logs one cron_run_log row (job sbp-publication-check, runner=github-hosted-
+# production). The Vercel watchdog's "SBP GitHub runner" job alerts after 30 h without a successful one (docs/sbp-easydata-runner.md §4c).
+
+name: SBP Production Publication Check
+
+on:
+  schedule:
+    - cron: '37 5 * * *'
+    - cron: '37 9 * * *'
+    - cron: '37 13 * * *'
+    - cron: '37 17 * * *'
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Optional: 1-6 comma-separated series labels (e.g. policyRate). Empty = the normal targeted run.'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sbp-easydata-runner
+  cancel-in-progress: false
+
+jobs:
+  production-targeted-run:
+    if: >-
+      github.repository == 'Farzamx/pakistan-economy-dashboard-' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.SBP_PRODUCTION_SCHEDULE_ENABLED == 'true'))
+    runs-on: windows-latest
+    timeout-minutes: 30
+    environment: sbp-production
+    env:
+      PEIC_RUNNER_NAME: github-hosted-production
+      PEIC_EXPECTED_SUPABASE_REF: jmephdhyglbsetdthgby
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Use Windows' own curl.exe (Schannel), the transport the laptop uses
+        shell: pwsh
+        run: |
+          "$env:SystemRoot\System32" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Install dependencies (lifecycle scripts disabled)
+        shell: pwsh
+        run: |
+          node --version
+          npm ci --ignore-scripts
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Validate the optional series list
+        shell: pwsh
+        env:
+          REQUESTED_ONLY: ${{ inputs.only }}
+        run: |
+          $only = "$env:REQUESTED_ONLY".Trim()
+          if ($only -ne '' -and $only -notmatch '^[A-Za-z0-9]+(,[A-Za-z0-9]+){0,5}$') { Write-Error "only must be empty or 1-6 comma-separated series labels"; exit 1 }
+          "ONLY=$only" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          if ($only -eq '') { "series: the normal targeted selection" } else { "series requested: $only" }
+
+      - name: Refuse anything that is not Production
+        shell: pwsh
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NOTIFICATION_WORKER_SECRET: ${{ secrets.NOTIFICATION_WORKER_SECRET }}
+          SBP_EASYDATA_API_KEY: ${{ secrets.SBP_EASYDATA_API_KEY }}
+        run: |
+          npx tsx scripts/verifyRunnerTarget.ts --target=production
+          exit $LASTEXITCODE
+
+      - name: Targeted check and recovery ingestion
+        shell: pwsh
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NOTIFICATION_WORKER_SECRET: ${{ secrets.NOTIFICATION_WORKER_SECRET }}
+          SBP_EASYDATA_API_KEY: ${{ secrets.SBP_EASYDATA_API_KEY }}
+        run: |
+          if ("$env:ONLY" -eq '') { npx tsx scripts/ingestSbp.ts --targeted } else { npx tsx scripts/ingestSbp.ts --targeted "--only=$env:ONLY" }
+          exit $LASTEXITCODE

@@ -15,6 +15,9 @@ vi.mock("@/lib/cronLogging", () => ({
   logCronRun: logCronRunMock,
 }));
 vi.mock("@/lib/email/resend", () => ({ sendEmail: sendEmailMock }));
+// Phase 6: the GitHub runner job may read GitHub's public run history. No test in this file may reach the network.
+const fetchMock = vi.hoisted(() => vi.fn());
+vi.stubGlobal("fetch", fetchMock);
 
 const {
   evaluateIngestionHealth,
@@ -25,9 +28,19 @@ const {
   FRED_MONITOR_JOB,
   YAHOO_GOLD_MONITOR_JOB,
   PBS_CPI_GROUPS_MONITOR_JOB,
+  SBP_GITHUB_RUNNER_MONITOR_JOB,
   MONITORED_INGESTION_JOBS,
   REMINDER_INTERVAL_HOURS,
 } = await import("@/lib/ingestionWatchdog");
+
+/** Activates the GitHub runner job (SBP_GITHUB_RUNNER_ACTIVE_SINCE) long enough ago that no grace period applies. */
+function activateGithubRunner(since = "2026-01-01T00:00:00Z") {
+  process.env.SBP_GITHUB_RUNNER_ACTIVE_SINCE = since;
+}
+/** A row as `job` would count it: the GitHub runner job only counts rows tagged runner=github-hosted-production. */
+function asJobRow(job: { runFilter?: unknown }, row: CronRunRecord): CronRunRecord {
+  return job.runFilter ? { ...row, detail: [row.detail, "runner=github-hosted-production"].filter(Boolean).join(" | ") } : row;
+}
 
 const NOW = new Date("2026-08-12T12:00:00.000Z");
 const HOUR = 60 * 60 * 1000;
@@ -60,16 +73,29 @@ function resetAll() {
   logCronRunMock.mockResolvedValue(undefined);
   sendEmailMock.mockResolvedValue({ success: true, id: "msg_1" });
   process.env.ADMIN_EMAIL = "ops@example.com";
+  // Default: the GitHub runner is NOT activated (as in Production today). Tests that need it call activateGithubRunner().
+  delete process.env.SBP_GITHUB_RUNNER_ACTIVE_SINCE;
+  fetchMock.mockReset();
+  fetchMock.mockRejectedValue(new Error("network disabled in tests"));
 }
 
 describe("A. registry", () => {
-  it("contains exactly six monitored jobs: SBP, World Bank, Net Liquid FX Reserves, FRED, Yahoo Gold, and (Phase F.2f) PBS CPI groups", () => {
-    expect(MONITORED_INGESTION_JOBS).toHaveLength(6);
-    expect(MONITORED_INGESTION_JOBS).toEqual([SBP_MONITOR_JOB, WORLD_BANK_MONITOR_JOB, NET_LIQUID_RESERVES_MONITOR_JOB, FRED_MONITOR_JOB, YAHOO_GOLD_MONITOR_JOB, PBS_CPI_GROUPS_MONITOR_JOB]);
+  it("contains exactly seven monitored jobs: SBP, World Bank, Net Liquid FX Reserves, FRED, Yahoo Gold, (Phase F.2f) PBS CPI groups and (Phase 6) the SBP GitHub runner", () => {
+    expect(MONITORED_INGESTION_JOBS).toHaveLength(7);
+    expect(MONITORED_INGESTION_JOBS).toEqual([SBP_MONITOR_JOB, WORLD_BANK_MONITOR_JOB, NET_LIQUID_RESERVES_MONITOR_JOB, FRED_MONITOR_JOB, YAHOO_GOLD_MONITOR_JOB, PBS_CPI_GROUPS_MONITOR_JOB, SBP_GITHUB_RUNNER_MONITOR_JOB]);
   });
 
-  it("the only job with a diagnosis hook is the PBS CPI job: every other job is wired exactly as before", () => {
-    expect(MONITORED_INGESTION_JOBS.filter((j) => j.diagnose).map((j) => j.ingestionJobName)).toEqual(["pbs-cpi-groups-ingestion"]);
+  it("only the PBS CPI job and the GitHub runner job have a diagnosis hook: every other job is wired exactly as before", () => {
+    expect(MONITORED_INGESTION_JOBS.filter((j) => j.diagnose).map((j) => j.ingestionJobName)).toEqual(["pbs-cpi-groups-ingestion", "sbp-publication-check"]);
+  });
+
+  it("Phase 6: only the GitHub runner job uses the new hooks (runFilter, activation, externalEvidence, recordRecovery); the six earlier jobs have none", () => {
+    for (const job of MONITORED_INGESTION_JOBS.filter((j) => j !== SBP_GITHUB_RUNNER_MONITOR_JOB)) {
+      expect(job.runFilter, job.label).toBeUndefined();
+      expect(job.activation, job.label).toBeUndefined();
+      expect(job.externalEvidence, job.label).toBeUndefined();
+      expect(job.recordRecovery, job.label).toBeUndefined();
+    }
   });
 
   it("every job has a unique ingestionJobName", () => {
@@ -1220,10 +1246,11 @@ describe("I. reminders — Phase 21 C1", () => {
     expect(alertDays).toEqual([0, 3, 6, 9, 12, 15, 18, 21, 24, 27]);
   });
 
-  it("S. the reminder logic is identical for all five monitored jobs (each uses its own history, interval is job-independent)", async () => {
+  it("S. the reminder logic is identical for every monitored job (each uses its own history, interval is job-independent)", async () => {
     for (const job of MONITORED_INGESTION_JOBS) {
       resetAll();
-      const stale = successAgo(job.ingestionJobName, job.staleAfterHours + 100);
+      activateGithubRunner(); // no effect on jobs without an activation hook
+      const stale = asJobRow(job, successAgo(job.ingestionJobName, job.staleAfterHours + 100));
       const mk = (hoursAgo: number) =>
         run(job.watchdogJobName, {
           finishedAt: new Date(NOW.getTime() - hoursAgo * HOUR).toISOString(),
@@ -1509,9 +1536,10 @@ describe("J. success-history carry-forward — Phase 23", () => {
     expect(sendEmailMock.mock.calls[0][1]).toBe(`${JOB.watchdogJobName}-${recovery}`);
   });
 
-  it("H. identical behaviour for all five monitored jobs", () => {
+  it("H. identical behaviour for every monitored job", () => {
     for (const job of MONITORED_INGESTION_JOBS) {
       resetAll();
+      activateGithubRunner(); // no effect on jobs without an activation hook
       const lastSuccess = iso(-(job.staleAfterHours + 50));
       const window = Array.from({ length: 50 }, (_, i) => run(job.ingestionJobName, { finishedAt: iso(-(i + 1)), status: "failure" }));
       const ledger = [
@@ -1537,6 +1565,328 @@ describe("J. success-history carry-forward — Phase 23", () => {
       expect(blob).not.toContain("SUPER-SECRET-CARRY-KEY");
       expect(blob).not.toContain("easydata.sbp.org.pk");
       expect(blob).not.toContain("api_key");
+    }
+  });
+});
+
+// Phase 6 (G2) — the GitHub-hosted SBP runner watchdog (SBP_GITHUB_RUNNER_MONITOR_JOB). Same generic engine as every job
+// above; these pin what is specific to it: the 30 h threshold, runner-only rows, inactive suppression, the activation grace,
+// duplicate prevention, explicit auto-resolution, the GitHub public-history evidence, and laptop independence.
+describe("K. GitHub runner watchdog — Phase 6 G2", () => {
+  const GH = SBP_GITHUB_RUNNER_MONITOR_JOB;
+  const iso = (hoursFromNow: number) => new Date(NOW.getTime() + hoursFromNow * HOUR).toISOString();
+  const ghRow = (hoursAgo: number, status: CronRunRecord["status"] = "success", detail = "targeted | runner=github-hosted-production") =>
+    run(GH.ingestionJobName, { finishedAt: iso(-hoursAgo), status, detail });
+  const ledgerRow = (hoursAgo: number, status: CronRunRecord["status"], detail: string) => run(GH.watchdogJobName, { finishedAt: iso(-hoursAgo), status, detail });
+  const githubAnswers = (runs: Array<{ created_at: string; event?: string; status?: string; conclusion: string | null }>) =>
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ workflow_runs: runs.map((r) => ({ event: "schedule", status: "completed", ...r })) }) });
+  const lastLog = () => logCronRunMock.mock.calls.at(-1)!;
+
+  it("identity: its own job name (= the script's publication-check job), its own ledger, 6 h cadence, 30 h threshold", () => {
+    expect(GH.ingestionJobName).toBe("sbp-publication-check");
+    expect(GH.watchdogJobName).toBe("sbp-github-runner-watchdog");
+    expect(GH.expectedIntervalHours).toBe(6);
+    expect(GH.staleAfterHours).toBe(30);
+    expect(GH.watchdogJobName).not.toBe(SBP_MONITOR_JOB.watchdogJobName);
+    expect(GH.ingestionJobName).not.toBe(SBP_MONITOR_JOB.ingestionJobName);
+    expect(GH.commandHint).not.toMatch(/key|token|secret|password|bearer/i);
+  });
+
+  it("30-hour threshold: a runner success 29 h ago is healthy, 30 h exactly is healthy, 31 h ago is stale", () => {
+    resetAll();
+    activateGithubRunner();
+    expect(evaluateIngestionHealth([ghRow(29)], [], NOW, GH).state).toBe("healthy");
+    expect(evaluateIngestionHealth([ghRow(30)], [], NOW, GH).state).toBe("healthy");
+    expect(evaluateIngestionHealth([ghRow(31)], [], NOW, GH).state).toBe("stale");
+  });
+
+  it("counts only rows written by runner=github-hosted-production: laptop/Staging/look-alike rows on the same job name are ignored", async () => {
+    resetAll();
+    activateGithubRunner();
+    mockHistories({
+      [GH.ingestionJobName]: [
+        ghRow(1, "success", "targeted | runner=FARZAM-LAPTOP"),
+        ghRow(2, "success", "targeted | runner=github-hosted-staging-test"),
+        ghRow(3, "success", "targeted | runner=github-hosted-production-fake"),
+        ghRow(4, "success", null as unknown as string),
+      ],
+    });
+    const r = await runIngestionWatchdog(GH, NOW);
+    expect(r.health.state).toBe("never-run");
+    expect(r.health.lastSuccessAt).toBeNull();
+  });
+
+  it("inactive suppression: not activated → state not-activated, no e-mail, no GitHub read, logged as skipped — even with no run ever recorded", async () => {
+    resetAll();
+    mockHistories({});
+    const r = await runIngestionWatchdog(GH, NOW);
+    expect(r.health.state).toBe("not-activated");
+    expect(r.alertSent).toBe(false);
+    expect(sendEmailMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    const [jobName, , status, detail] = lastLog();
+    expect(jobName).toBe(GH.watchdogJobName);
+    expect(status).toBe("skipped");
+    expect(detail).toContain("state=not-activated");
+    expect(detail).toContain("no-alert (not activated — no alert)");
+  });
+
+  it("inactive suppression also holds for an old stale success, an empty value and a future activation time", async () => {
+    for (const value of [undefined, "", "   ", iso(+48)]) {
+      resetAll();
+      if (value !== undefined) process.env.SBP_GITHUB_RUNNER_ACTIVE_SINCE = value;
+      mockHistories({ [GH.ingestionJobName]: [ghRow(500)] });
+      const r = await runIngestionWatchdog(GH, NOW);
+      expect(r.health.state, String(value)).toBe("not-activated");
+      expect(sendEmailMock, String(value)).not.toHaveBeenCalled();
+    }
+  });
+
+  it("activation grace: activated 10 h ago with no run yet → activating, no e-mail, logged as success", async () => {
+    resetAll();
+    activateGithubRunner(iso(-10));
+    mockHistories({});
+    const r = await runIngestionWatchdog(GH, NOW);
+    expect(r.health.state).toBe("activating");
+    expect(sendEmailMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(lastLog()[2]).toBe("success");
+  });
+
+  it("after the grace (activated 31 h ago, still no runner success) → never-run alert, with the GitHub evidence in the diagnosis", async () => {
+    resetAll();
+    activateGithubRunner(iso(-31));
+    githubAnswers([]); // GitHub shows no run at all in the window
+    mockHistories({});
+    const r = await runIngestionWatchdog(GH, NOW);
+    expect(r.health.state).toBe("never-run");
+    expect(r.alertSent).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(r.diagnosis?.summary).toBe("schedule-stopped");
+    expect(sendEmailMock.mock.calls[0][0].text).toContain("the schedule is not firing");
+    expect(sendEmailMock.mock.calls[0][1]).toBe(`${GH.watchdogJobName}-never`);
+  });
+
+  it("an unparseable activation value fails toward alerting (monitored, no grace) — a typo cannot silence the watchdog", async () => {
+    resetAll();
+    process.env.SBP_GITHUB_RUNNER_ACTIVE_SINCE = "yes please";
+    mockHistories({});
+    const r = await runIngestionWatchdog(GH, NOW);
+    expect(r.health.state).toBe("never-run");
+    expect(r.alertSent).toBe(true);
+  });
+
+  it("stale after 30 h: alert once, then the alerted-for marker suppresses a duplicate on the next tick", async () => {
+    resetAll();
+    activateGithubRunner();
+    const last = ghRow(31);
+    mockHistories({ [GH.ingestionJobName]: [last] });
+    const first = await runIngestionWatchdog(GH, NOW);
+    expect(first.alertSent).toBe(true);
+    expect(sendEmailMock).toHaveBeenCalledTimes(1);
+    expect(sendEmailMock.mock.calls[0][1]).toBe(`${GH.watchdogJobName}-${last.finishedAt}`);
+    const [, , status, detail] = lastLog();
+    expect(status).toBe("failure");
+    expect(detail).toContain(`alerted-for=${last.finishedAt}`);
+
+    // Next tick (1 h later): the ledger now holds the alert row → suppressed, no second e-mail.
+    sendEmailMock.mockClear();
+    const later = new Date(NOW.getTime() + HOUR);
+    mockHistories({ [GH.ingestionJobName]: [last], [GH.watchdogJobName]: [run(GH.watchdogJobName, { finishedAt: NOW.toISOString(), status, detail })] });
+    const second = await runIngestionWatchdog(GH, later);
+    expect(second.alertSent).toBe(false);
+    expect(second.reason).toBe("already alerted for this episode — suppressed");
+    expect(sendEmailMock).not.toHaveBeenCalled();
+  });
+
+  it("auto-resolution: the first healthy tick after an alerted episode sends nothing and records resolved-episode=<key> was-alerted", async () => {
+    resetAll();
+    activateGithubRunner();
+    const oldSuccess = iso(-40);
+    const alertedRow = ledgerRow(2, "failure", `job=${GH.ingestionJobName} | state=stale | last-success=${oldSuccess} | age=1d 14h | alerted-for=${oldSuccess} | diag=schedule-stopped`);
+    mockHistories({ [GH.ingestionJobName]: [ghRow(1), ghRow(40)], [GH.watchdogJobName]: [alertedRow] });
+    const r = await runIngestionWatchdog(GH, NOW);
+    expect(r.health.state).toBe("healthy");
+    expect(r.alertSent).toBe(false);
+    expect(sendEmailMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    const [, , status, detail] = lastLog();
+    expect(status).toBe("success");
+    expect(detail).toContain(`resolved-episode=${oldSuccess} was-alerted`);
+    expect(detail).toContain("diag=operating");
+  });
+
+  it("auto-resolution is recorded once: a healthy tick after a healthy tick adds no resolved-episode field", async () => {
+    resetAll();
+    activateGithubRunner();
+    const healthyRow = ledgerRow(6, "success", `job=${GH.ingestionJobName} | state=healthy | last-success=${iso(-7)} | age=0h | no-alert (healthy — no alert)`);
+    mockHistories({ [GH.ingestionJobName]: [ghRow(1)], [GH.watchdogJobName]: [healthyRow] });
+    await runIngestionWatchdog(GH, NOW);
+    expect(lastLog()[3]).not.toContain("resolved-episode=");
+  });
+
+  it("a recovered never-run episode that was never alerted (still in grace) resolves without was-alerted", async () => {
+    resetAll();
+    activateGithubRunner();
+    const neverRow = ledgerRow(6, "failure", `job=${GH.ingestionJobName} | state=never-run | last-success=never | age=never | no-alert (ADMIN_EMAIL not configured — alert skipped)`);
+    mockHistories({ [GH.ingestionJobName]: [ghRow(1)], [GH.watchdogJobName]: [neverRow] });
+    await runIngestionWatchdog(GH, NOW);
+    const detail = lastLog()[3] as string;
+    expect(detail).toContain("resolved-episode=never");
+    expect(detail).not.toContain("was-alerted");
+  });
+
+  it("a new failure after recovery is a new episode: a fresh alert, not a suppressed repeat of the old one", async () => {
+    resetAll();
+    activateGithubRunner();
+    const oldSuccess = iso(-100);
+    const recovered = ghRow(35);
+    mockHistories({
+      [GH.ingestionJobName]: [recovered, ghRow(100)],
+      [GH.watchdogJobName]: [ledgerRow(60, "failure", `job=${GH.ingestionJobName} | state=stale | last-success=${oldSuccess} | age=x | alerted-for=${oldSuccess}`)],
+    });
+    const r = await runIngestionWatchdog(GH, NOW);
+    expect(r.health.episodeKey).toBe(recovered.finishedAt);
+    expect(r.alertSent).toBe(true);
+    expect(sendEmailMock.mock.calls[0][1]).toBe(`${GH.watchdogJobName}-${recovered.finishedAt}`);
+  });
+
+  it("distinguishes the failure kinds from recorded rows: SBP key rejected, SBP edge refusing, generic execution failure", async () => {
+    const cases: Array<[string, string]> = [
+      ["targeted | runner=github-hosted-production | credentials-rejected (HTTP 401)", "sbp-key-rejected"],
+      ["targeted | runner=github-hosted-production | stopped: HTTP 403 edge refused", "sbp-edge-refusing"],
+      ["targeted | runner=github-hosted-production | stopped: HTTP 429", "sbp-edge-refusing"],
+      ["targeted | runner=github-hosted-production | ledger write failed", "execution-failing"],
+    ];
+    for (const [detail, expected] of cases) {
+      resetAll();
+      activateGithubRunner();
+      mockHistories({ [GH.ingestionJobName]: [ghRow(2, "failure", detail), ghRow(40)] });
+      const r = await runIngestionWatchdog(GH, NOW);
+      expect(r.health.state, detail).toBe("stale");
+      expect(r.diagnosis?.summary, detail).toBe(expected);
+    }
+  });
+
+  it("distinguishes, with no recorded run, a stopped schedule / runs failing before they log (auth) / runs that did not fail / unknown", async () => {
+    const recent = iso(-3);
+    const cases: Array<[() => void, string]> = [
+      [() => githubAnswers([]), "schedule-stopped"],
+      [() => githubAnswers([{ created_at: iso(-200), conclusion: "success" }]), "schedule-stopped"],
+      [() => githubAnswers([{ created_at: recent, conclusion: "failure" }]), "failing-before-logging"],
+      [() => githubAnswers([{ created_at: recent, conclusion: "startup_failure" }]), "failing-before-logging"],
+      [() => githubAnswers([{ created_at: recent, conclusion: "cancelled" }]), "runs-not-logging"],
+      [() => fetchMock.mockResolvedValue({ ok: false, status: 403, json: async () => ({}) }), "no-runs-recorded"],
+      [() => fetchMock.mockRejectedValue(new Error("offline")), "no-runs-recorded"],
+    ];
+    for (const [arrange, expected] of cases) {
+      resetAll();
+      activateGithubRunner();
+      arrange();
+      mockHistories({ [GH.ingestionJobName]: [ghRow(40)] });
+      const r = await runIngestionWatchdog(GH, NOW);
+      expect(r.diagnosis?.summary, expected).toBe(expected);
+      expect(r.alertSent, expected).toBe(true); // the evidence only explains; it never decides whether to alert
+    }
+  });
+
+  it("an evidence hook that throws cannot break or silence the watchdog", async () => {
+    resetAll();
+    activateGithubRunner();
+    const job = { ...GH, externalEvidence: async () => { throw new Error("boom"); } };
+    mockHistories({ [GH.ingestionJobName]: [ghRow(40)] });
+    const r = await runIngestionWatchdog(job, NOW);
+    expect(r.alertSent).toBe(true);
+    expect(r.diagnosis?.summary).toBe("no-runs-recorded");
+  });
+
+  it("the GitHub read is unauthenticated: no Authorization header and no credential in the URL", async () => {
+    resetAll();
+    activateGithubRunner();
+    process.env.GITHUB_TOKEN = "ghp_SHOULD-NEVER-BE-SENT";
+    githubAnswers([]);
+    mockHistories({});
+    await runIngestionWatchdog(GH, NOW);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe("https://api.github.com/repos/Farzamx/pakistan-economy-dashboard-/actions/workflows/sbp-production-check.yml/runs?branch=main&per_page=20");
+    const headers = Object.fromEntries(Object.entries((init as RequestInit).headers as Record<string, string>).map(([k, v]) => [k.toLowerCase(), v]));
+    expect(headers.authorization).toBeUndefined();
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain("ghp_SHOULD-NEVER-BE-SENT");
+    delete process.env.GITHUB_TOKEN;
+  });
+
+  it("the alert e-mail and the run-log row carry no URL, credential or secret-shaped value", async () => {
+    resetAll();
+    activateGithubRunner();
+    process.env.SBP_EASYDATA_API_KEY = "SUPER-SECRET-GH-KEY";
+    process.env.NOTIFICATION_WORKER_SECRET = "SUPER-SECRET-WORKER";
+    githubAnswers([{ created_at: iso(-3), conclusion: "failure" }]);
+    mockHistories({});
+    await runIngestionWatchdog(GH, NOW);
+    for (const blob of [JSON.stringify(sendEmailMock.mock.calls[0]), String(lastLog()[3])]) {
+      expect(blob).not.toContain("SUPER-SECRET");
+      expect(blob).not.toMatch(/https?:\/\//);
+      expect(blob).not.toMatch(/sk-|api[_-]?key|secret|password|bearer|authorization/i);
+    }
+  });
+
+  it("laptop independence: GitHub stale + laptop healthy, and laptop stale + GitHub healthy, each alert only for itself", async () => {
+    resetAll();
+    activateGithubRunner();
+    mockHistories({
+      [SBP_MONITOR_JOB.ingestionJobName]: [successAgo(SBP_MONITOR_JOB.ingestionJobName, 2)],
+      [GH.ingestionJobName]: [ghRow(40)],
+    });
+    const [laptopOk, ghStale] = await Promise.all([runIngestionWatchdog(SBP_MONITOR_JOB, NOW), runIngestionWatchdog(GH, NOW)]);
+    expect(laptopOk.health.state).toBe("healthy");
+    expect(laptopOk.alertSent).toBe(false);
+    expect(ghStale.health.state).toBe("stale");
+    expect(ghStale.alertSent).toBe(true);
+
+    resetAll();
+    activateGithubRunner();
+    mockHistories({
+      [SBP_MONITOR_JOB.ingestionJobName]: [successAgo(SBP_MONITOR_JOB.ingestionJobName, 40)],
+      [GH.ingestionJobName]: [ghRow(1)],
+    });
+    const [laptopStale, ghOk] = await Promise.all([runIngestionWatchdog(SBP_MONITOR_JOB, NOW), runIngestionWatchdog(GH, NOW)]);
+    expect(laptopStale.health.state).toBe("stale");
+    expect(laptopStale.alertSent).toBe(true);
+    expect(ghOk.health.state).toBe("healthy");
+    expect(sendEmailMock).toHaveBeenCalledTimes(1);
+    expect(sendEmailMock.mock.calls[0][1]).toMatch(new RegExp(`^${SBP_MONITOR_JOB.watchdogJobName}-`));
+  });
+
+  it("laptop regression: the laptop SBP job is unchanged (same names, 24 h / 36 h, no new hooks, no GitHub read, no recovery field)", async () => {
+    expect(SBP_MONITOR_JOB.ingestionJobName).toBe("sbp-local-ingestion");
+    expect(SBP_MONITOR_JOB.watchdogJobName).toBe("sbp-ingestion-watchdog");
+    expect(SBP_MONITOR_JOB.expectedIntervalHours).toBe(24);
+    expect(SBP_MONITOR_JOB.staleAfterHours).toBe(36);
+    expect(SBP_MONITOR_JOB.commandHint).toBe("npm run ingest:sbp");
+    resetAll();
+    activateGithubRunner();
+    const old = successAgo(SBP_MONITOR_JOB.ingestionJobName, 50);
+    mockHistories({
+      [SBP_MONITOR_JOB.ingestionJobName]: [successAgo(SBP_MONITOR_JOB.ingestionJobName, 1)],
+      [SBP_MONITOR_JOB.watchdogJobName]: [run(SBP_MONITOR_JOB.watchdogJobName, { finishedAt: iso(-2), status: "failure", detail: `job=sbp-local-ingestion | state=stale | last-success=${old.finishedAt} | age=2d 2h | alerted-for=${old.finishedAt}` })],
+    });
+    const r = await runIngestionWatchdog(SBP_MONITOR_JOB, NOW);
+    expect(r.health.state).toBe("healthy");
+    expect(fetchMock).not.toHaveBeenCalled();
+    const [jobName, , status, detail] = lastLog();
+    expect(jobName).toBe("sbp-ingestion-watchdog");
+    expect(status).toBe("success");
+    expect(detail).toBe(`job=sbp-local-ingestion | state=healthy | last-success=${iso(-1)} | age=1h | no-alert (healthy — no alert)`);
+  });
+
+  it("laptop regression: a laptop job never reports not-activated/activating, whatever SBP_GITHUB_RUNNER_ACTIVE_SINCE says", async () => {
+    for (const value of [undefined, iso(-1)]) {
+      resetAll();
+      if (value) activateGithubRunner(value);
+      mockHistories({});
+      const r = await runIngestionWatchdog(SBP_MONITOR_JOB, NOW);
+      expect(r.health.state).toBe("never-run");
+      expect(r.alertSent).toBe(true);
     }
   });
 });

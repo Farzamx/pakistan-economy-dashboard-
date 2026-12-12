@@ -182,6 +182,10 @@ const INGESTION_JOB_COPY: Record<string, { title: string; description: string }>
     title: "PBS CPI group ingestion",
     description: "Dead-man's-switch for the PBS CPI group ingestion (Phase F.2f), plus its run diagnosis: why the latest run failed, the last run that changed data and the last run that reached PBS. Run history is restricted, so this page — not `npm run check:cpistatus` — is where it is read. Whether the LEDGER is current against PBS is the status script's job (it reads only public data).",
   },
+  "sbp-publication-check": {
+    title: "SBP GitHub Runner Watchdog",
+    description: "Dead-man's-switch for the GitHub-hosted SBP publication check (Phase 6), monitored separately from the laptop sweep above: only runs recorded by the GitHub runner count. Four checks a day; alerts after 30h without a successful one. Shows \"not-activated\" until the runner is switched on in this environment. When unhealthy, the diagnosis says whether the schedule stopped, runs fail before they can log (for example a wrong worker secret), or SBP refuses the key or the requests.",
+  },
 };
 
 function ingestionJobCopy(job: IngestionMonitorJob): { title: string; description: string } {
@@ -212,7 +216,7 @@ function IngestionHealthCard({ title, description, health, diagnosis = null, rec
         <div className="rounded-xl border border-white/10 px-4 py-3">
           <div className="text-xs uppercase tracking-wide text-slate-500">State</div>
           <div className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium">
-            <span className={`h-2 w-2 rounded-full ${STATUS_DOT[health.state === "healthy" ? "ok" : health.state === "stale" ? "overdue" : "never-run"]}`} />
+            <span className={`h-2 w-2 rounded-full ${STATUS_DOT[health.state === "healthy" ? "ok" : health.state === "stale" ? "overdue" : health.state === "not-activated" || health.state === "activating" ? "unknown" : "never-run"]}`} />
             {health.state}
           </div>
         </div>
@@ -237,7 +241,11 @@ function IngestionHealthCard({ title, description, health, diagnosis = null, rec
       <p className="mt-2 text-xs text-slate-500">
         {health.state === "healthy"
           ? "No alert condition."
-          : health.alertAlreadySent
+          : health.state === "not-activated"
+            ? "Not activated in this environment yet: monitored and recorded, never alerted."
+            : health.state === "activating"
+              ? `Activated recently: no alert until ${health.staleAfterHours}h after activation without a successful run.`
+              : health.alertAlreadySent
             ? `An alert has already been sent for this failure; a reminder is sent every ${REMINDER_INTERVAL_HOURS}h until ingestion recovers.`
             : "No alert has been sent yet for this failure."}
       </p>

@@ -29,6 +29,7 @@ import {
   diagnoseSafely,
   evaluateIngestionHealth,
   MONITORED_INGESTION_JOBS,
+  selectIngestionRuns,
   type IngestionDiagnosis,
   type IngestionMonitorJob,
   type IngestionHealth,
@@ -444,10 +445,12 @@ export const RECENT_INGESTION_RUNS = 5;
  * the same logic the watchdog uses, but sends nothing and writes nothing.
  */
 async function getIngestionHealthFor(job: IngestionMonitorJob): Promise<IngestionJobHealth> {
-  const [ingestionRuns, watchdogRuns] = await Promise.all([
+  const [allIngestionRuns, watchdogRuns] = await Promise.all([
     getCronRunHistory(job.ingestionJobName, 50),
     getCronRunHistory(job.watchdogJobName, 50),
   ]);
+  // Same selection as the watchdog (Phase 6): a job shared by several hosts shows only its own host's runs.
+  const ingestionRuns = selectIngestionRuns(job, allIngestionRuns);
   const now = new Date();
   const recentRuns = [...ingestionRuns]
     .sort((a, b) => (Date.parse(b.finishedAt) || 0) - (Date.parse(a.finishedAt) || 0))
