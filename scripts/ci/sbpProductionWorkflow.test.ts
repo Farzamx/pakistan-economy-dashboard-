@@ -13,7 +13,6 @@ import { GITHUB_RUNNER_NAME, GITHUB_RUNNER_REPOSITORY, GITHUB_RUNNER_WORKFLOW_FI
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const WF_DIR = path.join(ROOT, ".github", "workflows");
 const PROD_FILE = path.join(WF_DIR, "sbp-production-check.yml");
-const STAGING_FILE = path.join(WF_DIR, "sbp-runner-staging-test.yml");
 
 type Step = { name?: string; uses?: string; run?: string; shell?: string; env?: Record<string, string>; with?: Record<string, unknown> };
 type Job = { if?: string; "runs-on"?: string; "timeout-minutes"?: number; environment?: string; env?: Record<string, string>; steps: Step[] };
@@ -64,9 +63,8 @@ describe("SBP Production workflow — runner, concurrency, permissions", () => {
     expect(job["timeout-minutes"]).toBe(30);
   });
 
-  it("shares the single-instance concurrency group with the Staging test workflow and never cancels a run in progress", () => {
+  it("uses the single-instance SBP runner concurrency group and never cancels a run in progress", () => {
     expect(wf.concurrency).toEqual({ group: "sbp-easydata-runner", "cancel-in-progress": false });
-    expect((yaml.load(fs.readFileSync(STAGING_FILE, "utf8")) as Workflow).concurrency).toEqual(wf.concurrency);
   });
 
   it("read-only repository token, checkout without persisted credentials, actions pinned to full commit SHAs", () => {
@@ -130,23 +128,29 @@ describe("SBP Production workflow — Production guard and secrets", () => {
   });
 });
 
-describe("Staging test workflow — guard unchanged (Phase 6 G1 must not weaken it)", () => {
-  const stg = yaml.load(fs.readFileSync(STAGING_FILE, "utf8")) as Workflow;
-  const sjob = Object.values(stg.jobs)[0];
-
-  it("still runs only on a push of the request file to the Phase 6 branch, in the sbp-runner environment", () => {
-    expect(stg.on).toEqual({ push: { branches: ["feat/phase6-sbp-autonomous-ingestion"], paths: [".github/sbp-runner-staging-test/request.txt"] } });
-    expect(sjob.if).toBe("github.ref == 'refs/heads/feat/phase6-sbp-autonomous-ingestion'");
-    expect(sjob.environment).toBe("sbp-runner");
+describe("temporary Staging test artifacts are gone (Phase 6 pre-production cleanup)", () => {
+  it("the one-off Staging test workflow and its request-file trigger are not in what will be merged", () => {
+    expect(fs.existsSync(path.join(WF_DIR, "sbp-runner-staging-test.yml"))).toBe(false);
+    expect(fs.existsSync(path.join(ROOT, ".github", "sbp-runner-staging-test"))).toBe(false);
   });
 
-  it("still pins the Staging URL and ref, and still refuses before either run", () => {
-    expect(sjob.env).toMatchObject({ STAGING_URL: `https://${SUPABASE_PROJECT_REFS.staging}.supabase.co`, STAGING_REF: SUPABASE_PROJECT_REFS.staging });
-    const guard = sjob.steps.findIndex((s) => /Refuse anything that is not Staging/.test(s.name ?? ""));
-    const firstRun = sjob.steps.findIndex((s) => /ingestSbp/.test(s.run ?? ""));
-    expect(guard).toBeGreaterThan(-1);
-    expect(firstRun).toBeGreaterThan(guard);
-    expect(sjob.steps[guard].run).toMatch(/\$claims\.ref -ne \$env:STAGING_REF -or \$claims\.role -ne 'anon'/);
+  it("no workflow uses the Staging test environment or its request file; no workflow that receives secrets triggers on the Phase 6 branch; only this workflow uses sbp-production", () => {
+    for (const f of fs.readdirSync(WF_DIR).filter((n) => /\.ya?ml$/.test(n))) {
+      const text = fs.readFileSync(path.join(WF_DIR, f), "utf8");
+      expect(text, f).not.toMatch(/environment:\s*sbp-runner\b|sbp-runner-staging-test/);
+      // The unauthenticated reachability probe (no secrets, permissions: {}) may keep its branch trigger; a secret-bearing workflow may not.
+      if (/secrets\./.test(text)) expect(text, f).not.toMatch(/feat\/phase6-sbp-autonomous-ingestion/);
+      if (f !== path.basename(PROD_FILE)) expect(text, f).not.toMatch(/sbp-production/);
+    }
+  });
+
+  it("the Staging guard itself is preserved as reusable code: the same guard accepts Staging only for a Staging target", async () => {
+    const { verifyRunnerTarget } = await import("../../src/lib/sourcePublication/runnerTarget");
+    const b64url = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
+    const key = (ref: string) => `${b64url({ alg: "HS256" })}.${b64url({ ref, role: "anon" })}.ZmFrZQ`;
+    const stagingEnv = { NEXT_PUBLIC_SUPABASE_URL: `https://${SUPABASE_PROJECT_REFS.staging}.supabase.co`, NEXT_PUBLIC_SUPABASE_ANON_KEY: key(SUPABASE_PROJECT_REFS.staging), NOTIFICATION_WORKER_SECRET: "fake-w", SBP_EASYDATA_API_KEY: "fake-s" };
+    expect(verifyRunnerTarget(stagingEnv, "staging").ok).toBe(true);
+    expect(verifyRunnerTarget(stagingEnv, "production").ok).toBe(false);
   });
 });
 

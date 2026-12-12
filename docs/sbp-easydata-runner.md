@@ -93,21 +93,19 @@ step is a separate release decision.
 **Schedule.** Targeted runs daily at 10:30, 14:30, 18:30 and 22:30 PKT; the sweep stays daily at 08:00 PKT. That is about
 22 + 4×(2–6) SBP requests a day, spread out.
 
-## 4b. Option B — first authenticated test on GitHub (Staging only)
+## 4b. Option B — first authenticated test on GitHub (Staging only) — completed, workflow removed
 
-The workflow `.github/workflows/sbp-runner-staging-test.yml` is for this test only.
+The one-off Staging test ran on 12 Dec 2026 and passed (run 49010333768: a backfill run, then an idempotent repeat).
 
-- **What runs it:** pushing `.github/sbp-runner-staging-test/request.txt` to the Phase 6 branch. The file holds 1–6
-  comma-separated series labels. There is no schedule and no manual dispatch, and pushing the workflow file itself does
-  not run it.
-- **Where it runs:** `windows-latest`, using Windows' own `curl.exe`.
-- **What it does:** a targeted run, then a repeat run that must write nothing.
-- **Safety:**
-  - it refuses to start unless the Supabase URL **and** the anon key's own `ref` claim are the Staging project's;
-  - it reads secrets from the GitHub Environment `sbp-runner`;
-  - runs queue instead of overlapping, and the job is killed at 30 minutes.
+- The workflow `.github/workflows/sbp-runner-staging-test.yml` and its trigger file `.github/sbp-runner-staging-test/request.txt`
+  were removed before the Production merge. Both are still in the branch history (commits b994c8a to e31d57b) if the test
+  ever needs to be repeated.
+- The Staging guard itself lives on as reusable code: `verifyRunnerTarget(env, "staging")` in
+  `src/lib/sourcePublication/runnerTarget.ts`, with its tests.
+- Evidence is kept outside the repository, in the Phase 6 evidence folder.
+- The GitHub Environment `sbp-runner` is no longer used by any workflow. The owner may delete it, or its secrets, at any time.
 
-Environment secrets (exact names, read by the runner code):
+Environment secrets used by that test (exact names, read by the runner code; Production uses the same names, see §4c):
 
 | Secret | Value (Staging) | Where to find it |
 |---|---|---|
@@ -206,7 +204,7 @@ The laptop sweep is unaffected either way.
   service-role key.
 - Planned least-privilege follow-up: a dedicated ingestion secret instead of the shared `notification_worker` secret. This
   needs changes to security-definer functions, so it is planned for a later phase.
-- GitHub (option B): store the four values as **Environment secrets** in an environment (for example `sbp-runner`) restricted
+- GitHub (option B): store the four values as **Environment secrets** in an environment (`sbp-production` for Production) restricted
   to the `main` branch, with no access from `pull_request` workflows.
 - Logs never contain secrets. The summary line includes counts and periods only; SBP URLs are logged without `api_key`.
 

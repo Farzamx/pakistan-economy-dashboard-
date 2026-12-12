@@ -22,8 +22,8 @@
 #   - No service-role key: the runner uses the anon key + worker secret only (the laptop's rights). No e-mail: nothing the runner
 #     imports sends mail (alerts are the Vercel watchdog's job).
 #   - SBP rate limit: at most 6 series per run, requests 2.5 s apart, the first 403/429 stops every further request (no retry).
-#   - Single instance: the concurrency group is shared with the Staging test workflow, so no two GitHub runs overlap; the job is
-#     killed at 30 minutes and the script stops itself at 25.
+#   - Single instance: one concurrency group (sbp-easydata-runner) for every SBP runner workflow, so no two GitHub runs overlap;
+#     the job is killed at 30 minutes and the script stops itself at 25.
 #   - Secrets reach only the two steps that need them; GitHub masks them, and the scripts never print them.
 #
 # Monitoring: every run that reaches the database logs one cron_run_log row (job sbp-publication-check, runner=github-hosted-
