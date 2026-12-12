@@ -181,21 +181,27 @@ Built and tested, **not active**. Nothing runs until the owner completes the ste
 
 **Activation (owner, in this order; each step needs approval)**
 
+The backup and read-only pre-checks come first. The procedure is kept outside the repository, in the Phase 6 evidence folder
+(`PHASE6_PRODUCTION_BACKUP_PRECHECK.md`).
+
 1. Create the GitHub Environment `sbp-production`:
-   - deployment branches: `main` only;
+   - deployment branches and tags: **Selected branches → `main`** only. This rule, not the workflow's own `if`, is what
+     enforces "main only": anyone who can push a branch can edit the `if` on that branch;
    - the four secrets with the **Production** values (same names as in §4b);
    - no service-role key.
-2. Apply migration 0066 to Production, after a backup.
+2. Apply migration 0066 to Production, after the backup and pre-checks. Use one file, never `supabase db push`.
 3. Merge to `main` and deploy, so Vercel serves the new watchdog job, still `not-activated`.
 4. Run the workflow once by hand from `main` (Actions → *SBP Production Publication Check* → Run workflow) and confirm a
    `sbp-publication-check` row with `runner=github-hosted-production`.
 5. Set the Vercel Production variable `SBP_GITHUB_RUNNER_ACTIVE_SINCE` to the current UTC time (ISO, for example
-   `2026-12-20T05:00:00Z`), and set the repository variable `SBP_PRODUCTION_SCHEDULE_ENABLED` = `true`.
+   `2026-12-20T05:00:00Z`), then **redeploy Production**: Vercel applies environment variables only to new deployments.
+   Then set the repository variable `SBP_PRODUCTION_SCHEDULE_ENABLED` = `true`. GitHub reads repository variables at run
+   time, so no redeploy is needed for that one.
 
 **Turn it off:**
 
-- delete `SBP_PRODUCTION_SCHEDULE_ENABLED`, or set it to anything else;
-- unset `SBP_GITHUB_RUNNER_ACTIVE_SINCE` so the watchdog stops alerting.
+- delete `SBP_PRODUCTION_SCHEDULE_ENABLED`, or set it to anything else. This takes effect from the next tick;
+- unset `SBP_GITHUB_RUNNER_ACTIVE_SINCE` and redeploy, so the watchdog stops alerting.
 
 The laptop sweep is unaffected either way.
 
@@ -231,7 +237,7 @@ The laptop sweep is unaffected either way.
 - **Recover a series:** `npx tsx scripts/ingestSbp.ts --targeted --only=<label>`. To re-fetch regardless of the registry, use
   `npx tsx scripts/ingestSbp.ts --only=<label>`.
 - **Disable (GitHub, Production):** delete the repository variable `SBP_PRODUCTION_SCHEDULE_ENABLED` (scheduled runs are then
-  skipped) and unset `SBP_GITHUB_RUNNER_ACTIVE_SINCE` on Vercel (the watchdog returns to `not-activated`). See §4c.
+  skipped) and unset `SBP_GITHUB_RUNNER_ACTIVE_SINCE` on Vercel, then redeploy (the watchdog returns to `not-activated`). See §4c.
 - **Disable (Task Scheduler):** `schtasks /Change /TN "PEIC - SBP Publication Check" /DISABLE`. On Vercel, the publication-alert step needs no
   switch: it is inert without migration 0066, and the rollback is `supabase/rollbacks/0066_source_publication_registry_down.sql`.
 - **Laptop fallback:** the laptop `PEIC SBP Ingestion` task is left untouched. If a new runner misbehaves, disable it; the
