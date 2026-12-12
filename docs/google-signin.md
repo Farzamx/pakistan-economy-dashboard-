@@ -78,7 +78,8 @@ No other variable is needed. There is no Google secret in the app. Changing the 
 | Open redirect | The return address is fixed (`<site>/auth/callback`) and checked by Supabase's allow-list; the destination is only a path on this site (`safeRedirectPath`); the authorize URL must be the project's own. |
 | Unverified address | A Google identity whose address Google did not verify is signed out immediately and never kept. |
 | Account linking | Right after the code exchange the callback judges the user (`googleLinkVerdict`, section 8). A Google identity next to an e-mail identity that is not verified is refused: the new session is revoked (this session only), the cookies are cleared and the visitor sees a fixed notice. |
-| Administrator | Unchanged: `ADMIN_USER_ID` plus a confirmed address (`src/lib/adminAccess.ts`). Nothing from Google (address, name, metadata) grants or changes any role; the app reads no `user_metadata`. |
+| Administrator | Unchanged: `ADMIN_USER_ID` plus a confirmed address (`src/lib/adminAccess.ts`). Nothing from Google (address, name, metadata) grants or changes any role. `user_metadata` is read in one place only, for the 18+ acknowledgement record (section 9), never for a role or a verification. |
+| 18+ / Terms / Privacy | A Google session is kept only for an account with the acknowledgement on record, or when the box was ticked on the sign-up page for that attempt (then it is recorded). Otherwise the session is ended and the visitor is sent to `/signup` to acknowledge (section 9). Google's age or date of birth is never used. |
 | Secrets | Client secret only in Supabase. No token, code or provider text is logged or shown. The flag is public by design. |
 | Route protection | No new route. `/auth/callback` was already open by name; everything else stays default-deny. |
 
@@ -90,8 +91,9 @@ Supabase links identities that share an e-mail address automatically: a Google s
 
 ## 6. Verification by hand (after section 3 is configured)
 
-1. New Google account on `/signup` creates an account and lands on the requested page; the user exists once in Authentication, Users.
-2. The same account on `/login` signs in (no second user).
+1. New Google account on `/signup`: the Google button refuses until the 18+ box is ticked; with it ticked, the account is created, `user_metadata.peic_age_ack` is recorded (method `google-signup`) and the visitor lands on the requested page; the user exists once in Authentication, Users.
+2. The same account on `/login` signs in (no second user, nothing written again).
+2b. A Google account that has never acknowledged, started from `/login`: not signed in; `/signup` shows the acknowledgement notice; after ticking the box and choosing Google again it is signed in (still one user).
 3. A password account whose address matches the Google account: understand the result (section 5) with a test address first.
 4. Cancel at Google: `/login` shows the cancellation message.
 5. Revisit the callback URL: refused, no session.
@@ -178,3 +180,27 @@ So Supabase's own flag can only be set by a genuine sign-up confirmation (the PE
 ### Tests
 
 `src/lib/googleAuth.test.ts` (verdict matrix, malformed input, metadata is never evidence), `src/app/auth/authFlow.test.ts` (callback: refusal, local scope, cookie clearing, fail-safe, forged and replayed callbacks, reset link, password login), `src/app/auth/callbackGuardStatic.test.ts` (ordering, scope, no metadata), `src/components/auth/LoginNotice.test.ts` (the notices, three languages), the mailbox-verification sections of `authFlow.test.ts` / `callbackGuardStatic.test.ts` (order begin → change → confirm → sign-out, fail-closed answers, the secret only on the server), `src/lib/migrationGrants.test.ts` (0061 privileges and mutants), and the browser checks `e2e/guest-auth/browserFlows.mjs` section 7d against the loopback mock.
+
+## 9. The 18+ / Terms / Privacy acknowledgement (12 Dec 2026)
+
+The sign-up form's acknowledgement (owner decision, 8 Dec 2026: "I confirm that I am 18 years of age or older and agree to the Terms of Service and Privacy Policy")
+applies to Google exactly as to the e-mail form. Because Supabase creates the account during the Google round trip, it is enforced and RECORDED rather than only checked:
+
+| Where | What happens |
+|---|---|
+| `/signup` | ONE checkbox, above both options. It belongs to the e-mail form (`form` attribute; required by the browser, works without JavaScript) and its state is sent with the Google button. |
+| `signInWithGoogle` (`intent=signup`) | Re-checks the box on the server; without it: fixed error `google-age-ack`, Supabase is not even asked. With it: single-use httpOnly cookie `peic_age_ack` (10 min) marks THIS attempt. The login page's button never sets it and removes a stale one. |
+| `/auth/callback` | After the account-linking guard (section 8) allows the user: if `user_metadata.peic_age_ack` is on record, nothing more; else, if this attempt carried the box (cookie + the Google marker), the record `{version: "2026-12-08", acknowledged_at, method: "google-signup"}` is written with the member's own session (failure = refused); else the session is ended (local scope, cookies cleared) and the visitor goes to `/signup?error=google-age-ack-required`. |
+| `signUp` (password) | Records the same object (`method: "password-signup"`) when the account is created, so a later Google sign-in does not ask again. |
+
+Consequences:
+
+- A new Google user who starts from `/login` is not signed in; Supabase has already created the account (no e-mail is sent and no PEIC row is created), and the
+  next attempt from `/signup` with the box ticked signs in to that same account (no duplicate).
+- Members created before this change (no record) are asked once, on their first Google sign-in. Password sign-in is unchanged and asks nothing.
+- `user_metadata` is writable by the account holder, so the record is evidence of the holder's own declaration (which is what an acknowledgement is), not a
+  security boundary. A Google-only account cannot write it before acknowledging, because it is never left with a session until then.
+- The password-reset link is not affected (recovery keeps working).
+
+Tests: `src/app/auth/authFlow.test.ts` (sections "18+ acknowledgement"), `src/lib/signupAcknowledgement.test.ts` (markup), `src/lib/googleAuth.test.ts`
+(`user_metadata` read in one place, for this key only).
