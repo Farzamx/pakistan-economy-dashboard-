@@ -209,9 +209,15 @@ describe("Google data never grants a role", () => {
   };
   walk(root);
 
-  it("no application code reads user_metadata (what the member or the provider can write about themselves)", () => {
-    const users = sources.filter((s) => /user_metadata|raw_user_meta/.test(s.text.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, ""))).map((s) => s.file);
-    expect(users).toEqual([]);
+  it("user_metadata (what the member or the provider can write about themselves) is read in ONE place, only for the 18+ acknowledgement record, never for a grant", () => {
+    const strip = (t: string) => t.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+    const users = sources.filter((s) => /user_metadata|raw_user_meta/.test(strip(s.text))).map((s) => s.file);
+    expect(users).toEqual(["lib/signupAcknowledgement.ts"]);
+    // ...and there, every read is of the acknowledgement key alone (a self-declaration, which is exactly what an acknowledgement is): no role, no verification.
+    const code = strip(sources.find((s) => s.file === "lib/signupAcknowledgement.ts")!.text);
+    const reads = code.match(/user_metadata[^;\n]*/g) ?? [];
+    expect(reads.length).toBeGreaterThan(0);
+    for (const r of reads) expect(r.startsWith("user_metadata?.[AGE_ACK_METADATA_KEY]") || r.startsWith("user_metadata?: ")).toBe(true);
   });
 
   it("only the Google sign-in helper reads app_metadata, and only to learn the provider", () => {

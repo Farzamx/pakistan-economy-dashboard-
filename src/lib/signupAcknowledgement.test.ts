@@ -60,7 +60,7 @@ describe("sign-up form markup", () => {
 
   it("has one required checkbox carrying the value the server checks, labelled for screen readers", () => {
     expect(src.match(/type="checkbox"/g)?.length).toBe(1);
-    expect(src).toMatch(/id="signup-age-acknowledgement"[\s\S]{0,40}type="checkbox"[\s\S]{0,40}name=\{AGE_ACK_FIELD\}[\s\S]{0,40}value=\{AGE_ACK_VALUE\}[\s\S]{0,20}required/);
+    expect(src).toMatch(/id="signup-age-acknowledgement"[\s\S]{0,40}type="checkbox"[\s\S]{0,40}form=\{EMAIL_FORM_ID\}[\s\S]{0,40}name=\{AGE_ACK_FIELD\}[\s\S]{0,40}value=\{AGE_ACK_VALUE\}[\s\S]{0,20}required/);
     expect(src).toMatch(/<label htmlFor="signup-age-acknowledgement"/);
   });
 
@@ -70,13 +70,17 @@ describe("sign-up form markup", () => {
     for (const p of ["src/app/terms/page.tsx", "src/app/privacy/page.tsx"]) expect(fs.existsSync(path.join(root, p)), p).toBe(true);
   });
 
-  it("the checkbox sits inside the password form, before the submit button", () => {
-    const formStart = src.indexOf("<form action={formAction}");
+  it("ONE box serves both ways of signing up: it comes before the Google button and the e-mail form, belongs to the e-mail form, and is sent with Google", () => {
     const box = src.indexOf('type="checkbox"');
-    const submit = src.indexOf('type="submit"');
-    expect(formStart).toBeGreaterThan(-1);
-    expect(box).toBeGreaterThan(formStart);
-    expect(submit).toBeGreaterThan(box);
+    const google = src.indexOf("<GoogleSignInButton");
+    const emailForm = src.indexOf("<form id={EMAIL_FORM_ID} action={formAction}");
+    expect(box).toBeGreaterThan(-1);
+    expect(google).toBeGreaterThan(box);
+    expect(emailForm).toBeGreaterThan(google);
+    expect(src).toMatch(/const EMAIL_FORM_ID = "signup-email-form"/);
+    expect(src).toMatch(/<GoogleSignInButton redirectTo=\{redirectTo\} intent="signup" ageAcknowledged=\{acknowledged\} \/>/);
+    const button = read("src/components/auth/GoogleSignInButton.tsx");
+    expect(button).toMatch(/intent === "signup" && ageAcknowledged && <input type="hidden" name=\{AGE_ACK_FIELD\} value=\{AGE_ACK_VALUE\} \/>/);
   });
 
   it("the login and reset forms are untouched: no acknowledgement there", () => {

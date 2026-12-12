@@ -10,7 +10,8 @@
 import { useActionState } from "react";
 import { signInWithGoogle, type AuthActionResult } from "@/app/auth/actions";
 import { useLanguage } from "@/components/LanguageProvider";
-import { GOOGLE_ERROR_UNAVAILABLE, googleSignInEnabled } from "@/lib/googleAuth";
+import { GOOGLE_ERROR_AGE_ACK, GOOGLE_ERROR_UNAVAILABLE, googleSignInEnabled } from "@/lib/googleAuth";
+import { AGE_ACK_FIELD, AGE_ACK_VALUE } from "@/lib/signupAcknowledgement";
 
 const INITIAL_STATE: AuthActionResult = { error: null };
 
@@ -25,7 +26,12 @@ function GoogleMark() {
   );
 }
 
-export default function GoogleSignInButton({ redirectTo }: { redirectTo: string }) {
+/**
+ * `intent="signup"` (the sign-up page): the button also sends the page's 18+ / Terms / Privacy box (`ageAcknowledged`, owned by the page so one box serves both the
+ * Google button and the e-mail form). The server refuses a sign-up Google attempt without it. Without JavaScript the box's state cannot reach this form, so the
+ * server refuses (fails closed) and the member can use the e-mail form, whose own box works without JavaScript.
+ */
+export default function GoogleSignInButton({ redirectTo, intent = "login", ageAcknowledged = false }: { redirectTo: string; intent?: "login" | "signup"; ageAcknowledged?: boolean }) {
   const [state, formAction, pending] = useActionState(signInWithGoogle, INITIAL_STATE);
   const { t } = useLanguage();
   if (!googleSignInEnabled()) return null;
@@ -34,6 +40,8 @@ export default function GoogleSignInButton({ redirectTo }: { redirectTo: string 
     <div className="flex flex-col gap-4" data-testid="google-signin">
       <form action={formAction} className="flex flex-col gap-2">
         <input type="hidden" name="redirectTo" value={redirectTo} />
+        <input type="hidden" name="intent" value={intent} />
+        {intent === "signup" && ageAcknowledged && <input type="hidden" name={AGE_ACK_FIELD} value={AGE_ACK_VALUE} />}
         <button
           type="submit"
           disabled={pending}
@@ -46,7 +54,7 @@ export default function GoogleSignInButton({ redirectTo }: { redirectTo: string 
         </button>
         {state.error && (
           <p role="alert" data-testid="google-signin-error" className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-400">
-            {state.error === GOOGLE_ERROR_UNAVAILABLE ? t("auth.googleUnavailable") : t("auth.googleFailed")}
+            {state.error === GOOGLE_ERROR_UNAVAILABLE ? t("auth.googleUnavailable") : state.error === GOOGLE_ERROR_AGE_ACK ? t("auth.googleAgeAckMissing") : t("auth.googleFailed")}
           </p>
         )}
       </form>

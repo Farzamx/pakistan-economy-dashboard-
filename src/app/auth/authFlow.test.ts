@@ -56,6 +56,8 @@ async function redirectedTo(run: () => Promise<unknown>): Promise<{ to: string |
 }
 const INIT = { error: null };
 const SUPABASE = "https://abcd1234.supabase.co";
+/** An account that already carries the 18+ acknowledgement record (src/lib/signupAcknowledgement.ts): the tests below that are about other rules use it. */
+const ACKED = { user_metadata: { peic_age_ack: { version: "2026-12-08", acknowledged_at: "2026-12-09T10:00:00.000Z", method: "password-signup" } } };
 const cookie = (name: string): CookieRecord | undefined => h.jar.get(name);
 
 beforeEach(() => {
@@ -134,7 +136,17 @@ describe("sign-up (signUp)", () => {
 
   it("asks Supabase to send the confirmation link to exactly <site>/auth/callback (the allow-list entry)", async () => {
     await redirectedTo(() => signUp(INIT, form(good)));
-    expect(h.auth.signUp).toHaveBeenCalledWith({ email: "new@b.test", password: "a-long-password", options: { emailRedirectTo: "https://www.pakeconintel.com/auth/callback" } });
+    expect(h.auth.signUp).toHaveBeenCalledWith({
+      email: "new@b.test",
+      password: "a-long-password",
+      options: { emailRedirectTo: "https://www.pakeconintel.com/auth/callback", data: { peic_age_ack: { version: "2026-12-08", acknowledged_at: expect.any(String), method: "password-signup" } } },
+    });
+  });
+
+  it("records the acknowledgement on the new account (user_metadata.peic_age_ack), so Continue with Google later does not ask again", async () => {
+    await redirectedTo(() => signUp(INIT, form(good)));
+    const rec = h.auth.signUp.mock.calls[0][0].options.data.peic_age_ack;
+    expect(Date.parse(rec.acknowledged_at)).not.toBeNaN();
   });
 
   it("remembers the requested page in a short-lived httpOnly SameSite=Lax cookie and sends the member to the login page with the notice", async () => {
@@ -411,7 +423,7 @@ describe("Continue with Google (signInWithGoogle)", () => {
 describe("the return from Google (/auth/callback)", () => {
   const get = (qs: string) => callback(new Request(`https://www.pakeconintel.com/auth/callback${qs}`));
   const loc = (r: Response) => r.headers.get("location");
-  const googleUser = (verified: unknown) => ({ identities: [{ provider: "google", identity_data: { email_verified: verified } }], app_metadata: { provider: "google" } });
+  const googleUser = (verified: unknown) => ({ identities: [{ provider: "google", identity_data: { email_verified: verified } }], app_metadata: { provider: "google" }, ...ACKED });
   const startedGoogle = () => h.jar.set("peic_oauth", { value: "google" });
 
   it("a verified Google user lands on the page they asked for; the destination and the Google marker are used up", async () => {
@@ -504,7 +516,7 @@ describe("the account-linking guard (/auth/callback)", () => {
   const loc = (r: Response) => r.headers.get("location");
   const NEEDS = "https://www.pakeconintel.com/login?error=google-needs-verification";
   const FAILED = "https://www.pakeconintel.com/login?error=google-failed";
-  const user = (identities: unknown[], extra: Record<string, unknown> = {}) => ({ identities, app_metadata: { provider: "email", providers: ["email", "google"] }, ...extra });
+  const user = (identities: unknown[], extra: Record<string, unknown> = {}) => ({ identities, app_metadata: { provider: "email", providers: ["email", "google"] }, ...ACKED, ...extra });
   const google = (v: unknown = true) => ({ provider: "google", identity_data: { email_verified: v } });
   const email = (v?: unknown) => ({ provider: "email", identity_data: v === undefined ? {} : { email_verified: v } });
   const exchange = (u: unknown) => h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: u, session: { access_token: "x" } }, error: null });
@@ -563,7 +575,7 @@ describe("the account-linking guard (/auth/callback)", () => {
   it("a Google-only user whose address Google verified is allowed", async () => {
     startedGoogle();
     h.jar.set("peic_after_auth", { value: "/budget" });
-    exchange({ identities: [google(true)], app_metadata: { provider: "google", providers: ["google"] } });
+    exchange({ identities: [google(true)], app_metadata: { provider: "google", providers: ["google"] }, ...ACKED });
     expect(loc(await get("?code=abc"))).toBe("https://www.pakeconintel.com/budget");
     expect(h.auth.signOut).not.toHaveBeenCalled();
     expect(h.jar.has("peic_after_auth")).toBe(false);
@@ -790,6 +802,7 @@ describe("the guard accepts a database-confirmed mailbox verification (migration
   const linked = (googleVerified: unknown = true) => ({
     identities: [{ provider: "email", identity_data: { email_verified: false } }, { provider: "google", identity_data: { email_verified: googleVerified } }],
     app_metadata: { provider: "email", providers: ["email", "google"] },
+    ...ACKED,
   });
   const exchange = (u: unknown) => h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: u, session: { access_token: "x" } }, error: null });
   const startedGoogle = () => h.jar.set("peic_oauth", { value: "google" });
@@ -847,10 +860,10 @@ describe("the guard accepts a database-confirmed mailbox verification (migration
 
   it("users that need no record are not looked up (verified e-mail identity, Google-only)", async () => {
     startedGoogle();
-    exchange({ identities: [{ provider: "email", identity_data: { email_verified: true } }, { provider: "google", identity_data: { email_verified: true } }] });
+    exchange({ identities: [{ provider: "email", identity_data: { email_verified: true } }, { provider: "google", identity_data: { email_verified: true } }], ...ACKED });
     expect(loc(await get("?code=abc"))).toBe("https://www.pakeconintel.com/overview");
     startedGoogle();
-    exchange({ identities: [{ provider: "google", identity_data: { email_verified: true } }], app_metadata: { provider: "google" } });
+    exchange({ identities: [{ provider: "google", identity_data: { email_verified: true } }], app_metadata: { provider: "google" }, ...ACKED });
     expect(loc(await get("?code=abc"))).toBe("https://www.pakeconintel.com/overview");
     expect(h.rpc).not.toHaveBeenCalled();
   });
@@ -862,3 +875,178 @@ describe("the guard accepts a database-confirmed mailbox verification (migration
     expect(loc(await get("?code=abc&mailbox=1&verified=true"))).toBe(NEEDS);
   });
 });
+
+// ── The 18+ / Terms / Privacy acknowledgement for Continue with Google (src/lib/signupAcknowledgement.ts) ──────────────────────────────────────────────────────
+// Google creates the account during the round trip, so the box is enforced in two places: the sign-up page's Google button must carry it (the action re-checks it
+// and marks THIS attempt with a single-use httpOnly cookie), and /auth/callback keeps a Google session only for an account with the acknowledgement on record or an
+// attempt that carried it (then it is recorded). Faked client: no Google, no network.
+describe("18+ acknowledgement: the sign-up page's Google button (signInWithGoogle)", () => {
+  const enable = () => {
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_SIGNIN_ENABLED", "true");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", SUPABASE);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 302, headers: { location: "https://accounts.google.com/o/oauth2/v2/auth?x=1" } })));
+  };
+
+  it.each([
+    ["no box at all", {}],
+    ["an edited value", { ageAcknowledged: "on" }],
+    ["an empty value", { ageAcknowledged: "" }],
+  ])("sign-up intent with %s: refused with the fixed code; Supabase is never asked and nothing is remembered", async (_n, extra) => {
+    enable();
+    const r = await signInWithGoogle(INIT, form({ redirectTo: "/budget", intent: "signup", ...extra }));
+    expect(r).toEqual({ error: "google-age-ack" });
+    expect(h.auth.signInWithOAuth).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(h.jar.size).toBe(0);
+  });
+
+  it("sign-up intent with the ticked box: this attempt is marked acknowledged in a single-use httpOnly SameSite=Lax cookie (10 minutes)", async () => {
+    enable();
+    const { to } = await redirectedTo(() => signInWithGoogle(INIT, form({ redirectTo: "/budget", intent: "signup", ageAcknowledged: "yes" })));
+    expect(to).toBe(`${SUPABASE}/auth/v1/authorize?provider=google`);
+    expect(cookie("peic_age_ack")?.value).toBe("1");
+    expect(cookie("peic_age_ack")?.options).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/", maxAge: 600 });
+    expect(cookie("peic_oauth")?.value).toBe("google");
+  });
+
+  it("the login page's button (no box) starts the flow without an acknowledgement, and removes one left over from an earlier attempt", async () => {
+    enable();
+    h.jar.set("peic_age_ack", { value: "1" });
+    const { to } = await redirectedTo(() => signInWithGoogle(INIT, form({ redirectTo: "/budget" })));
+    expect(to).toBe(`${SUPABASE}/auth/v1/authorize?provider=google`);
+    expect(h.jar.has("peic_age_ack")).toBe(false);
+  });
+
+  it("a box sent with the LOGIN intent is ignored (only the sign-up page's box counts)", async () => {
+    enable();
+    await redirectedTo(() => signInWithGoogle(INIT, form({ redirectTo: "/budget", intent: "login", ageAcknowledged: "yes" })));
+    expect(h.jar.has("peic_age_ack")).toBe(false);
+  });
+
+  it("a refused provider check leaves no acknowledgement behind", async () => {
+    enable();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response('{"code":400,"error_code":"validation_failed","msg":"Unsupported provider: provider is not enabled"}', { status: 400 })));
+    const r = await signInWithGoogle(INIT, form({ redirectTo: "/budget", intent: "signup", ageAcknowledged: "yes" }));
+    expect(r).toEqual({ error: "google-unavailable" });
+    expect(h.jar.has("peic_age_ack")).toBe(false);
+  });
+});
+
+describe("18+ acknowledgement: the return from Google (/auth/callback)", () => {
+  const get = (qs: string) => callback(new Request(`https://www.pakeconintel.com/auth/callback${qs}`));
+  const loc = (r: Response) => r.headers.get("location");
+  const SIGNUP_NOTICE = "https://www.pakeconintel.com/signup?error=google-age-ack-required";
+  const newGoogleUser = (meta: Record<string, unknown> = {}) => ({ identities: [{ provider: "google", identity_data: { email_verified: true } }], app_metadata: { provider: "google", providers: ["google"] }, user_metadata: { email_verified: true, full_name: "A Person", ...meta } });
+  const exchange = (u: unknown) => h.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: u, session: { access_token: "x" } }, error: null });
+  const startedGoogle = () => h.jar.set("peic_oauth", { value: "google" });
+  const acknowledgedNow = () => h.jar.set("peic_age_ack", { value: "1" });
+  const sessionCookies = () => h.jar.set("sb-abcd1234-auth-token", { value: "session-payload" });
+  const hasSessionCookie = () => [...h.jar.keys()].some((k) => k.startsWith("sb-"));
+
+  it("a NEW Google account started from the login page (no box) is not kept: this session is ended and the visitor is sent to sign-up to acknowledge", async () => {
+    startedGoogle();
+    sessionCookies();
+    h.jar.set("peic_after_auth", { value: "/budget" });
+    exchange(newGoogleUser());
+    const r = await get("?code=abc");
+    expect(loc(r)).toBe(SIGNUP_NOTICE);
+    expect(h.auth.signOut).toHaveBeenCalledTimes(1);
+    expect(h.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(hasSessionCookie()).toBe(false);
+    expect(h.jar.has("peic_after_auth")).toBe(false);
+    expect(h.auth.updateUser).not.toHaveBeenCalled(); // nothing is recorded without the box
+  });
+
+  it("a NEW Google account whose holder ticked the box on the sign-up page: the acknowledgement is recorded, then the session is kept", async () => {
+    startedGoogle();
+    acknowledgedNow();
+    h.jar.set("peic_after_auth", { value: "/budget" });
+    exchange(newGoogleUser());
+    const r = await get("?code=abc");
+    expect(h.auth.updateUser).toHaveBeenCalledTimes(1);
+    expect(h.auth.updateUser).toHaveBeenCalledWith({ data: { peic_age_ack: { version: "2026-12-08", acknowledged_at: expect.any(String), method: "google-signup" } } });
+    expect(loc(r)).toBe("https://www.pakeconintel.com/budget");
+    expect(h.auth.signOut).not.toHaveBeenCalled();
+    expect(h.jar.has("peic_age_ack")).toBe(false); // used up
+  });
+
+  it("if the acknowledgement cannot be recorded, the session is not kept (fails closed)", async () => {
+    startedGoogle();
+    acknowledgedNow();
+    exchange(newGoogleUser());
+    h.auth.updateUser.mockResolvedValue({ error: { message: "network" } });
+    const r = await get("?code=abc");
+    expect(loc(r)).toBe("https://www.pakeconintel.com/login?error=google-failed");
+    expect(h.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("a returning member with the acknowledgement on record signs in from the login page; nothing is written again", async () => {
+    startedGoogle();
+    exchange(newGoogleUser({ peic_age_ack: { version: "2026-12-08", acknowledged_at: "2026-12-10T08:00:00.000Z", method: "google-signup" } }));
+    expect(loc(await get("?code=abc"))).toBe("https://www.pakeconintel.com/overview");
+    expect(h.auth.updateUser).not.toHaveBeenCalled();
+    expect(h.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["no version", { acknowledged_at: "2026-12-10T08:00:00.000Z" }],
+    ["an unparseable time", { version: "2026-12-08", acknowledged_at: "yesterday" }],
+    ["a plain true", true],
+    ["a string", "yes"],
+  ])("a malformed record (%s) counts as no acknowledgement", async (_n, rec) => {
+    startedGoogle();
+    exchange(newGoogleUser({ peic_age_ack: rec }));
+    expect(loc(await get("?code=abc"))).toBe(SIGNUP_NOTICE);
+  });
+
+  it("the acknowledgement cookie counts ONLY together with the Google marker of the same attempt", async () => {
+    acknowledgedNow(); // no peic_oauth: e.g. a later e-mail-link return for an account that carries Google
+    exchange(newGoogleUser());
+    expect(loc(await get("?code=abc"))).toBe(SIGNUP_NOTICE);
+    expect(h.auth.updateUser).not.toHaveBeenCalled();
+    expect(h.jar.has("peic_age_ack")).toBe(false);
+  });
+
+  it("the cookie is single-use: a replayed callback cannot reuse an acknowledgement", async () => {
+    startedGoogle();
+    acknowledgedNow();
+    exchange(newGoogleUser());
+    await get("?code=abc");
+    h.auth.updateUser.mockClear();
+    startedGoogle(); // even a fresh marker without a fresh box
+    exchange(newGoogleUser());
+    expect(loc(await get("?code=abc"))).toBe(SIGNUP_NOTICE);
+    expect(h.auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("the account-linking guard runs first: an unverified e-mail identity is refused and nothing is recorded, even with the box ticked", async () => {
+    startedGoogle();
+    acknowledgedNow();
+    exchange({ identities: [{ provider: "email", identity_data: { email_verified: false } }, { provider: "google", identity_data: { email_verified: true } }], app_metadata: { provider: "email", providers: ["email", "google"] } });
+    expect(loc(await get("?code=abc"))).toBe("https://www.pakeconintel.com/login?error=google-needs-verification");
+    expect(h.auth.updateUser).not.toHaveBeenCalled();
+    expect(h.jar.has("peic_age_ack")).toBe(false);
+  });
+
+  it("an unverified Google address is refused before any acknowledgement is recorded", async () => {
+    startedGoogle();
+    acknowledgedNow();
+    exchange({ identities: [{ provider: "google", identity_data: { email_verified: false } }], app_metadata: { provider: "google" } });
+    expect(loc(await get("?code=abc"))).toBe("https://www.pakeconintel.com/login?error=google-failed");
+    expect(h.auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("the password-reset link is unaffected (recovery keeps working for a member without a record)", async () => {
+    exchange({ identities: [{ provider: "email", identity_data: { email_verified: true } }, { provider: "google", identity_data: { email_verified: true } }], app_metadata: { provider: "email", providers: ["email", "google"] } });
+    expect(loc(await get("?code=abc&next=/reset-password"))).toBe("https://www.pakeconintel.com/reset-password");
+    expect(h.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it("a cancelled Google attempt clears the acknowledgement too", async () => {
+    startedGoogle();
+    acknowledgedNow();
+    expect(loc(await get("?error=access_denied&error_code=access_denied"))).toBe("https://www.pakeconintel.com/login?error=google-cancelled");
+    expect(h.jar.has("peic_age_ack")).toBe(false);
+  });
+});
+
