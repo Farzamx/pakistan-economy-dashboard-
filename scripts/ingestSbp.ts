@@ -37,8 +37,8 @@
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-import { getAllSbpIndicatorKeys, fetchSbpSeriesForIngestion, fetchFoodInflationUrbanForIngestion, fetchM2YoyGrowthForIngestion, type SbpSeries } from "@/lib/data/sbp";
-import { getCanonicalSbpHistory } from "@/lib/data/sbpCanonicalStore";
+import { getAllSbpIndicatorKeys, fetchSbpSeriesForIngestion, fetchFoodInflationUrbanForIngestion, fetchM2YoyGrowthForIngestion, SERIES_KEYS, type SbpSeries } from "@/lib/data/sbp";
+import { getCanonicalFreshnessSummary, getCanonicalSbpHistory } from "@/lib/data/sbpCanonicalStore";
 import {
   canonicalIndicatorKey,
   primaryProviderFor,
@@ -50,6 +50,21 @@ import {
 import { logCronRun } from "@/lib/cronLogging";
 import { ensureNetworkOrExit } from "@/lib/providers/networkReadiness";
 import { enterScript, runIfEntryPoint } from "@/lib/providers/scriptEntry";
+import { acquireRunLock, defaultLockPath } from "@/lib/providers/runLock";
+import {
+  SBP_SOURCE_NAME,
+  SourceBlockedError,
+  SourceRequestGate,
+  TARGETED_REQUEST_SPACING_MS,
+  isEdgeRefusal,
+  recoveryTargets,
+  runPublicationChecks,
+  selectTargetedChecks,
+  type RunnerSeries,
+} from "@/lib/sourcePublication/sbpRunPlan";
+import { fetchSbpMetaRaw } from "@/lib/sourcePublication/sbpMetaFetch";
+import { getPublicationRecords, recordSourceCheck } from "@/lib/sourcePublication/registryStore";
+import type { PublicationRecord } from "@/lib/sourcePublication/publicationStatus";
 
 // The 20 homepage KPI indicators, plus any extra series that are real SBP
 // EasyData data rendered on a public page but aren't part of the
@@ -62,6 +77,8 @@ export interface IngestibleSeries {
   label: string;
   indicatorKey: string;
   provider: string;
+  /** SBP EasyData series key ("{dataset}.{series}") — the /meta and /data path segment. Phase 6. */
+  seriesKey?: string;
   // Phase 4 (Observation Contract): declared per-entry rather than inferred
   // inside ingestSeries() below, so that function stays provider-agnostic —
   // a future non-SBP provider entry would supply its own values instead of
@@ -111,12 +128,20 @@ function incrementalStartDate(existing: { observationPeriod: string }[]): string
   return d.toISOString().slice(0, 10);
 }
 
+// Series keys of the two extra series, as fetched by sbp.ts (FOOD_INFLATION_URBAN_SERIES_KEY / M2_YOY_GROWTH_SERIES_KEY,
+// which are module-private there). Pinned by scripts/ingestSbp.test.ts against what the fetchers actually return.
+export const EXTRA_SERIES_KEYS = {
+  foodInflationUrban: "TS_GP_PT_CPI_M.P00041516",
+  moneySupplyM2YoyGrowth: "TS_GP_BAM_M2_W.M000500",
+} as const;
+
 function extraSeries(): IngestibleSeries[] {
   return [
     {
       label: "foodInflationUrban",
       indicatorKey: FOOD_INFLATION_URBAN_INDICATOR_KEY,
       provider: FOOD_INFLATION_URBAN_PROVIDER_ID,
+      seriesKey: EXTRA_SERIES_KEYS.foodInflationUrban,
       qualityStatus: SBP_QUALITY_STATUS,
       buildSourceReference: sbpSourceReference,
       fetch: fetchFoodInflationUrbanForIngestion,
@@ -125,6 +150,7 @@ function extraSeries(): IngestibleSeries[] {
       label: "moneySupplyM2YoyGrowth",
       indicatorKey: M2_YOY_GROWTH_INDICATOR_KEY,
       provider: M2_YOY_GROWTH_PROVIDER_ID,
+      seriesKey: EXTRA_SERIES_KEYS.moneySupplyM2YoyGrowth,
       qualityStatus: SBP_QUALITY_STATUS,
       buildSourceReference: sbpSourceReference,
       fetch: fetchM2YoyGrowthForIngestion,
@@ -157,6 +183,8 @@ export interface IndicatorOutcome {
   status: IndicatorStatus;
   periodsWritten: number;
   latestPeriod?: string;
+  /** The SBP series key the data came from (Phase 6: recorded as publication evidence). */
+  seriesKey?: string;
   error?: string;
 }
 
@@ -165,6 +193,7 @@ function allIngestibleSeries(): IngestibleSeries[] {
     label: key,
     indicatorKey: canonicalIndicatorKey(key),
     provider: primaryProviderFor(key),
+    seriesKey: SERIES_KEYS[key],
     qualityStatus: SBP_QUALITY_STATUS,
     buildSourceReference: sbpSourceReference,
     fetch: (sinceDate?: string) => fetchSbpSeriesForIngestion(key, sinceDate),
@@ -172,13 +201,23 @@ function allIngestibleSeries(): IngestibleSeries[] {
   return [...main, ...extraSeries()];
 }
 
-async function fetchWithRetry(series: IngestibleSeries, sinceDate?: string): Promise<SbpSeries> {
+/**
+ * Bounded retries for one series' /data request. Phase 6: every attempt goes through the run's request gate (spacing +
+ * circuit breaker). An edge refusal (HTTP 403/429) is never retried — it trips the breaker so the rest of the run sends
+ * nothing more to an edge that has already refused us (measured: once refused, every later request is refused too).
+ */
+async function fetchWithRetry(series: IngestibleSeries, sinceDate: string | undefined, gate: SourceRequestGate): Promise<SbpSeries> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
-      return await series.fetch(sinceDate);
+      return await gate.run(() => series.fetch(sinceDate));
     } catch (err) {
       lastErr = err;
+      if (err instanceof SourceBlockedError) break;
+      if (isEdgeRefusal(err)) {
+        gate.trip(err instanceof Error ? err.message : String(err));
+        break;
+      }
       if (attempt < MAX_RETRIES) {
         const delay = RETRY_BASE_DELAY_MS * (attempt + 1);
         console.warn(`    retry ${attempt + 1}/${MAX_RETRIES} for ${series.label} in ${delay}ms: ${err instanceof Error ? err.message : String(err)}`);
@@ -194,6 +233,8 @@ export async function ingestSeries(
   internalSecret: string,
   runId: string,
   series: IngestibleSeries,
+  // Phase 6: optional so existing callers and tests are unchanged; a run always passes its own gate.
+  gate: SourceRequestGate = new SourceRequestGate(0),
 ): Promise<IndicatorOutcome> {
   const { label, indicatorKey, provider } = series;
 
@@ -202,7 +243,7 @@ export async function ingestSeries(
   const existing = await getCanonicalSbpHistory(indicatorKey, 5000);
   const existingByPeriod = new Map(existing.map((r) => [r.observationPeriod, r]));
 
-  const live = await fetchWithRetry(series, incrementalStartDate(existing));
+  const live = await fetchWithRetry(series, incrementalStartDate(existing), gate);
 
   const changedPoints = live.history.filter((p) => {
     const prior = existingByPeriod.get(p.date);
@@ -210,7 +251,7 @@ export async function ingestSeries(
   });
 
   if (changedPoints.length === 0) {
-    return { label, status: "unchanged", periodsWritten: 0, latestPeriod: live.latestDate };
+    return { label, status: "unchanged", periodsWritten: 0, latestPeriod: live.latestDate, seriesKey: live.seriesKey };
   }
 
   let written = 0;
@@ -259,10 +300,10 @@ export async function ingestSeries(
     written++;
   }
 
-  return { label, status: "updated", periodsWritten: written, latestPeriod: live.latestDate };
+  return { label, status: "updated", periodsWritten: written, latestPeriod: live.latestDate, seriesKey: live.seriesKey };
 }
 
-async function logSourceHealth(supabase: SupabaseClient, internalSecret: string, label: string, outcome: IndicatorOutcome): Promise<void> {
+async function logSourceHealth(supabase: SupabaseClient, internalSecret: string, label: string, outcome: IndicatorOutcome, jobName: string = JOB_NAME): Promise<void> {
   try {
     const { error } = await supabase.rpc("log_source_health", {
       p_internal_secret: internalSecret,
@@ -274,7 +315,7 @@ async function logSourceHealth(supabase: SupabaseClient, internalSecret: string,
       p_observation_date: outcome.latestPeriod ?? null,
       p_error_text: outcome.error ?? null,
       p_is_fallback: false,
-      p_cron_job_name: JOB_NAME,
+      p_cron_job_name: jobName,
     });
     if (error) console.warn(`    [source-health] log failed for ${label}: ${error.message}`);
   } catch (err) {
@@ -306,9 +347,206 @@ async function processWithConcurrency<T, R>(items: T[], limit: number, fn: (item
   return results;
 }
 
+// ── Phase 6: run modes, single-instance lock, run timeout ──────────────────────────────────────────────────────────────
+//
+//   (no flag)    SWEEP — exactly the run this script always did (every series' /data, incremental, diff-first), plus the
+//                latest observation each /data response served recorded as publication evidence (evidence_method='data').
+//                Logged as sbp-local-ingestion, which the ingestion watchdog's dead-man's switch watches.
+//   --targeted   PUBLICATION CHECK — one /meta request for each series that can have news (selectTargetedChecks), spaced
+//                TARGETED_REQUEST_SPACING_MS apart; then /data ingestion only for series SBP has published beyond the
+//                ledger (recovery). Logged as sbp-publication-check, so it can never keep the sweep's watchdog quiet.
+// Both modes share one lock file per host, so a sweep and a check never overlap on the same machine; across hosts (the
+// always-on runner and the laptop fallback during migration) the ledger's diff-first writes and its partial unique index
+// make a concurrent run harmless (no duplicate rows; at worst one run logs a failed series).
+
+export type RunMode = "sweep" | "targeted";
+export const PUBLICATION_CHECK_JOB_NAME = "sbp-publication-check";
+/** Hard wall-clock limit for one run, below the scheduled task's own ExecutionTimeLimit. */
+export const RUN_TIMEOUT_MS = 25 * 60 * 1000;
+export const SBP_RUN_LOCK_NAME = "peic-sbp-easydata-runner.lock";
+
+export function parseRunMode(argv: string[]): RunMode {
+  return argv.includes("--targeted") ? "targeted" : "sweep";
+}
+
+/**
+ * `--only=label1,label2` limits a run to those series (labels as in the run log, e.g. currentAccount). For manual recovery
+ * of specific series and for low-cost diagnosis; an unknown label is an error, so a typo can never become a silent no-op.
+ */
+export function parseOnly(argv: string[], known: string[]): string[] | null {
+  const arg = argv.find((a) => a.startsWith("--only="));
+  if (!arg) return null;
+  const labels = arg.slice("--only=".length).split(",").map((x) => x.trim()).filter(Boolean);
+  const unknown = labels.filter((l) => !known.includes(l));
+  if (labels.length === 0 || unknown.length > 0) throw new Error(`--only: unknown series ${unknown.join(", ") || "(none given)"}; known: ${known.join(", ")}`);
+  return labels;
+}
+
+let onlyLabels: string[] | null = null;
+function selectedSeries(): IngestibleSeries[] {
+  const all = allIngestibleSeries();
+  return onlyLabels ? all.filter((s) => onlyLabels!.includes(s.label)) : all;
+}
+
+/** A short, non-secret label for which host ran this (PEIC_RUNNER_NAME, e.g. "always-on-host" or "laptop"). */
+function runnerLabel(): string {
+  const raw = process.env.PEIC_RUNNER_NAME ?? "";
+  return /^[A-Za-z0-9_.-]{1,40}$/.test(raw) ? raw : "unnamed";
+}
+
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+async function ingestOne(supabase: SupabaseClient, internalSecret: string, runId: string, s: IngestibleSeries, gate: SourceRequestGate, jobName: string): Promise<IndicatorOutcome> {
+  try {
+    const outcome = await ingestSeries(supabase, internalSecret, runId, s, gate);
+    if (outcome.status === "unchanged") {
+      console.log(`  · ${s.label}: no change (latest=${outcome.latestPeriod ?? "n/a"})`);
+    } else {
+      console.log(`  ✓ ${s.label}: updated — ${outcome.periodsWritten} period(s) written, latest=${outcome.latestPeriod}`);
+    }
+    await logSourceHealth(supabase, internalSecret, s.label, outcome, jobName);
+    return outcome;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const outcome: IndicatorOutcome = { label: s.label, status: "failed", periodsWritten: 0, error: message };
+    console.error(`  ✗ ${s.label}: FAILED — ${message}`);
+    await logSourceHealth(supabase, internalSecret, s.label, outcome, jobName);
+    return outcome;
+  }
+}
+
+function ingestionSummary(outcomes: IndicatorOutcome[]): string[] {
+  const updated = outcomes.filter((o) => o.status === "updated");
+  const failed = outcomes.filter((o) => o.status === "failed");
+  const lines = [
+    `Fetched ${outcomes.length} indicators`,
+    `${outcomes.filter((o) => o.status === "unchanged").length} unchanged`,
+    `${updated.length} updated`,
+    `${failed.length} failed`,
+  ];
+  if (updated.length > 0) lines.push(`Updated: ${updated.map((o) => o.label).join(", ")}`);
+  if (failed.length > 0) lines.push(`Failed: ${failed.map((o) => `${o.label} (${o.error})`).join("; ")}`);
+  return lines;
+}
+
+/** Sweep: the existing full run, plus /data-served latest observations recorded as publication evidence. */
+async function runSweep(supabase: SupabaseClient, internalSecret: string, runId: string, gate: SourceRequestGate): Promise<{ status: "success" | "failure"; lines: string[] }> {
+  const series = selectedSeries();
+  console.log(`[ingest:sbp] Fetching ${series.length} indicators from SBP EasyData...`);
+  console.log("");
+  const outcomes = await processWithConcurrency(series, INGEST_CONCURRENCY, (s) => ingestOne(supabase, internalSecret, runId, s, gate, JOB_NAME));
+
+  // Publication evidence from what /data actually served. Recorded after ingestion so it can never delay or block it; a
+  // missing registry (migration 0066 not applied) is reported once and otherwise ignored.
+  let recorded = 0;
+  let registryNote: string | null = null;
+  for (const [i, o] of outcomes.entries()) {
+    const s = series[i];
+    const seriesKey = o.seriesKey ?? s.seriesKey;
+    if (o.status === "failed" || !o.latestPeriod || !seriesKey || registryNote) continue;
+    try {
+      const r = await recordSourceCheck(supabase, internalSecret, {
+        indicatorKey: s.indicatorKey, sourceName: SBP_SOURCE_NAME, sourceSeriesKey: seriesKey, outcome: "ok",
+        publishedPeriod: o.latestPeriod, sourceRefreshedOn: null, evidenceMethod: "data", error: null,
+      });
+      if (r.available) recorded++;
+      else registryNote = r.reason;
+    } catch (err) {
+      console.warn(`    [publication] could not record evidence for ${s.label}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  const failed = outcomes.filter((o) => o.status === "failed").length;
+  const lines = ingestionSummary(outcomes);
+  lines.push(registryNote ? `Publication evidence: not recorded (${registryNote})` : `Publication evidence: ${recorded} recorded (data endpoint)`);
+  if (gate.blocked) lines.push(`SBP edge refused requests; remaining series were not requested (${gate.blocked})`);
+  return { status: outcomes.length > 0 && failed === outcomes.length ? "failure" : "success", lines };
+}
+
+/** Targeted: /meta checks for series that can have news, then recovery ingestion where SBP is ahead of the ledger. */
+async function runTargeted(supabase: SupabaseClient, internalSecret: string, runId: string, gate: SourceRequestGate): Promise<{ status: "success" | "failure"; lines: string[] }> {
+  const now = new Date();
+  const series = selectedSeries();
+  const [summary, registry] = await Promise.all([getCanonicalFreshnessSummary(), getPublicationRecords(supabase, internalSecret)]);
+  if (summary.length === 0) {
+    // Without the ledger the run cannot tell what is missing; checking anyway would spend SBP requests for nothing.
+    return { status: "failure", lines: ["Ledger summary could not be read; no SBP request was made"] };
+  }
+  if (!registry.available && /unauthorized/i.test(registry.reason)) {
+    // The database rejected the worker secret: nothing this run learns could be recorded or ingested. Case 11.
+    return { status: "failure", lines: ["Database credentials rejected (worker secret); no SBP request was made"] };
+  }
+  const ledgerLatest = new Map<string, string | null>(series.map((s) => [s.indicatorKey, summary.find((r) => r.indicatorKey === s.indicatorKey)?.latestObservationPeriod ?? null]));
+  const records = new Map<string, PublicationRecord>(registry.available ? registry.value.map((r) => [r.indicatorKey, r]) : []);
+  const runnerSeries: RunnerSeries[] = series.filter((s) => s.seriesKey).map((s) => ({ label: s.label, indicatorKey: s.indicatorKey, seriesKey: s.seriesKey! }));
+  const targets = selectTargetedChecks(runnerSeries, ledgerLatest, records, now);
+
+  console.log(`[ingest:sbp] Publication check: ${targets.length} of ${runnerSeries.length} series can have news`);
+  for (const t of targets) console.log(`  ? ${t.label}: ${t.reason}`);
+  console.log("");
+
+  const checks = await runPublicationChecks(targets, { gate, fetchMeta: fetchSbpMetaRaw, record: (input) => recordSourceCheck(supabase, internalSecret, input), today: today() });
+  for (const c of checks) {
+    const extra = c.recorded?.periodChanged ? " (NEW)" : "";
+    console.log(c.check.outcome === "ok" ? `  · ${c.series.label}: SBP published through ${c.check.publishedPeriod}${extra}; ledger ${ledgerLatest.get(c.series.indicatorKey) ?? "empty"}` : `  ✗ ${c.series.label}: ${c.check.outcome} — ${c.check.error}`);
+  }
+
+  // Recovery: ingest exactly the series SBP has published beyond the ledger (from this run's checks, or a period already
+  // known from an earlier check). Uses the same diff-first ingestSeries as the sweep, through the same gate.
+  const toIngest = recoveryTargets(checks, records, ledgerLatest);
+  const byKey = new Map(series.map((s) => [s.indicatorKey, s]));
+  const outcomes: IndicatorOutcome[] = [];
+  for (const t of toIngest) {
+    const s = byKey.get(t.indicatorKey)!;
+    const published = checks.find((c) => c.series.indicatorKey === t.indicatorKey && c.check.outcome === "ok")?.check.publishedPeriod ?? records.get(t.indicatorKey)?.publishedPeriod ?? null;
+    let outcome = await ingestOne(supabase, internalSecret, runId, s, gate, PUBLICATION_CHECK_JOB_NAME);
+    // Verify: the recovery only counts if the ledger now reaches the published period.
+    if (outcome.status !== "failed" && published && (!outcome.latestPeriod || outcome.latestPeriod < published)) {
+      outcome = { ...outcome, status: "failed", error: `SBP metadata says ${published} is published but the data endpoint served only ${outcome.latestPeriod ?? "nothing"}` };
+      console.error(`  ✗ ${s.label}: ${outcome.error}`);
+      await logSourceHealth(supabase, internalSecret, s.label, outcome, PUBLICATION_CHECK_JOB_NAME);
+    }
+    outcomes.push(outcome);
+  }
+
+  const ok = checks.filter((c) => c.check.outcome === "ok");
+  const newly = checks.filter((c) => c.recorded?.periodChanged);
+  const unavailable = checks.filter((c) => c.check.outcome === "source-unavailable" || c.check.outcome === "credentials-rejected");
+  const unusable = checks.filter((c) => c.check.outcome === "metadata-unavailable" || c.check.outcome === "metadata-ambiguous");
+  const lines = [
+    `Checked ${checks.length} of ${runnerSeries.length} series`,
+    `${ok.length} confirmed`,
+    `${newly.length} newly published`,
+    `${unavailable.length} source unavailable`,
+    `${unusable.length} metadata unusable`,
+    `${toIngest.length} recovery ingestion(s)`,
+  ];
+  if (newly.length > 0) lines.push(`Newly published: ${newly.map((c) => `${c.series.label}=${c.check.publishedPeriod}`).join(", ")}`);
+  if (outcomes.length > 0) lines.push(`Recovery: ${outcomes.map((o) => `${o.label} ${o.status}${o.error ? ` (${o.error})` : ""}`).join("; ")}`);
+  if (unavailable.length > 0) lines.push(`Unavailable: ${unavailable.map((c) => `${c.series.label} (${c.check.error})`).join("; ")}`);
+  if (unusable.length > 0) lines.push(`Unusable metadata: ${unusable.map((c) => `${c.series.label} (${c.check.error})`).join("; ")}`);
+  if (!registry.available) lines.push(`Registry: ${registry.reason}`);
+  const registryWriteNote = checks.find((c) => c.registryNote)?.registryNote;
+  if (registryWriteNote && registry.available) lines.push(`Registry write: ${registryWriteNote}`);
+  // A check run "fails" only when it could not learn anything at all from SBP, or a recovery it attempted failed.
+  const nothingLearned = checks.length > 0 && ok.length === 0;
+  const recoveryFailed = outcomes.some((o) => o.status === "failed");
+  return { status: nothingLearned || recoveryFailed ? "failure" : "success", lines };
+}
+
 async function main(): Promise<void> {
   const startedAt = new Date();
   const runId = randomUUID();
+  const mode = parseRunMode(process.argv.slice(2));
+  const jobName = mode === "targeted" ? PUBLICATION_CHECK_JOB_NAME : JOB_NAME;
+  try {
+    onlyLabels = parseOnly(process.argv.slice(2), allIngestibleSeries().map((s) => s.label));
+  } catch (err) {
+    console.error(`[ingest:sbp] ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  }
 
   const internalSecret = process.env.NOTIFICATION_WORKER_SECRET;
   if (!internalSecret) {
@@ -316,65 +554,53 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  // Phase 6: one run per host at a time (shared by both modes). A run that finds the lock held logs "skipped" and exits 0:
+  // the other run is doing the work. A lock left by a run killed mid-way (restart, power loss) is stale once its process
+  // is gone or it is older than runLock's limit, and is then taken over; the ingestion itself is idempotent.
+  const lock = acquireRunLock(defaultLockPath(SBP_RUN_LOCK_NAME));
+  if (!lock) {
+    console.log("[ingest:sbp] Another SBP runner is in progress on this host — skipping this run.");
+    await logCronRun(jobName, startedAt, "skipped", `runner=${runnerLabel()} | another run held the host lock`);
+    // exitCode + return, not process.exit(): exiting while the just-used HTTP connection is still closing trips a libuv
+    // assertion on Windows (exit 0xC0000409), which Task Scheduler would report as a crash. Measured on Staging, 12 Dec.
+    process.exitCode = 0;
+    return;
+  }
+  const releaseAndExit = (code: number): never => {
+    lock.release();
+    process.exit(code);
+  };
+  process.once("SIGINT", () => releaseAndExit(130));
+  process.once("SIGTERM", () => releaseAndExit(143));
+  const timer = setTimeout(() => {
+    console.error(`[ingest:sbp] Run exceeded ${RUN_TIMEOUT_MS / 60000} min — stopping.`);
+    void logCronRun(jobName, startedAt, "failure", `runner=${runnerLabel()} | ${mode} run timed out after ${RUN_TIMEOUT_MS / 60000} min`).finally(() => releaseAndExit(1));
+  }, RUN_TIMEOUT_MS);
+  timer.unref();
+
   // Phase 5: wait for the network before the first request (a task launched in a brief wake from standby otherwise
   // fails unrecorded). After the configuration checks, so a misconfigured run still exits before any network access.
-  await ensureNetworkOrExit(JOB_NAME);
+  await ensureNetworkOrExit(jobName);
   const supabase = getSupabase();
-  const series = allIngestibleSeries();
+  const gate = new SourceRequestGate(mode === "targeted" ? TARGETED_REQUEST_SPACING_MS : 0);
 
-  console.log(`[ingest:sbp] Started — run ${runId} — ${startedAt.toISOString()}`);
-  console.log(`[ingest:sbp] Fetching ${series.length} indicators from SBP EasyData...`);
-  console.log("");
+  console.log(`[ingest:sbp] Started — ${mode} run ${runId} — runner=${runnerLabel()} — ${startedAt.toISOString()}`);
 
-  const outcomes = await processWithConcurrency(series, INGEST_CONCURRENCY, async (s): Promise<IndicatorOutcome> => {
-    try {
-      const outcome = await ingestSeries(supabase, internalSecret, runId, s);
-      if (outcome.status === "unchanged") {
-        console.log(`  · ${s.label}: no change (latest=${outcome.latestPeriod ?? "n/a"})`);
-      } else {
-        console.log(`  ✓ ${s.label}: updated — ${outcome.periodsWritten} period(s) written, latest=${outcome.latestPeriod}`);
-      }
-      await logSourceHealth(supabase, internalSecret, s.label, outcome);
-      return outcome;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      const outcome: IndicatorOutcome = { label: s.label, status: "failed", periodsWritten: 0, error: message };
-      console.error(`  ✗ ${s.label}: FAILED — ${message}`);
-      await logSourceHealth(supabase, internalSecret, s.label, outcome);
-      return outcome;
-    }
-  });
-
-  const unchanged = outcomes.filter((o) => o.status === "unchanged").length;
-  const updated = outcomes.filter((o) => o.status === "updated").length;
-  const failed = outcomes.filter((o) => o.status === "failed").length;
+  const result = mode === "targeted" ? await runTargeted(supabase, internalSecret, runId, gate) : await runSweep(supabase, internalSecret, runId, gate);
   const durationSec = ((Date.now() - startedAt.getTime()) / 1000).toFixed(1);
-
-  const summaryLines = [
-    `Fetched ${outcomes.length} indicators`,
-    `${unchanged} unchanged`,
-    `${updated} updated`,
-    `${failed} failed`,
-    `Finished in ${durationSec}s`,
-  ];
-  if (updated > 0) {
-    summaryLines.push(`Updated: ${outcomes.filter((o) => o.status === "updated").map((o) => o.label).join(", ")}`);
-  }
-  if (failed > 0) {
-    summaryLines.push(`Failed: ${outcomes.filter((o) => o.status === "failed").map((o) => `${o.label} (${o.error})`).join("; ")}`);
-  }
+  const lines = [...result.lines, ...(onlyLabels ? [`only=${onlyLabels.join(",")}`] : []), `${gate.requests} SBP request(s)`, `Finished in ${durationSec}s`, `runner=${runnerLabel()}`];
 
   console.log("");
-  console.log(`[ingest:sbp] ${summaryLines.join(" | ")}`);
+  console.log(`[ingest:sbp] ${lines.join(" | ")}`);
 
-  // A run only counts as a full "failure" when every indicator failed —
-  // partial success (some updated/unchanged, a few failed) is still a
-  // "success" run overall, matching requirement 5 (one bad indicator never
-  // aborts the pipeline) while still surfacing failures in the summary text.
-  const overallStatus = outcomes.length > 0 && failed === outcomes.length ? "failure" : "success";
-  await logCronRun(JOB_NAME, startedAt, overallStatus, summaryLines.join(" | "));
-
-  process.exit(overallStatus === "failure" ? 1 : 0);
+  // Sweep: a run only counts as a full "failure" when every indicator failed — partial success (some updated/unchanged, a
+  // few failed) is still a "success" run overall (one bad indicator never aborts the pipeline), with failures in the text.
+  await logCronRun(jobName, startedAt, result.status, lines.join(" | "));
+  clearTimeout(timer);
+  lock.release();
+  // Let the event loop drain rather than process.exit() (see the skip path above). The timer is cleared and the signal
+  // handlers do not hold the loop open, so the process ends once the idle connections close.
+  process.exitCode = result.status === "failure" ? 1 : 0;
 }
 
 // Phase F.2b-S: importing this module is inert (ingestSeries and the types stay importable for tests). The job
