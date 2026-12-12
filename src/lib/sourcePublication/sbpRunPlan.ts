@@ -1,0 +1,187 @@
+// SBP runner planning (Phase 6): which series to check for publication, how fast to ask SBP, and when to stop asking.
+//
+// REQUEST BUDGET. Measured 2026-12-12 from the ingestion laptop: after ~28 requests in a few minutes SBP's Cloudflare
+// edge began answering 403 to EVERY request, including ones that had just succeeded (docs/sbp-easydata-runner.md). The
+// runner therefore:
+//   - asks SBP only about series that can have news (in their publication window, as-needed series, or not checked for
+//     CHECK_REFRESH_HOURS), at most one /meta request per series per run, spaced by the gate's minimum interval;
+//   - fetches /data in a targeted run only for series whose published period is ahead of the ledger (recovery);
+//   - stops sending ANY request for the rest of the run after the first 403/429 (circuit breaker), recording the
+//     remaining series as not checked rather than hammering an edge that has already refused us.
+// No proxying, header rotation or other technique to get around the edge is used or intended: a block is reported as
+// source-unavailable and retried on a later run.
+
+import { evaluateFreshness, type FreshnessState } from "@/lib/freshness/freshnessEngine";
+import { getSeriesDefinition } from "@/lib/freshness/seriesRegistry";
+import type { PublicationRecord } from "@/lib/sourcePublication/publicationStatus";
+import { classifySbpMetaResponse, classifyTransportFailure, type SourceCheckResult } from "@/lib/sourcePublication/sbpMeta";
+import type { RegistryResult, SourceCheckRecordInput, SourceCheckRecordResult } from "@/lib/sourcePublication/registryStore";
+
+export const SBP_SOURCE_NAME = "sbp-easydata";
+/** A series not checked successfully for this long is re-checked even outside its publication window. */
+export const CHECK_REFRESH_HOURS = 20;
+/** Minimum spacing between SBP requests in a targeted run. */
+export const TARGETED_REQUEST_SPACING_MS = 2_500;
+
+export class SourceBlockedError extends Error {
+  constructor(readonly reason: string) {
+    super(`not requested: SBP refused an earlier request in this run (${reason}); no further requests are sent this run`);
+    this.name = "SourceBlockedError";
+  }
+}
+
+/** Serialises SBP requests with a minimum spacing and carries the run's circuit breaker. */
+export class SourceRequestGate {
+  private last = -Infinity;
+  private chain: Promise<void> = Promise.resolve();
+  private blockedReason: string | null = null;
+  requests = 0;
+
+  constructor(
+    private readonly minSpacingMs: number,
+    private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  get blocked(): string | null {
+    return this.blockedReason;
+  }
+
+  /** Opens the breaker: every later request in this run is refused without touching the network. */
+  trip(reason: string): void {
+    if (!this.blockedReason) this.blockedReason = reason;
+  }
+
+  /** Runs one request through the gate. Throws SourceBlockedError without calling `fn` once the breaker is open. */
+  async run<T>(fn: () => Promise<T>): Promise<T> {
+    const turn = this.chain.then(async () => {
+      if (this.blockedReason) throw new SourceBlockedError(this.blockedReason);
+      const wait = this.last + this.minSpacingMs - this.now();
+      if (wait > 0) await this.sleep(wait);
+      if (this.blockedReason) throw new SourceBlockedError(this.blockedReason);
+      this.last = this.now();
+      this.requests++;
+    });
+    // The next caller waits for this one's slot, not for its whole request: spacing applies to request starts.
+    this.chain = turn.catch(() => undefined);
+    await turn;
+    return fn();
+  }
+}
+
+/** True for an error that means SBP's edge refused the request (HTTP 403/429), as thrown by fetchSbpSeries. */
+export function isEdgeRefusal(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /\breturned (403|429)\b/.test(msg);
+}
+
+export interface RunnerSeries {
+  label: string;
+  indicatorKey: string;
+  seriesKey: string;
+}
+
+export interface CheckTarget extends RunnerSeries {
+  reason: string;
+  engineState: FreshnessState | null;
+}
+
+function hoursSince(iso: string | null | undefined, now: Date): number {
+  const t = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(t) ? (now.getTime() - t) / 3_600_000 : Infinity;
+}
+
+/** The freshness engine's verdict for the ledger's latest period, without source evidence. Null when it cannot judge. */
+export function ledgerEngineState(indicatorKey: string, ledgerLatest: string | null, now: Date): FreshnessState | null {
+  const def = getSeriesDefinition(indicatorKey);
+  if (!def || !ledgerLatest) return null;
+  return evaluateFreshness({ observationPeriod: ledgerLatest, value: null, releaseDate: null, sourceUpdatedAt: null, fetchedAt: null, vintage: null }, def, { now }).state;
+}
+
+/** Series worth one /meta request in a targeted run, with the reason. Everything else costs nothing this run. */
+export function selectTargetedChecks(
+  series: RunnerSeries[],
+  ledgerLatest: Map<string, string | null>,
+  records: Map<string, PublicationRecord>,
+  now: Date,
+): CheckTarget[] {
+  const out: CheckTarget[] = [];
+  for (const s of series) {
+    const latest = ledgerLatest.get(s.indicatorKey) ?? null;
+    const engineState = ledgerEngineState(s.indicatorKey, latest, now);
+    const record = records.get(s.indicatorKey);
+    const cadence = getSeriesDefinition(s.indicatorKey)?.cadence;
+    let reason: string | null = null;
+    if (!record) reason = "never checked";
+    else if (record.publishedPeriod && (!latest || latest < record.publishedPeriod)) reason = "published period not yet in the ledger";
+    else if (cadence === "as-needed") reason = "as-needed series (can publish on any day)";
+    else if (engineState && engineState !== "current" && engineState !== "market-closed") reason = `in its publication window (${engineState})`;
+    else if (!record.lastSuccessfulCheckAt) reason = "never checked successfully";
+    else if (hoursSince(record.lastSuccessfulCheckAt, now) >= CHECK_REFRESH_HOURS) reason = `not checked successfully for ${CHECK_REFRESH_HOURS}+ h`;
+    if (reason) out.push({ ...s, reason, engineState });
+  }
+  return out;
+}
+
+export interface PublicationCheckResult {
+  series: RunnerSeries;
+  check: SourceCheckResult;
+  /** null when the registry is not deployed; otherwise what the registry recorded. */
+  recorded: SourceCheckRecordResult | null;
+  registryNote?: string;
+}
+
+export interface PublicationCheckDeps {
+  gate: SourceRequestGate;
+  fetchMeta: (seriesKey: string) => Promise<{ status: number; body: string }>;
+  record: (input: SourceCheckRecordInput) => Promise<RegistryResult<SourceCheckRecordResult>>;
+  today: string;
+}
+
+/** One /meta check per target, through the gate, each recorded in the registry. Never throws for a source failure. */
+export async function runPublicationChecks(targets: RunnerSeries[], deps: PublicationCheckDeps): Promise<PublicationCheckResult[]> {
+  const results: PublicationCheckResult[] = [];
+  for (const s of targets) {
+    let check: SourceCheckResult;
+    try {
+      const res = await deps.gate.run(() => deps.fetchMeta(s.seriesKey));
+      check = classifySbpMetaResponse(res.status, res.body, deps.today);
+    } catch (err) {
+      check = err instanceof SourceBlockedError
+        ? { outcome: "source-unavailable", publishedPeriod: null, sourceRefreshedOn: null, error: err.message, stopRequests: true }
+        : classifyTransportFailure(err);
+    }
+    if (check.stopRequests) deps.gate.trip(check.error ?? "edge refusal");
+    let recorded: SourceCheckRecordResult | null = null;
+    let registryNote: string | undefined;
+    try {
+      const r = await deps.record({
+        indicatorKey: s.indicatorKey,
+        sourceName: SBP_SOURCE_NAME,
+        sourceSeriesKey: s.seriesKey,
+        outcome: check.outcome,
+        publishedPeriod: check.publishedPeriod,
+        sourceRefreshedOn: check.sourceRefreshedOn,
+        evidenceMethod: check.outcome === "ok" ? "meta" : null,
+        error: check.error,
+      });
+      if (r.available) recorded = r.value;
+      else registryNote = r.reason;
+    } catch (err) {
+      registryNote = err instanceof Error ? err.message : String(err);
+    }
+    results.push({ series: s, check, recorded, registryNote });
+  }
+  return results;
+}
+
+/** Targeted recovery: series whose source-published period is ahead of the ledger. */
+export function recoveryTargets(checks: PublicationCheckResult[], records: Map<string, PublicationRecord>, ledgerLatest: Map<string, string | null>): RunnerSeries[] {
+  const out = new Map<string, RunnerSeries>();
+  for (const c of checks) {
+    const published = c.check.outcome === "ok" ? c.check.publishedPeriod : (records.get(c.series.indicatorKey)?.publishedPeriod ?? null);
+    const latest = ledgerLatest.get(c.series.indicatorKey) ?? null;
+    if (published && (!latest || latest < published)) out.set(c.series.indicatorKey, c.series);
+  }
+  return [...out.values()];
+}
