@@ -14,7 +14,9 @@ import { PUBLICATION_ALERTS_JOB_NAME, runPublicationAlerts } from "@/lib/sourceP
 // Phase 8.6: this route now evaluates every job in MONITORED_INGESTION_JOBS
 // (currently SBP + World Bank), not just SBP — the route path/name is
 // unchanged (Phase 8.6 brief: do not rename it, do not add a second cron
-// route), and the Vercel Cron schedule (0 9 * * *) is unchanged. Daily
+// route). Phase 6: the schedule is 0 9 * * * plus 0 21 * * * (two vercel.json entries, one route), so the GitHub
+// runner's 30 h threshold is noticed within 12 h of crossing; alerting is per-episode, so a second run cannot duplicate
+// an alert. (Original Phase 8.6 note follows.) Daily
 // granularity is far finer than either monitored job's own threshold (36h
 // for SBP, 216h for World Bank), so one existing daily check remains
 // sufficient for both — see the Phase 8.5 audit / Phase 8.6 report for the

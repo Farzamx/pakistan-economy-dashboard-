@@ -154,10 +154,11 @@ Built and tested, **not active**. Nothing runs until the owner completes the ste
 - **Separate from the laptop:** the laptop sweep (`sbp-local-ingestion` / `sbp-ingestion-watchdog`) is monitored exactly as
   before. Neither job's health can hide or trigger the other's.
 - **Alerting:** an alert is sent after **30 h** without a GitHub success (five lost ticks).
-  - The watchdog cron runs once a day (09:00 UTC, `vercel.json`), so the alert comes at the first daily check past 30 h.
-    In the worst case that is about 54 h after the last success.
-  - A second daily watchdog tick would shorten this, but it is not part of G2: it would change the cadence of every
-    monitored job, the laptop's included.
+  - The watchdog cron runs twice a day, at 09:00 and 21:00 UTC (two `vercel.json` entries for the same route). The alert
+    comes at the first check past 30 h, so in the worst case about 42 h after the last success.
+  - Every monitored job is checked at both times. Thresholds, alert deduplication and the 72 h reminder cadence are
+    unchanged (72 h = 6 runs), so the second run only makes detection earlier. For the laptop sweep, the worst case drops
+    from about 60 h to 48 h. No ingestion schedule changed.
   - There is one alert per episode, then a reminder every 72 h.
   - A new success ends the episode, and the first healthy check records `resolved-episode=<key>` (plus `was-alerted` when an
     alert had gone out).

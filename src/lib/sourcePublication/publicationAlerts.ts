@@ -1,4 +1,4 @@
-// Publication-vs-ingestion alerting (Phase 6), run once a day by the existing ingestion-watchdog Vercel cron.
+// Publication-vs-ingestion alerting (Phase 6), run by the existing ingestion-watchdog Vercel cron (09:00 and 21:00 UTC).
 //
 // Cloud-side on purpose: it only READS what the SBP runner recorded (source_publication_status), the ledger and
 // source_health_log — it never contacts SBP — so it keeps working when the runner host is down. (A host that stopped
@@ -7,7 +7,7 @@
 //
 // Lifecycle (migration 0066): evaluate the active conditions -> reconcile (open new / refresh continuing / resolve cleared,
 // one open alert per indicator+condition) -> e-mail ONE digest containing only alerts that are new, escalated, or due a
-// reminder (72 h) -> mark exactly those as notified, only if the e-mail was accepted. A failed send is retried next day.
+// reminder (72 h) -> mark exactly those as notified, only if the e-mail was accepted. A failed send is retried on the next run.
 //
 // Safe before the migration is applied: a missing registry logs "skipped" and does nothing else.
 

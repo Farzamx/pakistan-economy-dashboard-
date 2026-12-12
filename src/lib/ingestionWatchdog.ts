@@ -374,7 +374,7 @@ export interface IngestionHealth {
 export const REMINDER_INTERVAL_HOURS = 72;
 
 /**
- * The watchdog is a once-a-day Vercel cron (`0 9 * * *`) whose actual start
+ * The watchdog is a Vercel cron (`0 9 * * *`, and since Phase 6 also `0 21 * * *`) whose actual start
  * time drifts: over 49 production runs it started between 09:11:34 and
  * 09:36:07 UTC, a 25-minute spread. Each run also logs its row (the
  * reference for "last alert") a few seconds AFTER it started. Compared
@@ -382,7 +382,10 @@ export const REMINDER_INTERVAL_HOURS = 72;
  * about half the time, miss, and push that reminder out to 96h. A one-hour
  * tolerance (about 2x the observed spread) makes "every 72h" mean "on every
  * third daily run". It does not make reminders more frequent than that: the
- * day-2 run is ~48h after the alert, far below 71h.
+ * day-2 run is ~48h after the alert, far below 71h. With two runs a day the
+ * same holds: 72h is a multiple of 12h, so a reminder always falls on the
+ * alert's own slot six runs later, and the run before it is ~60h out
+ * (ingestionWatchdogSchedule.test.ts simulates 30 days of it).
  */
 const REMINDER_SCHEDULE_TOLERANCE_HOURS = 1;
 
