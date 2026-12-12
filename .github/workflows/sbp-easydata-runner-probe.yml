@@ -1,0 +1,66 @@
+# SBP EasyData runner probe (Phase 6). Diagnostic only.
+#
+# Question: can a GitHub-HOSTED runner reach SBP EasyData's origin, and does the answer depend on the TLS stack?
+# The laptop reaches it with Windows' own curl.exe (Schannel TLS) and a browser User-Agent; Node's OpenSSL stack gets
+# HTTP 403 from Cloudflare (src/lib/data/sbpTransport.ts). The 2026-08 probe (sbp-connectivity-probe.yml) only ever
+# tested Linux/OpenSSL curl, and its result was never recorded. This one adds Windows/Schannel from a datacenter IP.
+#
+# How to read it: every job is one (runner OS, endpoint) pair and makes 3 UNAUTHENTICATED requests 10 s apart.
+# No API key is sent, so SBP's ORIGIN answers 401; Cloudflare's EDGE answers 403. A job SUCCEEDS only when all three
+# requests returned 401 (origin reached every time) and FAILS otherwise. The job conclusions are public, so the result
+# can be read without access to the logs.
+#
+# Never: sends a credential, prints a response body, runs on a schedule, or requests repository permissions.
+# A 401 proves edge traversal only. Whether an AUTHENTICATED request is accepted from this network is a separate test
+# that needs the SBP key as a repository secret (owner action, see docs/sbp-easydata-runner.md).
+
+name: SBP EasyData Runner Probe
+
+on:
+  push:
+    branches: [feat/phase6-sbp-autonomous-ingestion]
+    paths: [.github/workflows/sbp-easydata-runner-probe.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    name: probe (${{ matrix.os }}, ${{ matrix.endpoint }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        endpoint: [data, meta]
+    env:
+      URL: https://easydata.sbp.org.pk/api/v1/series/TS_GP_BAM_M2_W.M000070/${{ matrix.endpoint }}?format=json
+      BROWSER_UA: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    steps:
+      - name: Probe with Windows curl.exe (Schannel)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
+          & $curl --version | Select-Object -First 1
+          $codes = @()
+          for ($i = 0; $i -lt 3; $i++) {
+            $codes += (& $curl -s -o NUL -w '%{http_code}' --max-time 25 -A $env:BROWSER_UA $env:URL)
+            if ($i -lt 2) { Start-Sleep -Seconds 10 }
+          }
+          "status codes: $($codes -join ',')"
+          if (@($codes | Where-Object { $_ -ne '401' }).Count -gt 0) { exit 1 }
+      - name: Probe with Linux curl (OpenSSL)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          curl --version | head -n 1
+          codes=""
+          for i in 1 2 3; do
+            c="$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 -A "$BROWSER_UA" "$URL" || echo 000)"
+            codes="$codes$c,"
+            [ "$i" -lt 3 ] && sleep 10
+          done
+          echo "status codes: ${codes%,}"
+          case "$codes" in "401,401,401,") exit 0 ;; *) exit 1 ;; esac
