@@ -56,6 +56,8 @@ import {
   SourceBlockedError,
   SourceRequestGate,
   TARGETED_REQUEST_SPACING_MS,
+  MAX_TARGETED_CHECKS_PER_RUN,
+  capTargets,
   isEdgeRefusal,
   recoveryTargets,
   runPublicationChecks,
@@ -481,10 +483,11 @@ async function runTargeted(supabase: SupabaseClient, internalSecret: string, run
   const ledgerLatest = new Map<string, string | null>(series.map((s) => [s.indicatorKey, summary.find((r) => r.indicatorKey === s.indicatorKey)?.latestObservationPeriod ?? null]));
   const records = new Map<string, PublicationRecord>(registry.available ? registry.value.map((r) => [r.indicatorKey, r]) : []);
   const runnerSeries: RunnerSeries[] = series.filter((s) => s.seriesKey).map((s) => ({ label: s.label, indicatorKey: s.indicatorKey, seriesKey: s.seriesKey! }));
-  const targets = selectTargetedChecks(runnerSeries, ledgerLatest, records, now);
+  const { selected: targets, deferred } = capTargets(selectTargetedChecks(runnerSeries, ledgerLatest, records, now));
 
-  console.log(`[ingest:sbp] Publication check: ${targets.length} of ${runnerSeries.length} series can have news`);
+  console.log(`[ingest:sbp] Publication check: ${targets.length + deferred.length} of ${runnerSeries.length} series can have news; checking ${targets.length} this run (cap ${MAX_TARGETED_CHECKS_PER_RUN})`);
   for (const t of targets) console.log(`  ? ${t.label}: ${t.reason}`);
+  for (const t of deferred) console.log(`  … ${t.label}: ${t.reason} — deferred to the next run`);
   console.log("");
 
   const checks = await runPublicationChecks(targets, { gate, fetchMeta: fetchSbpMetaRaw, record: (input) => recordSourceCheck(supabase, internalSecret, input), today: today() });
@@ -526,6 +529,7 @@ async function runTargeted(supabase: SupabaseClient, internalSecret: string, run
   if (newly.length > 0) lines.push(`Newly published: ${newly.map((c) => `${c.series.label}=${c.check.publishedPeriod}`).join(", ")}`);
   if (outcomes.length > 0) lines.push(`Recovery: ${outcomes.map((o) => `${o.label} ${o.status}${o.error ? ` (${o.error})` : ""}`).join("; ")}`);
   if (unavailable.length > 0) lines.push(`Unavailable: ${unavailable.map((c) => `${c.series.label} (${c.check.error})`).join("; ")}`);
+  if (deferred.length > 0) lines.push(`Deferred to the next run (cap ${MAX_TARGETED_CHECKS_PER_RUN}): ${deferred.map((t) => t.label).join(", ")}`);
   if (unusable.length > 0) lines.push(`Unusable metadata: ${unusable.map((c) => `${c.series.label} (${c.check.error})`).join("; ")}`);
   if (!registry.available) lines.push(`Registry: ${registry.reason}`);
   const registryWriteNote = checks.find((c) => c.registryNote)?.registryNote;

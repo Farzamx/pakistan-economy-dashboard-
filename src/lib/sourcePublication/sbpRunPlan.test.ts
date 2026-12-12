@@ -6,6 +6,8 @@ import { acquireRunLock } from "@/lib/providers/runLock";
 import type { PublicationRecord } from "@/lib/sourcePublication/publicationStatus";
 import type { SourceCheckRecordInput } from "@/lib/sourcePublication/registryStore";
 import {
+  capTargets,
+  MAX_TARGETED_CHECKS_PER_RUN,
   isEdgeRefusal,
   recoveryTargets,
   runPublicationChecks,
@@ -147,5 +149,31 @@ describe("cases 9 and 10 — runner restarted mid-run, and two runs overlapping 
     expect(taken).not.toBeNull();
     expect(acquireRunLock(lockPath, { pidAlive: () => true, pid: 4242 })).toBeNull();
     taken!.release();
+  });
+});
+
+describe("capTargets — a per-run request budget", () => {
+  const t = (label: string, reason: string) => ({ label, indicatorKey: `sbp:${label}`, seriesKey: `K_${label}`, reason, engineState: null });
+
+  it("checks at most 6 series per run (worst case 6 x (1 meta + 3 data attempts) = 24 requests, under SBP's ~28 burst)", () => {
+    expect(MAX_TARGETED_CHECKS_PER_RUN).toBe(6);
+    const many = Array.from({ length: 16 }, (_, i) => t(`s${i}`, "never checked"));
+    const { selected, deferred } = capTargets(many);
+    expect(selected.map((x) => x.label)).toEqual(["s0", "s1", "s2", "s3", "s4", "s5"]);
+    expect(deferred).toHaveLength(10);
+  });
+
+  it("puts known missing data first, then publication windows, as-needed, never-checked, routine re-checks", () => {
+    const { selected, deferred } = capTargets(
+      [t("routine", "not checked successfully for 20+ h"), t("fresh", "never checked"), t("asNeeded", "as-needed series (can publish on any day)"), t("window", "in its publication window (awaiting-release)"), t("gap", "published period not yet in the ledger")],
+      3,
+    );
+    expect(selected.map((x) => x.label)).toEqual(["gap", "window", "asNeeded"]);
+    expect(deferred.map((x) => x.label)).toEqual(["fresh", "routine"]);
+  });
+
+  it("changes nothing when under the cap", () => {
+    const few = [t("a", "never checked"), t("b", "never checked")];
+    expect(capTargets(few)).toEqual({ selected: few, deferred: [] });
   });
 });

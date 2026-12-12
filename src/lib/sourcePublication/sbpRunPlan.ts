@@ -123,6 +123,30 @@ export function selectTargetedChecks(
   return out;
 }
 
+/**
+ * At most this many series are checked per targeted run. Each costs one /meta request plus, when SBP published something
+ * new, one /data request with up to MAX_RETRIES retries on transient errors: worst case 6 x (1 + 3) = 24 requests, below the
+ * ~28-request burst that got SBP's edge to block this host on 12 Dec. Typical runs check far fewer.
+ */
+export const MAX_TARGETED_CHECKS_PER_RUN = 6;
+
+function targetPriority(t: CheckTarget): number {
+  if (t.reason === "published period not yet in the ledger") return 0; // known missing data first
+  if (t.reason.startsWith("in its publication window")) return 1;
+  if (t.reason.startsWith("as-needed")) return 2;
+  if (t.reason === "never checked") return 3;
+  return 4; // routine re-checks
+}
+
+/**
+ * Splits the targets into this run's checks (highest priority first, at most `max`) and the deferred rest. Deferred series
+ * are NOT requested and NOT recorded — nothing is said about them — and are picked up by the next run.
+ */
+export function capTargets(targets: CheckTarget[], max = MAX_TARGETED_CHECKS_PER_RUN): { selected: CheckTarget[]; deferred: CheckTarget[] } {
+  const ordered = targets.map((t, i) => ({ t, i })).sort((a, b) => targetPriority(a.t) - targetPriority(b.t) || a.i - b.i).map((x) => x.t);
+  return { selected: ordered.slice(0, max), deferred: ordered.slice(max) };
+}
+
 export interface PublicationCheckResult {
   series: RunnerSeries;
   check: SourceCheckResult;
