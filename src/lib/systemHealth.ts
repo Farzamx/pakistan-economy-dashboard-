@@ -38,6 +38,8 @@ import { createPublicDataClient } from "@/lib/supabase/publicDataClient";
 import { getSourceHealthSummary, type SourceHealthRecord } from "@/lib/economicCalendar/sourceHealthTracker";
 import { getSourceBenchmarkStats, getPublicationLeadStats, computeSourceRankings, generateRecommendations, type SourceBenchmarkStats, type PublicationLeadEntry, type SeriesSourceRanking, type Recommendation } from "@/lib/syncBenchmark";
 import { getSyncTriggerHistory, type SyncTriggerRecord } from "@/lib/syncTriggerLog";
+import { classifyPublication, type PublicationClassification, type PublicationRecord } from "@/lib/sourcePublication/publicationStatus";
+import { getPublicationRecords } from "@/lib/sourcePublication/registryStore";
 
 export type { SourceHealthRecord, SourceBenchmarkStats, PublicationLeadEntry, SeriesSourceRanking, Recommendation, SyncTriggerRecord };
 
@@ -226,6 +228,21 @@ export interface CanonicalIndicatorFreshness {
    */
   ingestionStatus: "ok" | "failing" | "unknown";
   lastIngestionError: string | null;
+  /**
+   * Phase 6: what the SOURCE says it has published, compared with what the ledger holds (src/lib/sourcePublication/).
+   * Null when publication is not tracked for this series (FX reserves) or the registry is not deployed / unreadable —
+   * the reason is in publicationUnavailableReason.
+   */
+  publication: PublicationClassification | null;
+  publicationRecord: Pick<PublicationRecord, "publishedPeriod" | "sourceRefreshedOn" | "evidenceMethod" | "lastCheckedAt" | "lastCheckOutcome" | "lastCheckError" | "lastSuccessfulCheckAt"> | null;
+  publicationUnavailableReason: string | null;
+}
+
+/** Source-publication input for one admin row: the registry record (if any) and whether the registry could be read. */
+export interface PublicationInput {
+  registryAvailable: boolean;
+  unavailableReason?: string;
+  record?: PublicationRecord;
 }
 
 /** Pure: one row of the admin freshness table. Exported for tests. */
@@ -236,23 +253,41 @@ export function buildCanonicalFreshnessRow(
   health: { consecutiveFailures: number; lastError: string | null } | undefined,
   now: Date,
   ledgerReadable = true,
+  publicationInput?: PublicationInput,
 ): CanonicalIndicatorFreshness {
   const ingestionStatus: CanonicalIndicatorFreshness["ingestionStatus"] = !health ? "unknown" : health.consecutiveFailures > 0 ? "failing" : "ok";
   const lastIngestionError = health?.consecutiveFailures ? health.lastError : null;
-  const base = { indicatorKey: key, frequency, ingestionStatus, lastIngestionError };
+  const record = publicationInput?.registryAvailable ? publicationInput.record : undefined;
+  const publicationRecord = record
+    ? { publishedPeriod: record.publishedPeriod, sourceRefreshedOn: record.sourceRefreshedOn, evidenceMethod: record.evidenceMethod, lastCheckedAt: record.lastCheckedAt, lastCheckOutcome: record.lastCheckOutcome, lastCheckError: record.lastCheckError, lastSuccessfulCheckAt: record.lastSuccessfulCheckAt }
+    : null;
+  const publicationUnavailableReason = !publicationInput
+    ? "publication is not tracked for this series"
+    : !publicationInput.registryAvailable
+      ? (publicationInput.unavailableReason ?? "source-publication registry unavailable")
+      : null;
+  const base = { indicatorKey: key, frequency, ingestionStatus, lastIngestionError, publicationRecord, publicationUnavailableReason };
+  const classify = (engineState: FreshnessResult["state"] | null, ingestedPeriod: string | null): PublicationClassification | null =>
+    publicationInput?.registryAvailable
+      ? classifyPublication({ record, ingestedPeriod, ingestion: health, engineState, now })
+      : null;
   if (!row) {
     // An empty summary usually means the ledger READ failed, not that nothing was ever ingested — say which.
-    return { ...base, latestObservationPeriod: null, vintage: null, ageDays: null, status: ledgerReadable ? "never-ingested" : "ledger-unreadable", freshness: null };
+    return { ...base, latestObservationPeriod: null, vintage: null, ageDays: null, status: ledgerReadable ? "never-ingested" : "ledger-unreadable", freshness: null, publication: ledgerReadable ? classify(null, null) : null };
   }
   const evidence = { lastIngestionAttemptFailed: ingestionStatus === "failing" };
-  const freshness =
+  const judge = (ev: typeof evidence & { knownLatestSourcePeriod?: string | null }): FreshnessResult =>
     key === FX_RESERVES_INDICATOR_KEY
       ? evaluateFreshness(
           { observationPeriod: row.latestObservationPeriod, value: null, releaseDate: null, sourceUpdatedAt: null, fetchedAt: null, vintage: row.vintage },
           getSeriesDefinition(FX_RESERVES_INDICATOR_KEY)!,
-          { now, evidence },
+          { now, evidence: ev },
         )
-      : evaluateSbpFreshness(key, { observationDate: row.latestObservationPeriod, lastUpdated: row.vintage } as SbpMetaBase, now, evidence);
+      : evaluateSbpFreshness(key, { observationDate: row.latestObservationPeriod, lastUpdated: row.vintage } as SbpMetaBase, now, ev);
+  // The publication verdict is judged against the ledger alone (is a newer period even due?); the freshness verdict shown
+  // in the table additionally knows what the source has published, so a recorded gap reads "ingestion lagging".
+  const publication = classify(judge(evidence).state, row.latestObservationPeriod);
+  const freshness = judge(publication?.gap ? { ...evidence, knownLatestSourcePeriod: publication.publishedPeriod } : evidence);
   return {
     ...base,
     latestObservationPeriod: row.latestObservationPeriod,
@@ -260,15 +295,31 @@ export function buildCanonicalFreshnessRow(
     ageDays: Math.floor((now.getTime() - new Date(row.latestObservationPeriod).getTime()) / 86_400_000),
     status: canonicalStatusFor(freshness.state),
     freshness,
+    publication,
   };
 }
 
+/** The source-publication registry (migration 0066), read with the internal worker secret. Never throws. */
+async function readPublicationRegistry(): Promise<Awaited<ReturnType<typeof getPublicationRecords>>> {
+  const secret = process.env.NOTIFICATION_WORKER_SECRET;
+  if (!secret) return { available: false, reason: "NOTIFICATION_WORKER_SECRET is not configured" };
+  try {
+    return await getPublicationRecords(createPublicDataClient(), secret);
+  } catch (err) {
+    return { available: false, reason: `registry read failed: ${err instanceof Error ? err.message : String(err)}` };
+  }
+}
+
 async function getCanonicalSbpFreshness(): Promise<CanonicalIndicatorFreshness[]> {
-  const [summary, keys, sourceHealth] = await Promise.all([
+  const [summary, keys, sourceHealth, registry] = await Promise.all([
     getCanonicalFreshnessSummary(),
     Promise.resolve(getAllSbpIndicatorKeys()),
     getSourceHealthSummary(72), // last 3 days — enough margin for a once-daily local runner
+    readPublicationRegistry(),
   ]);
+  const recordsByKey = new Map(registry.available ? registry.value.map((r) => [r.indicatorKey, r]) : []);
+  const publicationFor = (indicatorKey: string): PublicationInput =>
+    registry.available ? { registryAvailable: true, record: recordsByKey.get(indicatorKey) } : { registryAvailable: false, unavailableReason: registry.reason };
   const byKey = new Map(summary.map((s) => [s.indicatorKey, s]));
   const healthByKey = new Map(
     sourceHealth.filter((h) => h.sourceName === "sbp-easydata").map((h) => [h.seriesSlug, h]),
@@ -277,7 +328,7 @@ async function getCanonicalSbpFreshness(): Promise<CanonicalIndicatorFreshness[]
   const ledgerReadable = summary.length > 0;
 
   const rows = keys.map((key) =>
-    buildCanonicalFreshnessRow(key, getSbpIndicatorFrequency(key), byKey.get(canonicalIndicatorKey(key)), healthByKey.get(key), now, ledgerReadable),
+    buildCanonicalFreshnessRow(key, getSbpIndicatorFrequency(key), byKey.get(canonicalIndicatorKey(key)), healthByKey.get(key), now, ledgerReadable, publicationFor(canonicalIndicatorKey(key))),
   );
   // The headline FX-reserves figure is not an EasyData series (SBP Forex_Arch.xlsx, written by the sync pipeline's step 5b
   // and the laptop backstop) — shown here because it is the series that went stale in December 2026.
@@ -328,6 +379,7 @@ export const CRON_JOBS: CronJobInfo[] = [
   { jobNames: ["notification-worker-safety-net"], path: "/api/cron/process-notification-jobs", schedule: "0 20 * * *  (daily, 20:00 UTC)", description: "Safety-net sweep for any notification job the calendar sync's inline drain missed." },
   { jobNames: ["weekly-intelligence"], path: "/api/cron/weekly-intelligence", schedule: "0 6 * * 1  (Mondays, 06:00 UTC, Vercel — primary) + 0 12 * * 1  (Mondays, 12:00 UTC, GitHub Actions — safety net)", description: "Computes Health Score + Recession/Default probabilities once, stores the snapshot the homepage reads. Idempotent — a duplicate invocation in the same ISO week is rejected by a DB constraint and logged as 'skipped', not an error. GitHub Actions safety net (.github/workflows/weekly-intelligence.yml) added by PEIC v2.3 after the audit found this was the only cron job without GitHub Actions redundancy." },
   { jobNames: ["sbp-local-ingestion"], path: "npm run ingest:sbp (scripts/ingestSbp.ts)", schedule: "Local machine, Windows Task Scheduler — see docs/local-ingestion-setup.md", description: "Institutional Data Core Wave 1: SBP EasyData is Cloudflare-blocked from Vercel/GitHub Actions/Supabase Edge Functions (confirmed by direct testing), so ingestion runs from a machine that can actually reach it, writing to raw_observations/canonical_observations (migration 0050). The dashboard's render path reads only from canonical_observations — never SBP EasyData directly. Execution environment is explicitly temporary; the command and its logic are unchanged when it moves to a VPS/cron later." },
+  { jobNames: ["sbp-publication-check"], path: "npm run ingest:sbp -- --targeted (scripts/ingestSbp.ts)", schedule: "SBP runner host, Windows Task Scheduler, every 4 h — see docs/sbp-easydata-runner.md", description: "Phase 6: asks SBP EasyData's /meta endpoint what it has published, only for series that can have news, records it in the source-publication registry (migration 0066), and ingests any series SBP has published beyond the ledger. Throttled and stops at the first Cloudflare refusal. Separate job name so it can never keep the sweep's watchdog quiet." },
   { jobNames: ["worldbank-gdp-growth-ingestion"], path: "npm run ingest:worldbank (scripts/ingestWorldBank.ts)", schedule: "Local machine, Windows Task Scheduler, weekly Mondays 08:15 PKT — see docs/local-ingestion-setup.md", description: "Phase 8.3/8.4: World Bank GDP-growth pilot (Pakistan/India/Bangladesh only) via the generic ingestionOrchestrator + worldBankAdapter, writing to the same raw_observations/canonical_observations ledger as SBP. Weekly, not daily — GDP growth is annual data, revised infrequently. Independent Task Scheduler task from SBP's; same laptop, same architecture." },
 ];
 

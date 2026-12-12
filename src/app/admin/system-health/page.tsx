@@ -5,6 +5,7 @@ import { formatAge, REMINDER_INTERVAL_HOURS } from "@/lib/ingestionWatchdog";
 import type { IngestionDiagnosis, IngestionHealth, IngestionMonitorJob } from "@/lib/ingestionWatchdog";
 import type { CronRunRecord } from "@/lib/cronLogging";
 import type { CanonicalFreshnessStatus, SeriesSourceRanking, Recommendation, SyncTriggerRecord } from "@/lib/systemHealth";
+import type { PublicationStatus } from "@/lib/sourcePublication/publicationStatus";
 import { RUN_OUTCOME_LABEL, RUN_OUTCOME_ORDER, summarizeRunDetail, type RunOutcomeCategory } from "@/lib/economicCalendar/automation/runOutcomeSummary";
 
 // Internal operational diagnostics — NOT a public page (Production
@@ -50,6 +51,25 @@ const FRESHNESS_LABEL: Record<CanonicalFreshnessStatus, string> = {
   "validation-failed": "Validation failure",
   "never-ingested": "Never ingested",
   "ledger-unreadable": "Ledger unreadable",
+};
+
+// Phase 6: source publication vs PEIC ingestion. Gap states are amber/red; "awaiting" is the normal, blue state.
+const PUBLICATION_DOT: Record<PublicationStatus, string> = {
+  current: "bg-emerald-400",
+  "awaiting-publication": "bg-sky-400",
+  "published-not-ingested": "bg-amber-400",
+  "ingestion-failed": "bg-rose-400",
+  "source-unavailable": "bg-rose-400",
+  unknown: "bg-slate-400",
+};
+
+const PUBLICATION_LABEL: Record<PublicationStatus, string> = {
+  current: "Current",
+  "awaiting-publication": "Awaiting publication",
+  "published-not-ingested": "Published, not ingested",
+  "ingestion-failed": "Ingestion failed",
+  "source-unavailable": "Source unavailable",
+  unknown: "Unknown",
 };
 
 const SEVERITY_COLOR: Record<Recommendation["severity"], string> = {
@@ -341,6 +361,9 @@ export default async function SystemHealthPage() {
           <p className="mt-1 text-xs text-slate-500">
             What canonical_observations holds for each SBP series and the headline FX reserves, judged against each series&apos; normal publication lag. <strong>Awaiting</strong> = the source has not yet reached its normal publication date (nothing to do). <strong>Delayed</strong> = past that date, within tolerance. <strong>Stale</strong> = beyond tolerance. <strong>Source unavailable</strong> = the last ingestion attempt failed. EasyData series are written by the local runner (<code>npm run ingest:sbp</code>); FX reserves by the scheduled sync (step 5b) with the local runner as backstop.
           </p>
+          <p className="mt-1 text-xs text-slate-500">
+            <strong>SBP Published</strong> is what SBP itself says it has published (its <code>/meta</code> &ldquo;Available Upto&rdquo;, or the latest observation its data endpoint served), recorded by the SBP runner. <strong>Publication</strong> compares it with the ledger: <strong>Awaiting publication</strong> = SBP has not published a newer period (normal); <strong>Published, not ingested</strong> = SBP is ahead of the ledger; <strong>Ingestion failed</strong> = SBP is ahead and ingestion attempts are failing; <strong>Source unavailable</strong> = the runner could not reach SBP; <strong>Unknown</strong> = no recent usable source evidence.
+          </p>
           <div className="mt-3 overflow-x-auto rounded-xl border border-white/10">
             <table className="w-full text-left text-sm">
               <thead className="bg-white/[0.03] text-xs uppercase tracking-wide text-slate-500">
@@ -348,9 +371,12 @@ export default async function SystemHealthPage() {
                   <th className="px-4 py-2">Series</th>
                   <th className="px-4 py-2">Status</th>
                   <th className="px-4 py-2">Latest Period</th>
+                  <th className="px-4 py-2">SBP Published</th>
+                  <th className="px-4 py-2">Publication</th>
                   <th className="px-4 py-2">Next Expected</th>
                   <th className="px-4 py-2">Stale After</th>
                   <th className="px-4 py-2">Last Written</th>
+                  <th className="px-4 py-2">Source Check</th>
                   <th className="px-4 py-2">Why</th>
                 </tr>
               </thead>
@@ -371,11 +397,42 @@ export default async function SystemHealthPage() {
                       {f.latestObservationPeriod ?? "—"}
                       {f.ageDays !== null && <span className="ml-1 text-xs text-slate-500">({f.ageDays}d)</span>}
                     </td>
+                    <td className="px-4 py-2.5 text-slate-400">
+                      {f.publicationRecord?.publishedPeriod ?? "—"}
+                      {f.publicationRecord?.evidenceMethod && (
+                        <span className="ml-1 text-xs text-slate-500" title={f.publicationRecord.sourceRefreshedOn ? `SBP refreshed the series on ${f.publicationRecord.sourceRefreshedOn}` : undefined}>
+                          ({f.publicationRecord.evidenceMethod === "meta" ? "metadata" : "data endpoint"})
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      {f.publication ? (
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap" title={f.publication.detail}>
+                          <span className={`h-2 w-2 rounded-full ${PUBLICATION_DOT[f.publication.status]}`} />
+                          {PUBLICATION_LABEL[f.publication.status]}
+                          {f.publication.sourceOverdue && <span className="text-xs text-amber-400">(SBP late)</span>}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-500" title={f.publicationUnavailableReason ?? undefined}>not tracked</span>
+                      )}
+                    </td>
                     <td className="px-4 py-2.5 text-slate-400">{f.freshness?.expectedPeriodOrDate ?? "—"}</td>
                     <td className="px-4 py-2.5 text-slate-400">{f.freshness?.staleAfter ?? "—"}</td>
                     <td className="px-4 py-2.5 text-slate-400 text-xs">{fmt(f.vintage)}</td>
+                    <td className="px-4 py-2.5 text-xs text-slate-400">
+                      {f.publicationRecord ? (
+                        <span title={f.publicationRecord.lastCheckError ?? undefined} className={f.publicationRecord.lastCheckOutcome === "ok" ? "" : "text-rose-400"}>
+                          {fmt(f.publicationRecord.lastCheckedAt)} · {f.publicationRecord.lastCheckOutcome}
+                          {f.publicationRecord.lastCheckOutcome !== "ok" && <span className="block text-slate-500">last ok {fmt(f.publicationRecord.lastSuccessfulCheckAt)}</span>}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                     <td className="px-4 py-2.5 text-xs">
-                      {f.ingestionStatus === "failing" ? (
+                      {f.publication && (f.publication.status === "published-not-ingested" || f.publication.status === "source-unavailable" || f.publication.status === "unknown") ? (
+                        <span className={f.publication.status === "unknown" ? "text-slate-500" : "text-amber-400"}>{f.publication.detail}</span>
+                      ) : f.ingestionStatus === "failing" ? (
                         <span className="text-rose-400" title={f.lastIngestionError ?? undefined}>last ingestion attempt failed{f.lastIngestionError ? `: ${f.lastIngestionError}` : ""}</span>
                       ) : (
                         <span className="text-slate-500">{f.freshness?.reason ?? (f.status === "ledger-unreadable" ? "the ledger could not be read" : "no observation ingested")}</span>

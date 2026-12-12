@@ -573,6 +573,15 @@ export function diagnoseSafely(job: IngestionMonitorJob, ingestionRuns: CronRunR
  * credential — this function's only I/O is cron_run_log reads/writes and
  * sendEmail(); see ingestionWatchdog.test.ts's security tests.
  */
+/**
+ * The operator alert recipient (ADMIN_EMAIL), read in exactly one place. Phase 6's publication alerts
+ * (src/lib/sourcePublication/publicationAlerts.ts) reuse it so the variable keeps a single reader and stays a recipient only,
+ * never an authorization input (src/lib/adminAccess.test.ts).
+ */
+export function getAlertRecipient(): string | undefined {
+  return process.env.ADMIN_EMAIL || undefined;
+}
+
 export async function runIngestionWatchdog(job: IngestionMonitorJob, now: Date = new Date()): Promise<WatchdogResult> {
   const startedAt = new Date();
 
