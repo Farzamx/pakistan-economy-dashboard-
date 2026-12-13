@@ -3,8 +3,8 @@
 // Exits 0 only when the four runner values in the environment belong to the declared Supabase project (URL and anon-key ref
 // agree, anon role, no service-role key present). Exits 1 otherwise, BEFORE the workflow's ingestion step can run.
 //
-// Deliberately NOT a scriptEntry script: it never loads .env.local (a runner's values come only from its environment), makes
-// no network call and writes nothing. It prints the verdict and the public project ref, never a value.
+// Deliberately NOT a scriptEntry script: it never loads a local env file (a runner's values come only from its environment),
+// makes no network call and writes nothing. It prints the verdict and the public project ref, never a value.
 import { verifyRunnerTarget, type RunnerTarget, SUPABASE_PROJECT_REFS } from "@/lib/sourcePublication/runnerTarget";
 
 const arg = process.argv.slice(2).find((a) => a.startsWith("--target="));
