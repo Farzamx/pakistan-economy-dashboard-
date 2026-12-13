@@ -6,6 +6,7 @@ import LoginRequiredNotice from "@/components/auth/LoginRequiredNotice";
 import SignUpForm from "@/components/auth/SignUpForm";
 import { T } from "@/components/T";
 import { requiresLogin, safeRedirectPath } from "@/lib/accessPolicy";
+import { GOOGLE_AGE_ACK_REQUIRED } from "@/lib/googleAuth";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 interface PageProps {
-  searchParams: Promise<{ redirect?: string }>;
+  searchParams: Promise<{ redirect?: string; error?: string }>;
 }
 
 export default async function SignUpPage({ searchParams }: PageProps) {
@@ -44,6 +45,12 @@ export default async function SignUpPage({ searchParams }: PageProps) {
       }
     >
       {loginRequired && <LoginRequiredNotice destination={redirectTo} />}
+      {/* Only the exact value /auth/callback sends (never the raw query text): a Google sign-in reached an account with no 18+ acknowledgement on record. */}
+      {params.error === GOOGLE_AGE_ACK_REQUIRED && (
+        <p role="status" data-testid="google-age-ack-notice" className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+          <T tKey="auth.googleAgeAckRequired" />
+        </p>
+      )}
       <SignUpForm redirectTo={redirectTo} />
     </AuthShell>
   );

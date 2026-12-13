@@ -263,6 +263,8 @@ export interface Translations {
     continueWithGoogle: string; redirectingToGoogle: string; orUseEmail: string; googleCancelled: string; googleFailed: string; googleUnavailable: string; googleNeedsVerification: string;
     termsNote: string;
     /** Sign-up acknowledgement sentence; {terms} and {privacy} mark where the two links go (each language keeps its own word order). */
+    /** The 18+ box was not ticked (e-mail form / Google button), and the sign-up-page notice after a Google sign-in without an acknowledgement on record. */
+    ageAckRequired: string; googleAgeAckMissing: string; googleAgeAckRequired: string;
     ageAcknowledgement: string; termsOfServiceLink: string; privacyPolicyLink: string;
     benefitBudget: string; benefitCompare: string; benefitProvincial: string;
     benefitPreferences: string; benefitPremium: string;

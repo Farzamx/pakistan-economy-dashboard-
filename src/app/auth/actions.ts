@@ -10,9 +10,9 @@
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { AFTER_AUTH_COOKIE, safeRedirectPath } from "@/lib/accessPolicy";
-import { GOOGLE_ERROR_FAILED, GOOGLE_ERROR_UNAVAILABLE, GOOGLE_FLOW_COOKIE, googleSignInEnabled, isTrustedAuthorizeUrl, probeAuthorizeUrl } from "@/lib/googleAuth";
+import { GOOGLE_ERROR_AGE_ACK, GOOGLE_ERROR_FAILED, GOOGLE_ERROR_UNAVAILABLE, GOOGLE_FLOW_COOKIE, googleSignInEnabled, isTrustedAuthorizeUrl, probeAuthorizeUrl } from "@/lib/googleAuth";
 import { beginMailboxVerification, confirmMailboxVerification } from "@/lib/mailboxVerification";
-import { AGE_ACK_ERROR, hasAgeAcknowledgement } from "@/lib/signupAcknowledgement";
+import { AGE_ACK_COOKIE, AGE_ACK_ERROR, AGE_ACK_METADATA_KEY, ageAckRecord, hasAgeAcknowledgement } from "@/lib/signupAcknowledgement";
 import { createClient } from "@/lib/supabase/server";
 
 export interface AuthActionResult {
@@ -56,6 +56,12 @@ export async function signIn(_prevState: AuthActionResult, formData: FormData): 
 export async function signInWithGoogle(_prevState: AuthActionResult, formData: FormData): Promise<AuthActionResult> {
   if (!googleSignInEnabled()) return { error: GOOGLE_ERROR_UNAVAILABLE };
 
+  // On the sign-up page the Google button carries the 18+ / Terms / Privacy box, re-checked here exactly like the password form (an edited form cannot skip it).
+  // The login page's button sends no box: a returning member already has the acknowledgement on record, and anyone who has not is stopped by /auth/callback.
+  const signupIntent = formData.get("intent") === "signup";
+  const acknowledged = signupIntent && hasAgeAcknowledgement(formData);
+  if (signupIntent && !acknowledged) return { error: GOOGLE_ERROR_AGE_ACK };
+
   const destination = safeRedirectPath(formData.get("redirectTo"));
   const supabase = await createClient();
   const origin = await getSiteOrigin();
@@ -82,6 +88,9 @@ export async function signInWithGoogle(_prevState: AuthActionResult, formData: F
   const cookieOptions ={ httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" } as const;
   jar.set(AFTER_AUTH_COOKIE, destination, { ...cookieOptions, maxAge: 60 * 60 });
   jar.set(GOOGLE_FLOW_COOKIE, "google", { ...cookieOptions, maxAge: 10 * 60 }); // single-use marker: the callback uses it up (it tells a Google return from an e-mail link)
+  // The acknowledgement belongs to THIS attempt only: set when the box was ticked now, otherwise any earlier one is removed so it cannot carry over.
+  if (acknowledged) jar.set(AGE_ACK_COOKIE, "1", { ...cookieOptions, maxAge: 10 * 60 });
+  else jar.delete(AGE_ACK_COOKIE);
   redirect(data.url);
 }
 
@@ -109,7 +118,8 @@ export async function signUp(_prevState: AuthActionResult, formData: FormData): 
   const { error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${origin}/auth/callback` },
+    // The acknowledgement just checked is recorded on the new account, so a later Continue with Google on the same address does not ask for it again.
+    options: { emailRedirectTo: `${origin}/auth/callback`, data: { [AGE_ACK_METADATA_KEY]: ageAckRecord("password-signup") } },
   });
 
   if (error) return { error: error.message };

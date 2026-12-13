@@ -16,8 +16,9 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { AFTER_AUTH_COOKIE, safeRedirectPath } from "@/lib/accessPolicy";
-import { GOOGLE_FLOW_COOKIE, GOOGLE_NEEDS_VERIFICATION, GOOGLE_ERROR_FAILED, googleLinkVerdict, googleReturnProblem, hasGoogleSign } from "@/lib/googleAuth";
+import { GOOGLE_AGE_ACK_REQUIRED, GOOGLE_FLOW_COOKIE, GOOGLE_NEEDS_VERIFICATION, GOOGLE_ERROR_FAILED, googleLinkVerdict, googleReturnProblem, hasGoogleSign } from "@/lib/googleAuth";
 import { hasMailboxVerification } from "@/lib/mailboxVerification";
+import { AGE_ACK_COOKIE, AGE_ACK_METADATA_KEY, ageAckRecord, hasRecordedAgeAck } from "@/lib/signupAcknowledgement";
 import { createClient } from "@/lib/supabase/server";
 
 const RESET_PATH = "/reset-password";
@@ -29,8 +30,11 @@ export async function GET(request: Request) {
   // to open, remembered at sign-up, is used; otherwise the Overview.
   const jar = await cookies();
   const viaGoogle = jar.get(GOOGLE_FLOW_COOKIE)?.value === "google";
-  // The flow marker is single-use: whatever happens next, a later visit to this URL is not treated as the same Google attempt.
+  // The flow marker is single-use: whatever happens next, a later visit to this URL is not treated as the same Google attempt. So is the sign-up page's
+  // acknowledgement for this attempt.
   jar.delete(GOOGLE_FLOW_COOKIE);
+  const ackedNow = jar.get(AGE_ACK_COOKIE)?.value === "1";
+  jar.delete(AGE_ACK_COOKIE);
 
   // The visitor stopped at Google, or Google/Supabase refused: no code is exchanged. Only a fixed value goes to the login page, never the provider's text.
   const problem = viaGoogle ? googleReturnProblem(searchParams) : null;
@@ -55,6 +59,16 @@ export async function GET(request: Request) {
         // sends (cookies, query, metadata) can supply it, and any failure counts as "not verified".
         if (verdict === "needs-verification" && !(await hasMailboxVerification(supabase))) return refuse(supabase, jar, origin, GOOGLE_NEEDS_VERIFICATION);
         if (verdict !== "allowed" && verdict !== "needs-verification") return refuse(supabase, jar, origin, GOOGLE_ERROR_FAILED);
+
+        // The 18+ / Terms / Privacy acknowledgement (src/lib/signupAcknowledgement.ts). Google creates the account during the round trip, so it is enforced
+        // here: the session is kept only for an account with the acknowledgement on record, or when the box was ticked on the sign-up page for this very attempt
+        // (the single-use cookie, valid only with the Google marker), in which case it is recorded now. Otherwise the session is ended and the visitor is sent
+        // to the sign-up page to acknowledge first. A failure to record counts as "not acknowledged".
+        if (!hasRecordedAgeAck(data?.user)) {
+          if (!(viaGoogle && ackedNow)) return refuse(supabase, jar, origin, GOOGLE_AGE_ACK_REQUIRED, "/signup");
+          const { error: recordError } = await supabase.auth.updateUser({ data: { [AGE_ACK_METADATA_KEY]: ageAckRecord("google-signup") } });
+          if (recordError) return refuse(supabase, jar, origin, GOOGLE_ERROR_FAILED);
+        }
       }
       jar.delete(AFTER_AUTH_COOKIE);
       return NextResponse.redirect(`${origin}${next}`);
@@ -76,7 +90,7 @@ type Jar = Awaited<ReturnType<typeof cookies>>;
  *    this browser holds no session. (A session that could not be revoked has no cookie to be used from here.)
  *  - The remembered destination and the Google marker are cleared, so nothing from the refused attempt is carried into the next one.
  */
-async function refuse(supabase: ServerClient, jar: Jar, origin: string, notice: string) {
+async function refuse(supabase: ServerClient, jar: Jar, origin: string, notice: string, page: "/login" | "/signup" = "/login") {
   try {
     await supabase.auth.signOut({ scope: "local" });
   } catch {
@@ -85,5 +99,6 @@ async function refuse(supabase: ServerClient, jar: Jar, origin: string, notice: 
   for (const c of jar.getAll()) if (c.name.startsWith("sb-")) jar.delete(c.name);
   jar.delete(AFTER_AUTH_COOKIE);
   jar.delete(GOOGLE_FLOW_COOKIE);
-  return NextResponse.redirect(`${origin}/login?error=${notice}`);
+  jar.delete(AGE_ACK_COOKIE);
+  return NextResponse.redirect(`${origin}${page}?error=${notice}`);
 }

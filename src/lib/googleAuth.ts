@@ -17,6 +17,11 @@ export function googleSignInEnabled(): boolean {
 /** Codes the sign-in action returns and the button turns into a translated message. Fixed values, never provider text. */
 export const GOOGLE_ERROR_UNAVAILABLE = "google-unavailable";
 export const GOOGLE_ERROR_FAILED = "google-failed";
+/** The sign-up page's Google button was pressed without ticking the 18+ / Terms / Privacy box (src/lib/signupAcknowledgement.ts). */
+export const GOOGLE_ERROR_AGE_ACK = "google-age-ack";
+
+/** Sign-up-page notice: a Google sign-in reached an account with no acknowledgement on record; the session was not kept. Fixed value, never echoed text. */
+export const GOOGLE_AGE_ACK_REQUIRED = "google-age-ack-required";
 
 /** httpOnly marker, set when the Google button is pressed and used up by the callback: it says "this return belongs to a Google attempt started in this browser". */
 export const GOOGLE_FLOW_COOKIE = "peic_oauth";
