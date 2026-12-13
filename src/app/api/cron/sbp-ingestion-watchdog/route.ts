@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { runIngestionWatchdog, MONITORED_INGESTION_JOBS, type WatchdogResult } from "@/lib/ingestionWatchdog";
 import { logCronRun } from "@/lib/cronLogging";
 import { isAuthorizedCronRequest } from "@/lib/auth/cronAuth";
+import { PUBLICATION_ALERTS_JOB_NAME, runPublicationAlerts } from "@/lib/sourcePublication/publicationAlerts";
 
 // Vercel Cron target (see vercel.json) — the watchdog's own trigger, entirely
 // separate from any monitored ingestion job's own trigger (a Windows Task
@@ -13,7 +14,9 @@ import { isAuthorizedCronRequest } from "@/lib/auth/cronAuth";
 // Phase 8.6: this route now evaluates every job in MONITORED_INGESTION_JOBS
 // (currently SBP + World Bank), not just SBP — the route path/name is
 // unchanged (Phase 8.6 brief: do not rename it, do not add a second cron
-// route), and the Vercel Cron schedule (0 9 * * *) is unchanged. Daily
+// route). Phase 6: the schedule is 0 9 * * * plus 0 21 * * * (two vercel.json entries, one route), so the GitHub
+// runner's 30 h threshold is noticed within 12 h of crossing; alerting is per-episode, so a second run cannot duplicate
+// an alert. (Original Phase 8.6 note follows.) Daily
 // granularity is far finer than either monitored job's own threshold (36h
 // for SBP, 216h for World Bank), so one existing daily check remains
 // sufficient for both — see the Phase 8.5 audit / Phase 8.6 report for the
@@ -92,9 +95,24 @@ export async function GET(request: Request) {
     }
   }
 
-  const anyFailed = outcomes.some((o) => !o.ok);
+  // Phase 6: publication-vs-ingestion alerts (src/lib/sourcePublication/publicationAlerts.ts). After the per-job loop and
+  // isolated from it, so it can never stop an ingestion watchdog from running. It logs its own cron_run_log row
+  // (sbp-publication-alerts); this route logs one only if it throws before it can.
+  const pubStartedAt = new Date();
+  let publicationAlerts: { ok: boolean; status: string; open?: number; notified?: number; error?: string };
+  try {
+    const r = await runPublicationAlerts();
+    publicationAlerts = { ok: r.status !== "failure", status: r.status, open: r.open.length, notified: r.notified.length };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`[PublicationAlerts] route-level failure: ${message}`);
+    await logCronRun(PUBLICATION_ALERTS_JOB_NAME, pubStartedAt, "failure", `route-level error: ${message}`);
+    publicationAlerts = { ok: false, status: "failure", error: "publication alert evaluation failed" };
+  }
+
+  const anyFailed = outcomes.some((o) => !o.ok) || !publicationAlerts.ok;
   return NextResponse.json(
-    { ranAt: new Date().toISOString(), jobs: outcomes },
+    { ranAt: new Date().toISOString(), jobs: outcomes, publicationAlerts },
     { status: anyFailed ? 500 : 200 },
   );
 }

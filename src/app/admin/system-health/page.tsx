@@ -5,6 +5,7 @@ import { formatAge, REMINDER_INTERVAL_HOURS } from "@/lib/ingestionWatchdog";
 import type { IngestionDiagnosis, IngestionHealth, IngestionMonitorJob } from "@/lib/ingestionWatchdog";
 import type { CronRunRecord } from "@/lib/cronLogging";
 import type { CanonicalFreshnessStatus, SeriesSourceRanking, Recommendation, SyncTriggerRecord } from "@/lib/systemHealth";
+import type { PublicationStatus } from "@/lib/sourcePublication/publicationStatus";
 import { RUN_OUTCOME_LABEL, RUN_OUTCOME_ORDER, summarizeRunDetail, type RunOutcomeCategory } from "@/lib/economicCalendar/automation/runOutcomeSummary";
 
 // Internal operational diagnostics — NOT a public page (Production
@@ -50,6 +51,25 @@ const FRESHNESS_LABEL: Record<CanonicalFreshnessStatus, string> = {
   "validation-failed": "Validation failure",
   "never-ingested": "Never ingested",
   "ledger-unreadable": "Ledger unreadable",
+};
+
+// Phase 6: source publication vs PEIC ingestion. Gap states are amber/red; "awaiting" is the normal, blue state.
+const PUBLICATION_DOT: Record<PublicationStatus, string> = {
+  current: "bg-emerald-400",
+  "awaiting-publication": "bg-sky-400",
+  "published-not-ingested": "bg-amber-400",
+  "ingestion-failed": "bg-rose-400",
+  "source-unavailable": "bg-rose-400",
+  unknown: "bg-slate-400",
+};
+
+const PUBLICATION_LABEL: Record<PublicationStatus, string> = {
+  current: "Current",
+  "awaiting-publication": "Awaiting publication",
+  "published-not-ingested": "Published, not ingested",
+  "ingestion-failed": "Ingestion failed",
+  "source-unavailable": "Source unavailable",
+  unknown: "Unknown",
 };
 
 const SEVERITY_COLOR: Record<Recommendation["severity"], string> = {
@@ -162,6 +182,10 @@ const INGESTION_JOB_COPY: Record<string, { title: string; description: string }>
     title: "PBS CPI group ingestion",
     description: "Dead-man's-switch for the PBS CPI group ingestion (Phase F.2f), plus its run diagnosis: why the latest run failed, the last run that changed data and the last run that reached PBS. Run history is restricted, so this page — not `npm run check:cpistatus` — is where it is read. Whether the LEDGER is current against PBS is the status script's job (it reads only public data).",
   },
+  "sbp-publication-check": {
+    title: "SBP GitHub Runner Watchdog",
+    description: "Dead-man's-switch for the GitHub-hosted SBP publication check (Phase 6), monitored separately from the laptop sweep above: only runs recorded by the GitHub runner count. Four checks a day; alerts after 30h without a successful one. Shows \"not-activated\" until the runner is switched on in this environment. When unhealthy, the diagnosis says whether the schedule stopped, runs fail before they can log (for example a wrong worker secret), or SBP refuses the key or the requests.",
+  },
 };
 
 function ingestionJobCopy(job: IngestionMonitorJob): { title: string; description: string } {
@@ -192,7 +216,7 @@ function IngestionHealthCard({ title, description, health, diagnosis = null, rec
         <div className="rounded-xl border border-white/10 px-4 py-3">
           <div className="text-xs uppercase tracking-wide text-slate-500">State</div>
           <div className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium">
-            <span className={`h-2 w-2 rounded-full ${STATUS_DOT[health.state === "healthy" ? "ok" : health.state === "stale" ? "overdue" : "never-run"]}`} />
+            <span className={`h-2 w-2 rounded-full ${STATUS_DOT[health.state === "healthy" ? "ok" : health.state === "stale" ? "overdue" : health.state === "not-activated" || health.state === "activating" ? "unknown" : "never-run"]}`} />
             {health.state}
           </div>
         </div>
@@ -217,7 +241,11 @@ function IngestionHealthCard({ title, description, health, diagnosis = null, rec
       <p className="mt-2 text-xs text-slate-500">
         {health.state === "healthy"
           ? "No alert condition."
-          : health.alertAlreadySent
+          : health.state === "not-activated"
+            ? "Not activated in this environment yet: monitored and recorded, never alerted."
+            : health.state === "activating"
+              ? `Activated recently: no alert until ${health.staleAfterHours}h after activation without a successful run.`
+              : health.alertAlreadySent
             ? `An alert has already been sent for this failure; a reminder is sent every ${REMINDER_INTERVAL_HOURS}h until ingestion recovers.`
             : "No alert has been sent yet for this failure."}
       </p>
@@ -341,6 +369,9 @@ export default async function SystemHealthPage() {
           <p className="mt-1 text-xs text-slate-500">
             What canonical_observations holds for each SBP series and the headline FX reserves, judged against each series&apos; normal publication lag. <strong>Awaiting</strong> = the source has not yet reached its normal publication date (nothing to do). <strong>Delayed</strong> = past that date, within tolerance. <strong>Stale</strong> = beyond tolerance. <strong>Source unavailable</strong> = the last ingestion attempt failed. EasyData series are written by the local runner (<code>npm run ingest:sbp</code>); FX reserves by the scheduled sync (step 5b) with the local runner as backstop.
           </p>
+          <p className="mt-1 text-xs text-slate-500">
+            <strong>SBP Published</strong> is what SBP itself says it has published (its <code>/meta</code> &ldquo;Available Upto&rdquo;, or the latest observation its data endpoint served), recorded by the SBP runner. <strong>Publication</strong> compares it with the ledger: <strong>Awaiting publication</strong> = SBP has not published a newer period (normal); <strong>Published, not ingested</strong> = SBP is ahead of the ledger; <strong>Ingestion failed</strong> = SBP is ahead and ingestion attempts are failing; <strong>Source unavailable</strong> = the runner could not reach SBP; <strong>Unknown</strong> = no recent usable source evidence.
+          </p>
           <div className="mt-3 overflow-x-auto rounded-xl border border-white/10">
             <table className="w-full text-left text-sm">
               <thead className="bg-white/[0.03] text-xs uppercase tracking-wide text-slate-500">
@@ -348,9 +379,12 @@ export default async function SystemHealthPage() {
                   <th className="px-4 py-2">Series</th>
                   <th className="px-4 py-2">Status</th>
                   <th className="px-4 py-2">Latest Period</th>
+                  <th className="px-4 py-2">SBP Published</th>
+                  <th className="px-4 py-2">Publication</th>
                   <th className="px-4 py-2">Next Expected</th>
                   <th className="px-4 py-2">Stale After</th>
                   <th className="px-4 py-2">Last Written</th>
+                  <th className="px-4 py-2">Source Check</th>
                   <th className="px-4 py-2">Why</th>
                 </tr>
               </thead>
@@ -371,11 +405,42 @@ export default async function SystemHealthPage() {
                       {f.latestObservationPeriod ?? "—"}
                       {f.ageDays !== null && <span className="ml-1 text-xs text-slate-500">({f.ageDays}d)</span>}
                     </td>
+                    <td className="px-4 py-2.5 text-slate-400">
+                      {f.publicationRecord?.publishedPeriod ?? "—"}
+                      {f.publicationRecord?.evidenceMethod && (
+                        <span className="ml-1 text-xs text-slate-500" title={f.publicationRecord.sourceRefreshedOn ? `SBP refreshed the series on ${f.publicationRecord.sourceRefreshedOn}` : undefined}>
+                          ({f.publicationRecord.evidenceMethod === "meta" ? "metadata" : "data endpoint"})
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      {f.publication ? (
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap" title={f.publication.detail}>
+                          <span className={`h-2 w-2 rounded-full ${PUBLICATION_DOT[f.publication.status]}`} />
+                          {PUBLICATION_LABEL[f.publication.status]}
+                          {f.publication.sourceOverdue && <span className="text-xs text-amber-400">(SBP late)</span>}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-500" title={f.publicationUnavailableReason ?? undefined}>not tracked</span>
+                      )}
+                    </td>
                     <td className="px-4 py-2.5 text-slate-400">{f.freshness?.expectedPeriodOrDate ?? "—"}</td>
                     <td className="px-4 py-2.5 text-slate-400">{f.freshness?.staleAfter ?? "—"}</td>
                     <td className="px-4 py-2.5 text-slate-400 text-xs">{fmt(f.vintage)}</td>
+                    <td className="px-4 py-2.5 text-xs text-slate-400">
+                      {f.publicationRecord ? (
+                        <span title={f.publicationRecord.lastCheckError ?? undefined} className={f.publicationRecord.lastCheckOutcome === "ok" ? "" : "text-rose-400"}>
+                          {fmt(f.publicationRecord.lastCheckedAt)} · {f.publicationRecord.lastCheckOutcome}
+                          {f.publicationRecord.lastCheckOutcome !== "ok" && <span className="block text-slate-500">last ok {fmt(f.publicationRecord.lastSuccessfulCheckAt)}</span>}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                     <td className="px-4 py-2.5 text-xs">
-                      {f.ingestionStatus === "failing" ? (
+                      {f.publication && (f.publication.status === "published-not-ingested" || f.publication.status === "source-unavailable" || f.publication.status === "unknown") ? (
+                        <span className={f.publication.status === "unknown" ? "text-slate-500" : "text-amber-400"}>{f.publication.detail}</span>
+                      ) : f.ingestionStatus === "failing" ? (
                         <span className="text-rose-400" title={f.lastIngestionError ?? undefined}>last ingestion attempt failed{f.lastIngestionError ? `: ${f.lastIngestionError}` : ""}</span>
                       ) : (
                         <span className="text-slate-500">{f.freshness?.reason ?? (f.status === "ledger-unreadable" ? "the ledger could not be read" : "no observation ingested")}</span>

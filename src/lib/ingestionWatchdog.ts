@@ -50,6 +50,15 @@
 import { getCronRunHistory, logCronRun, type CronRunRecord } from "@/lib/cronLogging";
 import { sendEmail } from "@/lib/email/resend";
 import { evaluateCpiRunEvidence } from "@/lib/cpiIngestionMonitor";
+import {
+  classifyGithubRunner,
+  fetchGithubRunEvidence,
+  githubRunnerActivation,
+  isGithubRunnerRow,
+  GITHUB_RUNNER_EXPECTED_INTERVAL_HOURS,
+  GITHUB_RUNNER_STALE_AFTER_HOURS,
+  type GithubRunEvidence,
+} from "@/lib/sourcePublication/githubRunnerMonitor";
 
 /**
  * One monitored ingestion job. `jobName` (ingestionJobName/watchdogJobName)
@@ -78,7 +87,26 @@ export interface IngestionMonitorJob {
    * the episode and reminder logic, and the alert text of every existing job are untouched). It cannot change the state or
    * whether an alert is sent; it only adds explanation, and a failure inside it is swallowed.
    */
-  diagnose?: (ctx: { ingestionRuns: CronRunRecord[]; now: Date }) => IngestionDiagnosis;
+  diagnose?: (ctx: { ingestionRuns: CronRunRecord[]; now: Date; external?: unknown }) => IngestionDiagnosis;
+  /**
+   * Optional (Phase 6, G2). Only ingestion rows this returns true for count — for a job_name written by more than one host
+   * (sbp-publication-check: the GitHub runner, and any Task Scheduler host), so one host is monitored on its OWN runs. Absent:
+   * every row counts, exactly as before.
+   */
+  runFilter?: (run: CronRunRecord) => boolean;
+  /**
+   * Optional (Phase 6, G2). null = the job is not activated yet: evaluated and recorded as "not-activated", never alerted.
+   * `{ activeSince }` = monitored; within `staleAfterHours` of `activeSince` a missing or old success is "activating" (no alert)
+   * rather than stale. `activeSince` null = monitored with no grace. Absent: always monitored, exactly as before.
+   */
+  activation?: (now: Date) => { activeSince: string | null } | null;
+  /**
+   * Optional (Phase 6, G2). Extra evidence fetched only when the job is unhealthy, handed to `diagnose` as `external`. Must
+   * never throw and must not need a credential; it can only add explanation, never change state or whether an alert is sent.
+   */
+  externalEvidence?: () => Promise<unknown>;
+  /** Optional (Phase 6, G2). Records `resolved-episode=` on the first healthy evaluation after a failing one. Absent: rows as before. */
+  recordRecovery?: boolean;
 }
 
 export interface IngestionDiagnosis {
@@ -268,12 +296,46 @@ export const PBS_CPI_GROUPS_MONITOR_JOB: IngestionMonitorJob = {
   },
 };
 
-/** Exactly the jobs currently operational (Phase 8.3/8.4/8.10B/8.10C/8.14/8.18) plus the PBS CPI job (Phase F.2f, defined but its scheduled task is not yet registered). Do not add a future provider speculatively — extend this array only when a real ingestion job exists for it. */
-export const MONITORED_INGESTION_JOBS: IngestionMonitorJob[] = [SBP_MONITOR_JOB, WORLD_BANK_MONITOR_JOB, NET_LIQUID_RESERVES_MONITOR_JOB, FRED_MONITOR_JOB, YAHOO_GOLD_MONITOR_JOB, PBS_CPI_GROUPS_MONITOR_JOB];
+/**
+ * Phase 6 (G2): the GitHub-hosted SBP runner (.github/workflows/sbp-production-check.yml, targeted publication checks four times
+ * a day). Monitored SEPARATELY from the laptop sweep (SBP_MONITOR_JOB, job sbp-local-ingestion): its own job name, its own
+ * watchdog ledger, and only rows written by `runner=github-hosted-production` count, so neither host's health can mask or
+ * trigger the other's. 6 h cadence / 30 h threshold: five consecutive ticks lost before an alert (see githubRunnerMonitor.ts).
+ *
+ * Inert until activated: without SBP_GITHUB_RUNNER_ACTIVE_SINCE (Vercel, Production) it is recorded as "not-activated" and never
+ * alerts. When unhealthy it also reads GitHub's public run history (no credential) to tell a stopped schedule from runs that
+ * fail before they can log, the case a wrong worker secret produces.
+ */
+export const SBP_GITHUB_RUNNER_MONITOR_JOB: IngestionMonitorJob = {
+  // = PUBLICATION_CHECK_JOB_NAME in scripts/ingestSbp.ts (a test pins the equality).
+  ingestionJobName: "sbp-publication-check",
+  watchdogJobName: "sbp-github-runner-watchdog",
+  label: "SBP GitHub runner",
+  expectedIntervalHours: GITHUB_RUNNER_EXPECTED_INTERVAL_HOURS,
+  staleAfterHours: GITHUB_RUNNER_STALE_AFTER_HOURS,
+  commandHint: "the 'SBP Production Publication Check' GitHub workflow (Actions tab, Run workflow)",
+  runFilter: isGithubRunnerRow,
+  activation: (now) => githubRunnerActivation(process.env, now),
+  externalEvidence: () => fetchGithubRunEvidence(),
+  recordRecovery: true,
+  diagnose: ({ ingestionRuns, now, external }) => {
+    const c = classifyGithubRunner(ingestionRuns, now, (external as GithubRunEvidence | undefined) ?? null);
+    return { summary: c.condition, lines: c.lines };
+  },
+};
+
+/** Exactly the jobs currently operational (Phase 8.3/8.4/8.10B/8.10C/8.14/8.18) plus the PBS CPI job (Phase F.2f, defined but its scheduled task is not yet registered) and the GitHub SBP runner (Phase 6, inert until activated). Do not add a future provider speculatively — extend this array only when a real ingestion job exists for it. */
+export const MONITORED_INGESTION_JOBS: IngestionMonitorJob[] = [SBP_MONITOR_JOB, WORLD_BANK_MONITOR_JOB, NET_LIQUID_RESERVES_MONITOR_JOB, FRED_MONITOR_JOB, YAHOO_GOLD_MONITOR_JOB, PBS_CPI_GROUPS_MONITOR_JOB, SBP_GITHUB_RUNNER_MONITOR_JOB];
+
+/** The ingestion rows that count for `job` (all of them unless it has a runFilter). Used by the watchdog and System Health alike. */
+export function selectIngestionRuns(job: IngestionMonitorJob, runs: CronRunRecord[]): CronRunRecord[] {
+  return job.runFilter ? runs.filter((r) => job.runFilter!(r)) : runs;
+}
 
 const MS_PER_HOUR = 60 * 60 * 1000;
 
-export type IngestionHealthState = "healthy" | "stale" | "never-run";
+/** "not-activated" and "activating" exist only for a job with an `activation` hook (Phase 6); neither ever alerts. */
+export type IngestionHealthState = "healthy" | "stale" | "never-run" | "not-activated" | "activating";
 
 export interface IngestionHealth {
   state: IngestionHealthState;
@@ -312,7 +374,7 @@ export interface IngestionHealth {
 export const REMINDER_INTERVAL_HOURS = 72;
 
 /**
- * The watchdog is a once-a-day Vercel cron (`0 9 * * *`) whose actual start
+ * The watchdog is a Vercel cron (`0 9 * * *`, and since Phase 6 also `0 21 * * *`) whose actual start
  * time drifts: over 49 production runs it started between 09:11:34 and
  * 09:36:07 UTC, a 25-minute spread. Each run also logs its row (the
  * reference for "last alert") a few seconds AFTER it started. Compared
@@ -320,7 +382,10 @@ export const REMINDER_INTERVAL_HOURS = 72;
  * about half the time, miss, and push that reminder out to 96h. A one-hour
  * tolerance (about 2x the observed spread) makes "every 72h" mean "on every
  * third daily run". It does not make reminders more frequent than that: the
- * day-2 run is ~48h after the alert, far below 71h.
+ * day-2 run is ~48h after the alert, far below 71h. With two runs a day the
+ * same holds: 72h is a multiple of 12h, so a reminder always falls on the
+ * alert's own slot six runs later, and the run before it is ~60h out
+ * (ingestionWatchdogSchedule.test.ts simulates 30 days of it).
  */
 const REMINDER_SCHEDULE_TOLERANCE_HOURS = 1;
 
@@ -459,18 +524,53 @@ export function evaluateIngestionHealth(
     lastAlertAt,
   };
 
-  if (lastSuccessAt === null) {
-    return { ...base, state: "never-run", ageMs: null, reminderDue: intervalElapsed };
+  const ageMs = lastSuccessAt === null ? null : now.getTime() - new Date(lastSuccessAt).getTime();
+  const state: IngestionHealthState = lastSuccessAt === null ? "never-run" : ageMs! > job.staleAfterHours * MS_PER_HOUR ? "stale" : "healthy";
+
+  // Phase 6 (G2): a job with an activation hook is never alerted before it is activated, nor during the grace period right
+  // after activation. Only ever turns a would-be alert into a quiet state; it can never make a healthy job unhealthy. A job
+  // without the hook skips this block entirely (every pre-existing job).
+  if (job.activation && state !== "healthy") {
+    const activation = job.activation(now);
+    if (activation === null) return { ...base, state: "not-activated", ageMs, reminderDue: false };
+    const sinceMs = activation.activeSince === null ? NaN : now.getTime() - Date.parse(activation.activeSince);
+    if (Number.isFinite(sinceMs) && sinceMs <= job.staleAfterHours * MS_PER_HOUR) return { ...base, state: "activating", ageMs, reminderDue: false };
   }
 
-  const ageMs = now.getTime() - new Date(lastSuccessAt).getTime();
-  const state = ageMs > job.staleAfterHours * MS_PER_HOUR ? "stale" : "healthy";
+  if (state === "never-run") {
+    return { ...base, state, ageMs: null, reminderDue: intervalElapsed };
+  }
   return {
     ...base,
     state,
     ageMs,
     reminderDue: state === "stale" && intervalElapsed,
   };
+}
+
+/**
+ * Phase 6 (G2), only for a job with `recordRecovery`: on the first healthy evaluation after a failing one, records which episode
+ * just resolved (`resolved-episode=<key>`, plus `was-alerted` when an alert had gone out for it). The episode already ends by
+ * construction (a new success is a new episode key, so no further reminder can match the old one); this makes the
+ * resolution an explicit, auditable row instead of an absence.
+ */
+function recoveryField(health: IngestionHealth, watchdogRuns: CronRunRecord[]): string[] {
+  if (health.state !== "healthy") return [];
+  const previous = [...watchdogRuns]
+    .filter((r) => Number.isFinite(Date.parse(r.finishedAt)))
+    .sort((a, b) => Date.parse(b.finishedAt) - Date.parse(a.finishedAt))[0];
+  if (!previous) return [];
+  const fields = (previous.detail ?? "").split("|").map((p) => p.trim());
+  const prevState = fields.find((f) => f.startsWith("state="))?.slice("state=".length);
+  if (prevState !== "stale" && prevState !== "never-run") return [];
+  const prevEpisode = fields.find((f) => f.startsWith("last-success="))?.slice("last-success=".length) ?? "never";
+  const wasAlerted = fields.some((f) => f.startsWith("alerted-for=")) || watchdogRuns.some((r) => (r.detail ?? "").includes(alertMarker(prevEpisode)));
+  return [`resolved-episode=${prevEpisode}${wasAlerted ? " was-alerted" : ""}`];
+}
+
+/** States that never send an alert: the job is fine, or it is not (yet) expected to be running. */
+function isQuietState(state: IngestionHealthState): boolean {
+  return state === "healthy" || state === "not-activated" || state === "activating";
 }
 
 /** Whole hours, for display and alert copy. */
@@ -544,10 +644,10 @@ export interface WatchdogResult {
  * Runs a job's optional diagnosis. It can only ADD explanation: any failure inside it is swallowed (the watchdog must not
  * break because an explanation could not be computed), and its output is stripped of URLs before it can reach an email or a log row.
  */
-export function diagnoseSafely(job: IngestionMonitorJob, ingestionRuns: CronRunRecord[], now: Date): IngestionDiagnosis | null {
+export function diagnoseSafely(job: IngestionMonitorJob, ingestionRuns: CronRunRecord[], now: Date, external?: unknown): IngestionDiagnosis | null {
   if (!job.diagnose) return null;
   try {
-    const d = job.diagnose({ ingestionRuns, now });
+    const d = job.diagnose(external === undefined ? { ingestionRuns, now } : { ingestionRuns, now, external });
     const clean = (s: string) => s.replace(/https?:\/\/\S+/gi, "[url]");
     return { summary: clean(d.summary).replace(/[|\s]+/g, "-").slice(0, 80), lines: d.lines.map(clean) };
   } catch (err) {
@@ -571,18 +671,40 @@ export function diagnoseSafely(job: IngestionMonitorJob, ingestionRuns: CronRunR
  *
  * Never calls ingestion, never calls a provider API, never reads a provider
  * credential — this function's only I/O is cron_run_log reads/writes and
- * sendEmail(); see ingestionWatchdog.test.ts's security tests.
+ * sendEmail(); see ingestionWatchdog.test.ts's security tests. One bounded
+ * exception (Phase 6): a job's own `externalEvidence` hook, called only when
+ * that job is failing; the GitHub runner job uses it to read GitHub's PUBLIC
+ * run metadata, with no credential.
  */
+/**
+ * The operator alert recipient (ADMIN_EMAIL), read in exactly one place. Phase 6's publication alerts
+ * (src/lib/sourcePublication/publicationAlerts.ts) reuse it so the variable keeps a single reader and stays a recipient only,
+ * never an authorization input (src/lib/adminAccess.test.ts).
+ */
+export function getAlertRecipient(): string | undefined {
+  return process.env.ADMIN_EMAIL || undefined;
+}
+
 export async function runIngestionWatchdog(job: IngestionMonitorJob, now: Date = new Date()): Promise<WatchdogResult> {
   const startedAt = new Date();
 
-  const [ingestionRuns, watchdogRuns] = await Promise.all([
+  const [allIngestionRuns, watchdogRuns] = await Promise.all([
     getCronRunHistory(job.ingestionJobName, 50),
     getCronRunHistory(job.watchdogJobName, 50),
   ]);
+  const ingestionRuns = selectIngestionRuns(job, allIngestionRuns);
 
   const health = evaluateIngestionHealth(ingestionRuns, watchdogRuns, now, job);
-  const diagnosis = diagnoseSafely(job, ingestionRuns, now);
+  // Extra evidence only for a job that defines it, and only when the job is about to be reported as failing.
+  let external: unknown = undefined;
+  if (job.externalEvidence && !isQuietState(health.state)) {
+    try {
+      external = await job.externalEvidence();
+    } catch {
+      external = null; // the hook must not throw; if it does, the diagnosis simply has no external evidence
+    }
+  }
+  const diagnosis = diagnoseSafely(job, ingestionRuns, now, external);
 
   let alertSent = false;
   let reason: string;
@@ -593,6 +715,10 @@ export async function runIngestionWatchdog(job: IngestionMonitorJob, now: Date =
 
   if (health.state === "healthy") {
     reason = "healthy — no alert";
+  } else if (health.state === "not-activated") {
+    reason = "not activated — no alert";
+  } else if (health.state === "activating") {
+    reason = "activated recently, within the first threshold — no alert yet";
   } else if (health.alertAlreadySent && !isReminder) {
     reason = "already alerted for this episode — suppressed";
   } else {
@@ -642,9 +768,12 @@ export async function runIngestionWatchdog(job: IngestionMonitorJob, now: Date =
     ...(alertSent && isReminder ? [`reminder-after=${health.lastAlertAt}`] : []),
     // After the alert marker and after last-success= (which must stay the FIRST such field: newestCarriedSuccess reads it).
     ...(diagnosis ? [`diag=${diagnosis.summary}`] : []),
+    ...(job.recordRecovery ? recoveryField(health, watchdogRuns) : []),
   ].join(" | ");
 
-  await logCronRun(job.watchdogJobName, startedAt, health.state === "healthy" ? "success" : "failure", detail);
+  // not-activated is recorded as "skipped" (the job is not supposed to run yet); activating as "success" (nothing is wrong yet).
+  const logStatus = health.state === "healthy" || health.state === "activating" ? "success" : health.state === "not-activated" ? "skipped" : "failure";
+  await logCronRun(job.watchdogJobName, startedAt, logStatus, detail);
 
   return diagnosis ? { job, health, alertSent, reason, diagnosis } : { job, health, alertSent, reason };
 }

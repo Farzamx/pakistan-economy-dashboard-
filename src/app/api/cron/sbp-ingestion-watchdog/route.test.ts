@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const runIngestionWatchdogMock = vi.hoisted(() => vi.fn());
 const logCronRunMock = vi.hoisted(() => vi.fn());
+const runPublicationAlertsMock = vi.hoisted(() => vi.fn());
 
 const SBP_JOB = { ingestionJobName: "sbp-local-ingestion", watchdogJobName: "sbp-ingestion-watchdog", label: "SBP ingestion", expectedIntervalHours: 24, staleAfterHours: 36 };
 const WB_JOB = { ingestionJobName: "worldbank-gdp-growth-ingestion", watchdogJobName: "worldbank-ingestion-watchdog", label: "World Bank GDP-growth ingestion", expectedIntervalHours: 168, staleAfterHours: 216 };
@@ -17,6 +18,11 @@ vi.mock("@/lib/ingestionWatchdog", () => ({
   MONITORED_INGESTION_JOBS: [SBP_JOB, WB_JOB],
 }));
 vi.mock("@/lib/cronLogging", () => ({ logCronRun: logCronRunMock }));
+// Phase 6: the publication-alert step logs its own row; its logic is covered by publicationAlerts.test.ts.
+vi.mock("@/lib/sourcePublication/publicationAlerts", () => ({
+  PUBLICATION_ALERTS_JOB_NAME: "sbp-publication-alerts",
+  runPublicationAlerts: runPublicationAlertsMock,
+}));
 
 const { GET } = await import("./route");
 
@@ -50,6 +56,8 @@ beforeEach(() => {
   runIngestionWatchdogMock.mockReset();
   logCronRunMock.mockReset();
   logCronRunMock.mockResolvedValue(undefined);
+  runPublicationAlertsMock.mockReset();
+  runPublicationAlertsMock.mockResolvedValue({ status: "skipped", detail: "registry not deployed", open: [], notified: [] });
   process.env.CRON_SECRET = SECRET;
   process.env.ADMIN_EMAIL = REAL_ADMIN_EMAIL;
   process.env.SBP_EASYDATA_API_KEY = "SBP-SECRET-KEY";
@@ -192,5 +200,36 @@ describe("GET /api/cron/sbp-ingestion-watchdog (multi-job)", () => {
     const bodyText = JSON.stringify(await res.json());
     expect(bodyText).not.toContain("NOTIFICATION_WORKER_SECRET");
     expect(bodyText).not.toContain(".env");
+  });
+  it("Phase 6: runs the publication-alert step after every job, and a crash there is logged under its own job name without hiding the job results", async () => {
+    const order: string[] = [];
+    runIngestionWatchdogMock.mockImplementation(async (job: typeof SBP_JOB) => {
+      order.push(job.ingestionJobName);
+      return healthyResult(job);
+    });
+    runPublicationAlertsMock.mockImplementation(async () => {
+      order.push("publication-alerts");
+      throw new Error("registry exploded");
+    });
+
+    const res = await GET(req(`Bearer ${SECRET}`));
+    const body = await res.json();
+
+    expect(order).toEqual(["sbp-local-ingestion", "worldbank-gdp-growth-ingestion", "publication-alerts"]);
+    expect(res.status).toBe(500);
+    expect(body.jobs.every((j: { ok: boolean }) => j.ok)).toBe(true);
+    expect(body.publicationAlerts).toEqual({ ok: false, status: "failure", error: "publication alert evaluation failed" });
+    expect(JSON.stringify(body)).not.toContain("registry exploded");
+    expect(logCronRunMock).toHaveBeenCalledTimes(1);
+    expect(logCronRunMock.mock.calls[0][0]).toBe("sbp-publication-alerts");
+  });
+
+  it("Phase 6: a skipped publication-alert step (registry not deployed) keeps the route healthy", async () => {
+    runIngestionWatchdogMock.mockImplementation(async (job: typeof SBP_JOB) => healthyResult(job));
+    const res = await GET(req(`Bearer ${SECRET}`));
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.publicationAlerts).toEqual({ ok: true, status: "skipped", open: 0, notified: 0 });
+    expect(logCronRunMock).not.toHaveBeenCalled();
   });
 });

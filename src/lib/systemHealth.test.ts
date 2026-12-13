@@ -76,6 +76,7 @@ describe("getIngestionHealthList — run diagnosis and latest runs for the admin
   const cpiRun = (finishedAt: string, status: CronRunRecord["status"], detail: string): CronRunRecord => ({ jobName: "pbs-cpi-groups-ingestion", status, startedAt: finishedAt, finishedAt, durationMs: 1, detail });
 
   it("the PBS CPI job carries its diagnosis (the same lines the watchdog alert uses); jobs without a hook carry null", async () => {
+    const WITH_HOOK = ["pbs-cpi-groups-ingestion", "sbp-publication-check"];
     const t = Date.now();
     const iso = (h: number) => new Date(t - h * 3_600_000).toISOString();
     getCronRunHistoryMock.mockImplementation((jobName: string) =>
@@ -85,7 +86,36 @@ describe("getIngestionHealthList — run diagnosis and latest runs for the admin
     const cpi = list.find((e) => e.job.ingestionJobName === "pbs-cpi-groups-ingestion");
     expect(cpi?.diagnosis?.summary).toMatch(/^failing/);
     expect(cpi?.diagnosis?.lines.join(" ")).toMatch(/Last run that reached PBS/);
-    for (const e of list.filter((x) => x.job.ingestionJobName !== "pbs-cpi-groups-ingestion")) expect(e.diagnosis).toBeNull();
+    for (const e of list.filter((x) => !WITH_HOOK.includes(x.job.ingestionJobName))) expect(e.diagnosis).toBeNull();
+  });
+
+  it("Phase 6: the GitHub runner entry counts only runner=github-hosted-production rows (laptop/Staging rows on the same job name never make it healthy)", async () => {
+    const now = new Date().toISOString();
+    getCronRunHistoryMock.mockImplementation((jobName: string) =>
+      Promise.resolve(
+        jobName === "sbp-publication-check"
+          ? [
+              { jobName, status: "success", startedAt: now, finishedAt: now, durationMs: 1, detail: "targeted | runner=github-hosted-staging-test" },
+              { jobName, status: "success", startedAt: now, finishedAt: now, durationMs: 1, detail: "targeted | runner=FARZAM-PC" },
+            ]
+          : [],
+      ),
+    );
+    const list = await getIngestionHealthList();
+    const gh = list.find((e) => e.job.ingestionJobName === "sbp-publication-check");
+    expect(gh?.health.lastSuccessAt).toBeNull();
+    expect(gh?.recentRuns).toHaveLength(0);
+  });
+
+  it("Phase 6: the System Health page never fetches GitHub (external evidence is a watchdog-only, failing-only read)", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    try {
+      await getIngestionHealthList();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("lists at most RECENT_INGESTION_RUNS runs, newest first, from the same read (no extra query)", async () => {

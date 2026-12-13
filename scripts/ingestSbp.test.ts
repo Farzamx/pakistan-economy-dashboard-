@@ -20,7 +20,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SbpSeries } from "@/lib/data/sbp";
 import { assertEnvIsolated } from "@/lib/testUtils/productionIsolation";
-import { ingestSeries, type IngestibleSeries } from "./ingestSbp";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { SourceRequestGate } from "@/lib/sourcePublication/sbpRunPlan";
+import { EXTRA_SERIES_KEYS, PUBLICATION_CHECK_JOB_NAME, expectedTargetRefusal, ingestSeries, parseOnly, parseRunMode, type IngestibleSeries } from "./ingestSbp";
 
 // Phase F.2b-S: importing ./ingestSbp is now inert (its start-up sits behind runIfEntryPoint()), so this file
 // needs none of the protection Phase F.2b-R had to add here — the `process.exit` stub and the explanatory block
@@ -230,5 +233,116 @@ describe("isolation (Phase F.2b-R / F.2b-S)", () => {
     expect(() => assertEnvIsolated(process.env as Record<string, string | undefined>)).not.toThrow();
     expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe("http://127.0.0.1:9");
     expect(process.env.NOTIFICATION_WORKER_SECRET).toMatch(/^dead-/);
+  });
+});
+
+describe("Phase 6 — runner safety (edge refusal, duplicates, revisions, run modes)", () => {
+  it("case 6 — an HTTP 403 is never retried and blocks every later series in the run without a request", async () => {
+    getCanonicalSbpHistoryMock.mockResolvedValue([]);
+    const gate = new SourceRequestGate(0);
+    const blocked = vi.fn(async () => { throw new Error("SBP EasyData API returned 403 for TS_GP_BAM_M2_W.M000070"); });
+    await expect(ingestSeries(fakeSupabase() as unknown as SupabaseClient, SECRET, RUN_ID, fakeSeries({ fetch: blocked }), gate)).rejects.toThrow("returned 403");
+    expect(blocked).toHaveBeenCalledTimes(1);
+    expect(gate.blocked).toContain("403");
+
+    const next = vi.fn(async () => fakeSbpSeries());
+    await expect(ingestSeries(fakeSupabase() as unknown as SupabaseClient, SECRET, RUN_ID, fakeSeries({ label: "cpiInflation", fetch: next }), gate)).rejects.toThrow("not requested");
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("case 7 — a duplicate observation (same period, same value) writes nothing", async () => {
+    getCanonicalSbpHistoryMock.mockResolvedValue([{ observationPeriod: "2026-07-31", value: 100, unit: "Million Rupees" }]);
+    const supabase = fakeSupabase();
+    const out = await ingestSeries(supabase as unknown as SupabaseClient, SECRET, RUN_ID, fakeSeries());
+    expect(out).toMatchObject({ status: "unchanged", periodsWritten: 0, latestPeriod: "2026-07-31", seriesKey: "TS_GP_BAM_M2_W.M000070" });
+    expect(supabase.rpc).not.toHaveBeenCalled();
+  });
+
+  it("case 8 — an SBP revision of a historical period is written through the ledger's revision path (raw + resolve), once", async () => {
+    getCanonicalSbpHistoryMock.mockResolvedValue([
+      { observationPeriod: "2026-06-30", value: 95, unit: "Million Rupees" },
+      { observationPeriod: "2026-07-31", value: 100, unit: "Million Rupees" },
+    ]);
+    const supabase = fakeSupabase();
+    const revised = fakeSbpSeries({ history: [{ date: "2026-06-30", value: 96.5 }, { date: "2026-07-31", value: 100 }] });
+    const out = await ingestSeries(supabase as unknown as SupabaseClient, SECRET, RUN_ID, fakeSeries({ fetch: async () => revised }));
+    expect(out).toMatchObject({ status: "updated", periodsWritten: 1 });
+    expect(rawCalls(supabase).map((c) => [c[1].p_observation_period, c[1].p_value])).toEqual([["2026-06-30", 96.5]]);
+    expect(resolveCalls(supabase)).toHaveLength(1);
+  });
+
+  it("selects the run mode from argv; the default stays the full sweep", () => {
+    expect(parseRunMode([])).toBe("sweep");
+    expect(parseRunMode(["--targeted"])).toBe("targeted");
+  });
+
+  it("--only limits a run to known series and refuses a typo instead of silently doing nothing", () => {
+    expect(parseOnly([], ["a", "b"])).toBeNull();
+    expect(parseOnly(["--targeted", "--only=a,b"], ["a", "b", "c"])).toEqual(["a", "b"]);
+    expect(() => parseOnly(["--only=a,typo"], ["a", "b"])).toThrow(/unknown series typo/);
+    expect(() => parseOnly(["--only="], ["a"])).toThrow();
+  });
+
+  it("pins the extra series' SBP keys to what their fetchers request", () => {
+    expect(EXTRA_SERIES_KEYS).toEqual({ foodInflationUrban: "TS_GP_PT_CPI_M.P00041516", moneySupplyM2YoyGrowth: "TS_GP_BAM_M2_W.M000500" });
+    const sbpSource = readFileSync(path.resolve(__dirname, "../src/lib/data/sbp.ts"), "utf8");
+    expect(sbpSource).toContain(`FOOD_INFLATION_URBAN_SERIES_KEY = "${EXTRA_SERIES_KEYS.foodInflationUrban}"`);
+    expect(sbpSource).toContain(`M2_YOY_GROWTH_SERIES_KEY = "${EXTRA_SERIES_KEYS.moneySupplyM2YoyGrowth}"`);
+  });
+});
+
+// Phase 6 (G1): the in-script second layer of the Production guard. The workflow runs scripts/verifyRunnerTarget.ts first; this
+// check inside ingestSbp.ts runs again before the lock, the worker-secret check and any network call, so a workflow edit that
+// drops the guard step still cannot point a declared-Production run at another project.
+describe("expectedTargetRefusal — PEIC_EXPECTED_SUPABASE_REF (Phase 6 G1)", () => {
+  const b64url = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const fakeJwt = (claims: Record<string, unknown>) => `${b64url({ alg: "HS256" })}.${b64url(claims)}.ZmFrZQ`;
+  const PROD = "jmephdhyglbsetdthgby";
+  const STG = "gtqxrqgwrmcvamhkbpvi";
+  const prodEnv = (o: Record<string, string | undefined> = {}) => ({
+    PEIC_EXPECTED_SUPABASE_REF: PROD,
+    NEXT_PUBLIC_SUPABASE_URL: `https://${PROD}.supabase.co`,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: fakeJwt({ ref: PROD, role: "anon" }),
+    NOTIFICATION_WORKER_SECRET: "fake-worker-value",
+    SBP_EASYDATA_API_KEY: "fake-sbp-value",
+    ...o,
+  });
+
+  it("is inert when no target is declared (the laptop and the Staging test runner keep their existing behaviour)", () => {
+    expect(expectedTargetRefusal({})).toBeNull();
+    expect(expectedTargetRefusal({ PEIC_EXPECTED_SUPABASE_REF: "  ", NEXT_PUBLIC_SUPABASE_URL: `https://${STG}.supabase.co` })).toBeNull();
+  });
+
+  it("accepts a complete, matching Production environment", () => {
+    expect(expectedTargetRefusal(prodEnv())).toBeNull();
+  });
+
+  it("refuses Staging values, a service-role key, a missing secret and an unknown declared ref", () => {
+    expect(expectedTargetRefusal(prodEnv({ NEXT_PUBLIC_SUPABASE_URL: `https://${STG}.supabase.co` }))).toBe("NEXT_PUBLIC_SUPABASE_URL is the staging project, not production");
+    expect(expectedTargetRefusal(prodEnv({ NEXT_PUBLIC_SUPABASE_ANON_KEY: fakeJwt({ ref: STG, role: "anon" }) }))).toBe("NEXT_PUBLIC_SUPABASE_ANON_KEY belongs to the staging project, not production");
+    expect(expectedTargetRefusal(prodEnv({ SUPABASE_SERVICE_ROLE_KEY: "x-fake" }))).toMatch(/service-role key/);
+    expect(expectedTargetRefusal(prodEnv({ NOTIFICATION_WORKER_SECRET: undefined }))).toBe("environment secret NOTIFICATION_WORKER_SECRET is missing or empty");
+    expect(expectedTargetRefusal(prodEnv({ SBP_EASYDATA_API_KEY: "" }))).toBe("environment secret SBP_EASYDATA_API_KEY is missing or empty");
+    expect(expectedTargetRefusal(prodEnv({ PEIC_EXPECTED_SUPABASE_REF: "abcdefghijklmnopqrst" }))).toBe("PEIC_EXPECTED_SUPABASE_REF is not a known PEIC project");
+  });
+
+  it("main() runs the check before the lock, the worker-secret check and any SBP or database call", () => {
+    const src = readFileSync(path.resolve(__dirname, "ingestSbp.ts"), "utf8");
+    const main = src.slice(src.indexOf("async function main("));
+    const at = (needle: string) => {
+      const i = main.indexOf(needle);
+      expect(i, needle).toBeGreaterThan(-1);
+      return i;
+    };
+    const guard = at("expectedTargetRefusal(process.env)");
+    expect(guard).toBeLessThan(at("const internalSecret = process.env.NOTIFICATION_WORKER_SECRET"));
+    expect(guard).toBeLessThan(at("acquireRunLock("));
+    expect(guard).toBeLessThan(at("ensureNetworkOrExit("));
+    expect(guard).toBeLessThan(at("getSupabase()"));
+    expect(guard).toBeLessThan(at("runTargeted("));
+  });
+
+  it("the targeted mode logs under the job name the GitHub runner watchdog monitors", () => {
+    expect(PUBLICATION_CHECK_JOB_NAME).toBe("sbp-publication-check");
   });
 });

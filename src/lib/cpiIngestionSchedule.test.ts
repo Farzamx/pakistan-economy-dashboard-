@@ -52,8 +52,8 @@ describe("the definition is well-formed and uses the project's established task 
     expect(xml).not.toMatch(/supabase\.co|C:\\|F:\\|eyJ|secret|apikey|@\w+\.\w+/i);
   });
 
-  it("is the only task definition in ops/scheduled-tasks, and Vercel has no cron for this job", () => {
-    expect(readdirSync(join(ROOT, "ops", "scheduled-tasks"))).toEqual(["peic-pbs-cpi-groups-ingestion.xml"]);
+  it("is one of the known task definitions in ops/scheduled-tasks (Phase 6 added the SBP publication check), and Vercel has no cron for this job", () => {
+    expect(readdirSync(join(ROOT, "ops", "scheduled-tasks")).sort()).toEqual(["peic-pbs-cpi-groups-ingestion.xml", "peic-sbp-publication-check.xml"]);
     expect(readFileSync(join(ROOT, "vercel.json"), "utf-8")).not.toMatch(/pbs-?cpi|ingestPbs/i);
   });
 });
