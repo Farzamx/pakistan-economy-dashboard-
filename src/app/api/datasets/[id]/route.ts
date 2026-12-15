@@ -6,6 +6,9 @@ import { buildBulkWorkbook, buildSingleWorkbook, toFileName } from "@/lib/datase
 import { applyDateRange, buildBulkCsv, buildSingleCsv, frequencyOfLoaded } from "@/lib/datasets/datasetExport";
 import { FREQUENCY_LABEL, describeRange, isFrequencyId, unavailableFrequencyMessage, validateRange, type FrequencyId } from "@/lib/datasets/datasetFrequency";
 
+// G.28: returns a member's data or acts for a member: rendered per request and never kept in a shared cache (src/lib/renderPolicy.ts).
+export const dynamic = "force-dynamic";
+
 // Dataset download endpoint.
 //
 // MEMBERS ONLY (accessPolicy: /api/datasets/* is not on any public list). The proxy refuses signed-out callers, and this handler checks again

@@ -3,6 +3,9 @@ import { requestSubscription } from "@/lib/notifications/subscribers";
 import { clientIp } from "@/lib/notifications/clientIp";
 import { requireMemberApi } from "@/lib/auth/requireMemberApi";
 
+// G.28: returns a member's data or acts for a member: rendered per request and never kept in a shared cache (src/lib/renderPolicy.ts).
+export const dynamic = "force-dynamic";
+
 // The subscription form's endpoint (members only: src/lib/accessPolicy.ts). The rate limits live inside the database function that records the request
 // (supabase/proposed/0060a), so they apply to every caller and are shared by all server instances.
 //
