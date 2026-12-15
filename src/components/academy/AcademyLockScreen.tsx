@@ -26,13 +26,13 @@ export default function AcademyLockScreen({ redirectAfterAuth }: AcademyLockScre
       </div>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <Link
-          href={`/signup?redirect=${encodedRedirect}`}
+          href={`/signup?next=${encodedRedirect}`}
           className="rounded-lg bg-[var(--neon-blue)] px-5 py-2 text-sm font-semibold text-[var(--background)] transition-opacity hover:opacity-90"
         >
           {t("academy.createFreeAccount")}
         </Link>
         <Link
-          href={`/login?redirect=${encodedRedirect}`}
+          href={`/login?next=${encodedRedirect}`}
           className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-5 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-2)]"
         >
           {t("academy.logIn")}

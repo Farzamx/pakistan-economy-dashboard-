@@ -1,5 +1,5 @@
-// The access policy (G.20): the navigation is complete for everyone; the Overview, the landing page and the sign-in pages are open; EVERY other page and data
-// route needs a signed-in user; a guest is sent to /login?redirect=<page> (pages) or gets 401 (data). Being signed in is the only entitlement.
+// The access policy (G.20, tightened by G.24 and G.25): the navigation is complete for everyone; the Overview, the sign-in pages and the legal pages are open; "/" and "/home" redirect to the Overview;
+// EVERY other page and data route needs a signed-in user; a guest is sent to /login?next=<page> (pages) or gets 401 (data). Being signed in is the only entitlement.
 // These tests do not trust the policy's own lists: they enumerate every page and route handler that really exists under src/app and assert what the policy
 // does with each, so a route added later is caught the moment it appears. The proxy is driven with real requests and a MOCKED Supabase auth (no network).
 
@@ -25,11 +25,17 @@ vi.mock("@supabase/ssr", () => ({
 import {
   AFTER_AUTH_COOKIE,
   AUTH_PAGE_PATHS,
+  LEGACY_REDIRECT_PARAM,
   LOGIN_PATH,
+  NEXT_PARAM,
   PRIMARY_PUBLIC_PATH,
   PUBLIC_PAGE_PATHS,
   PUBLIC_CONTENT_PATHS,
+  ROOT_REDIRECT_PATHS,
+  ROOT_REDIRECT_TARGET,
+  authUrlFor,
   decideAccess,
+  destinationParam,
   isExternalHref,
   isPublicUrl,
   loginUrlFor,
@@ -75,22 +81,24 @@ const MEMBERS_PAGE: AccessDecision = { action: "members", surface: "page" };
 const MEMBERS_API: AccessDecision = { action: "members", surface: "api" };
 const NOT_FOUND: AccessDecision = { action: "not-found" };
 
-/** Pages a guest may open: the Overview, the landing page (and its alias), and the sign-in pages. Everything else needs a session. */
-// The public economic-information pages (SEO Stage 2, owner decision 27 Nov 2026), typed out here on purpose: adding a page to the policy without adding it
-// here fails the "exactly the documented pages are open" test below.
-const EXPECTED_PUBLIC_CONTENT = [
+/** Pages a guest may open: the Overview, the sign-in pages and the two legal pages. "/" and "/home" redirect to the Overview. Everything else needs a session. */
+// Typed out here on purpose: adding a page to the policy without adding it here fails the "exactly the documented pages are open" test below.
+// G.24 (13 Dec 2026): the 37 indicator/market pages that SEO Stage 2 had opened, and the trust pages (/about, /contact, /methodology, /site-map), are members-only now.
+const EXPECTED_PUBLIC_CONTENT = ["/privacy", "/terms"].sort();
+/** Pages that were open before G.24 and must now answer a guest with the sign-in redirect. */
+const FORMERLY_PUBLIC = [
   "/brent-crude-oil-price", "/current-account-deficit-pakistan", "/eur-to-pkr-exchange-rate", "/fdi-in-pakistan", "/fed-funds-rate", "/foreign-exchange-reserves-pakistan",
   "/gbp-to-pkr-exchange-rate", "/gdp-growth-pakistan", "/gold-price-pakistan", "/inflation-rate-pakistan", "/natural-gas-price", "/pakistan-bank-reserves", "/pakistan-bond-yields",
   "/pakistan-core-inflation", "/pakistan-exports", "/pakistan-external-debt", "/pakistan-fiscal-deficit", "/pakistan-food-inflation", "/pakistan-government-debt", "/pakistan-imports",
   "/pakistan-interest-rate", "/pakistan-kibor-rates", "/pakistan-lsm-growth", "/pakistan-money-supply", "/pakistan-private-credit-growth", "/pakistan-real-effective-exchange-rate",
   "/pakistan-remittances", "/pakistan-t-bill-rates", "/pakistan-trade-deficit", "/pakistan-wholesale-inflation", "/sar-to-pkr-exchange-rate",
   "/silver-price-pakistan", "/site-map", "/us-10-year-treasury-yield", "/us-dollar-index", "/usd-pkr-exchange-rate", "/weekly-inflation-pakistan", "/wti-crude-oil-price",
-  // Trust pages linked from the public landing page (pre-deployment fixes, 30 Nov 2026).
   "/about", "/contact", "/methodology",
-  // Legal pages (Privacy Policy, Terms of Service; 7 Dec 2026): linked from every public footer and from Google's OAuth consent screen.
-  "/privacy", "/terms",
 ].sort();
-const EXPECTED_OPEN_PAGES = ["/", "/forgot-password", "/home", "/login", "/overview", "/reset-password", "/signup", ...EXPECTED_PUBLIC_CONTENT].sort();
+const EXPECTED_OPEN_PAGES = ["/forgot-password", "/login", "/overview", "/reset-password", "/signup", ...EXPECTED_PUBLIC_CONTENT].sort();
+/** "/" and "/home" are neither open nor members-only: the policy redirects them to the Overview (G.25). */
+const ROOT_REDIRECTS = ["/", "/home"];
+const REDIRECT_TO_OVERVIEW: AccessDecision = { action: "redirect", to: "/overview" };
 
 // Route handlers that need no session, by design. Each authenticates itself (secret, signature, token) or is the guarded assistant or the auth callback.
 const EXPECTED_OPEN_HANDLERS = [
@@ -114,13 +122,17 @@ const EXPECTED_OPEN_HANDLERS = [
 ];
 
 describe("the pages open to everyone", () => {
-  it("are the Overview, the landing page (and its alias) and the sign-in pages", () => {
+  it("are the Overview, the sign-in pages and the legal pages; the landing page and its alias redirect to the Overview", () => {
     expect(PRIMARY_PUBLIC_PATH).toBe("/overview");
-    expect([...PUBLIC_PAGE_PATHS].sort()).toEqual(["/", "/home", "/overview"]);
+    expect([...PUBLIC_PAGE_PATHS].sort()).toEqual(["/overview"]);
+    expect([...ROOT_REDIRECT_PATHS].sort()).toEqual(["/", "/home"]);
+    expect(ROOT_REDIRECT_TARGET).toBe("/overview");
     expect([...PUBLIC_CONTENT_PATHS].sort()).toEqual(EXPECTED_PUBLIC_CONTENT);
     expect([...AUTH_PAGE_PATHS].sort()).toEqual(["/forgot-password", "/login", "/reset-password", "/signup"]);
     expect(decide("/overview")).toEqual({ action: "allow", kind: "public-page", session: "refresh" });
-    expect(decide("/")).toEqual({ action: "allow", kind: "public-page", session: "refresh" });
+    for (const p of ROOT_REDIRECTS) expect(decide(p), p).toEqual(REDIRECT_TO_OVERVIEW);
+    for (const p of ["/", "//", "/home/", "//home", "/home?x=1".split("?")[0]]) expect(decide(p), p).toEqual(REDIRECT_TO_OVERVIEW);
+    for (const p of ["/Home", "/HOME", "/home/x", "/index", "/landing"]) expect(decide(p).action, p).toBe("not-found");
     expect(decide("/login")).toEqual({ action: "allow", kind: "auth", session: "refresh" });
   });
 
@@ -145,7 +157,7 @@ describe("every page that exists needs a session, except the open ones", () => {
   });
 
   it("every other page is members-only", () => {
-    for (const p of PAGES.filter((x) => !EXPECTED_OPEN_PAGES.includes(x.url))) {
+    for (const p of PAGES.filter((x) => !EXPECTED_OPEN_PAGES.includes(x.url) && !ROOT_REDIRECTS.includes(x.url))) {
       expect(decide(p.url), `${p.url} (${p.file})`).toEqual(MEMBERS_PAGE);
     }
   });
@@ -162,6 +174,11 @@ describe("every page that exists needs a session, except the open ones", () => {
       expect(requiresLogin(p), p).toBe(true);
       expect(isProtectedPath(p), p).toBe(true);
     }
+  });
+
+  it("the two root pages that exist on disk are exactly the redirected ones, and neither asks for a sign-in", () => {
+    expect(PAGES.map((p) => p.url).filter((u) => ROOT_REDIRECTS.includes(u)).sort()).toEqual(ROOT_REDIRECTS);
+    for (const p of ROOT_REDIRECTS) { expect(requiresLogin(p), p).toBe(false); expect(isProtectedPath(p), p).toBe(false); }
   });
 
   it("the open pages never ask for a sign-in", () => {
@@ -325,8 +342,9 @@ describe("the matcher keeps the proxy in front of every request that matters", (
     for (const p of ["/budget", "/", "/login", "/economic-calendar/feed.ics", "/robots.txt", "/sitemap.xml", "/download.xlsx"]) expect(re.test(p), p).toBe(true);
   });
 
-  it("only Next's static files and image assets are excluded", () => {
-    for (const p of ["/_next/static/chunks/a.js", "/_next/image", "/favicon.ico", "/icon.png", "/x.svg"]) expect(re.test(p), p).toBe(false);
+  it("only Next's static files and the exact public icons and images are excluded (G.25: not every image-extension path)", () => {
+    for (const p of ["/_next/static/chunks/a.js", "/_next/image", "/favicon.ico", "/icon.png", "/og/peic-share.png"]) expect(re.test(p), p).toBe(false);
+    for (const p of ["/x.svg", "/budget/psdp.png", "/file.svg"]) expect(re.test(p), p).toBe(true);
   });
 });
 
@@ -351,12 +369,42 @@ describe("where to go after signing in (open-redirect guard)", () => {
     expect(safeRedirectPath("https://evil.example", "/")).toBe("/");
   });
 
-  it("loginUrlFor round-trips through safeRedirectPath", () => {
+  it("loginUrlFor round-trips through safeRedirectPath, using the `next` parameter", () => {
+    expect(NEXT_PARAM).toBe("next");
+    expect(LEGACY_REDIRECT_PARAM).toBe("redirect");
     const url = loginUrlFor("/pakistan-bond-yields", "?tab=curve&x=1");
-    expect(url.startsWith(`${LOGIN_PATH}?redirect=`)).toBe(true);
-    const back = new URL(url, "http://x.test").searchParams.get("redirect");
+    expect(url.startsWith(`${LOGIN_PATH}?next=`)).toBe(true);
+    expect(url).not.toContain("redirect=");
+    const back = new URL(url, "http://x.test").searchParams.get("next");
     expect(back).toBe("/pakistan-bond-yields?tab=curve&x=1");
     expect(safeRedirectPath(back)).toBe(back);
+  });
+
+  it("loginUrlFor never builds a loop or an off-site destination: a sign-in page or a malformed path gives the bare /login", () => {
+    for (const p of ["/login", "/signup", "/forgot-password", "/reset-password", "/auth/callback"]) expect(loginUrlFor(p), p).toBe(LOGIN_PATH);
+    expect(loginUrlFor("//evil.example")).toBe(LOGIN_PATH);
+    expect(loginUrlFor("/a", "?" + "x".repeat(3000))).toBe(LOGIN_PATH);
+  });
+
+  it("destinationParam prefers `next`, still reads the legacy `redirect`, and authUrlFor sanitises what it carries", () => {
+    expect(destinationParam({ next: "/a", redirect: "/b" })).toBe("/a");
+    expect(destinationParam({ redirect: "/b" })).toBe("/b");
+    expect(destinationParam({})).toBeUndefined();
+    expect(authUrlFor("/signup")).toBe("/signup");
+    expect(authUrlFor("/signup", "/budget?x=1")).toBe("/signup?next=%2Fbudget%3Fx%3D1");
+    expect(authUrlFor("/login", "https://evil.example/")).toBe("/login?next=%2Foverview");
+    expect(authUrlFor("/login", ["/a", "/b"])).toBe("/login?next=%2Foverview");
+  });
+
+  it("refuses every open-redirect and loop shape in `next` (encoded slashes, backslashes, nested sign-in URLs, dot segments, scheme tricks)", () => {
+    for (const bad of [
+      "//evil.example/x", "/\\evil.example", "/%5Cevil.example", "https://evil.example", "HTTP://evil.example", "javascript:alert(1)", "/\t/evil.example", "/\r\n/evil.example",
+      "/login?next=/budget", "/overview/../login", "/budget/../../login", "/signup?next=/x", "/auth/callback?code=1", "/%2e%2e/login",
+    ]) {
+      const out = safeRedirectPath(bad);
+      expect(out === "/overview" || (out.startsWith("/") && !out.startsWith("//") && !/^\/(login|signup|forgot-password|reset-password|auth)/.test(out)), `${bad} -> ${out}`).toBe(true);
+      expect(new URL(out, "https://www.pakeconintel.com").origin, bad).toBe("https://www.pakeconintel.com");
+    }
   });
 
   it("exposes the cookie name the sign-up flow uses", () => {
@@ -380,9 +428,11 @@ describe("links and the sitemap follow the same policy", () => {
 
   it("the sitemap may advertise only the pages open to everyone", () => {
     expect(isPublicUrl("https://www.pakeconintel.com/overview")).toBe(true);
-    expect(isPublicUrl("https://www.pakeconintel.com/")).toBe(true);
+    for (const u of ["https://www.pakeconintel.com/", "https://www.pakeconintel.com/home"]) expect(isPublicUrl(u), u).toBe(false); // redirects, not pages (G.25)
     expect(isPublicUrl("https://www.pakeconintel.com/budget/psdp")).toBe(false);
-    expect(isPublicUrl("https://www.pakeconintel.com/pakistan-kibor-rates")).toBe(true);
+    for (const p of FORMERLY_PUBLIC) expect(isPublicUrl(`https://www.pakeconintel.com${p}`), p).toBe(false);
+    expect(isPublicUrl("https://www.pakeconintel.com/privacy")).toBe(true);
+    expect(isPublicUrl("https://www.pakeconintel.com/terms")).toBe(true);
     expect(isPublicUrl("https://www.pakeconintel.com/decision-support-lab/loan-emi")).toBe(false);
     expect(isPublicUrl("https://www.pakeconintel.com/login")).toBe(false);
     expect(isPublicUrl("not a url")).toBe(false);
@@ -406,26 +456,84 @@ describe("proxy() behaviour", () => {
   });
 
   describe("a guest (no session cookie)", () => {
-    it("opens the Overview, the landing page and the sign-in pages", async () => {
-      for (const p of ["/overview", "/overview/", "/overview?utm_source=x", "/", "/home", "/login", "/signup", "/forgot-password", "/reset-password"]) {
+    it("opens the Overview and the sign-in pages", async () => {
+      for (const p of ["/overview", "/overview/", "/overview?utm_source=x", "/login", "/signup", "/forgot-password", "/reset-password"]) {
         expect(isPassThrough(await call(p)), p).toBe(true);
       }
     });
 
-    it("is sent from any protected page to /login?redirect=<that page> with a 307, no-store (any method)", async () => {
+    it("is redirected from / and /home to /overview (307, no-store, query string dropped, no Supabase call, no page rendered)", async () => {
+      for (const p of ["/", "/home", "/home/", "//", "//home", "/?utm_source=x", "/?code=abc&error=access_denied", "/home?token=secret&next=https://evil.example"]) {
+        const r = await call(p);
+        expect(r.status, p).toBe(307);
+        expect(r.headers.get("cache-control"), p).toBe("no-store");
+        const loc = new URL(r.headers.get("location")!);
+        expect(loc.origin, p).toBe("http://localhost:3000"); // the request's own origin: never another site
+        expect(loc.pathname, p).toBe("/overview");
+        expect(loc.search, p).toBe(""); // nothing from the request's query string is forwarded
+        expect(loc.hash, p).toBe("");
+        expect(r.headers.get("x-middleware-next"), p).not.toBe("1");
+      }
+      expect(auth.calls).toBe(0);
+    });
+
+    it("never loops: the Overview is not itself redirected, and a root redirect never targets a path the policy redirects or protects", async () => {
+      for (const p of ROOT_REDIRECTS) {
+        const target = decide(ROOT_REDIRECT_TARGET);
+        expect(target.action).toBe("allow");
+        const loc = new URL((await call(p)).headers.get("location")!);
+        expect((await call(loc.pathname)).status).toBe(200);
+        expect(decide(loc.pathname)).toEqual({ action: "allow", kind: "public-page", session: "refresh" });
+      }
+    });
+
+    it("is sent from any protected page to /login?next=<that page> with a 307, no-store (any method)", async () => {
       for (const [p, method] of [["/budget", "GET"], ["/comparisons", "GET"], ["/macro-intelligence", "GET"], ["/budget", "POST"], ["/decision-support-lab", "HEAD"]] as const) {
         const r = await call(p, { method });
         expect(r.status, `${method} ${p}`).toBe(307);
         const loc = new URL(r.headers.get("location")!);
         expect(loc.pathname, p).toBe("/login");
-        expect(loc.searchParams.get("redirect"), p).toBe(p);
+        expect(loc.searchParams.get("next"), p).toBe(p);
+        expect(loc.searchParams.has("redirect"), p).toBe(false);
         expect(r.headers.get("cache-control")).toBe("no-store");
       }
     });
 
     it("keeps the query string of the page asked for, so the return trip lands on exactly that view", async () => {
       const r = await call("/comparisons?tab=curve&date=2026-11-01");
-      expect(new URL(r.headers.get("location")!).searchParams.get("redirect")).toBe("/comparisons?tab=curve&date=2026-11-01");
+      expect(new URL(r.headers.get("location")!).searchParams.get("next")).toBe("/comparisons?tab=curve&date=2026-11-01");
+    });
+
+    it("sends a guest from every page that used to be public (indicators, markets, trust pages, site map) to the sign-in page, with no content", async () => {
+      for (const p of FORMERLY_PUBLIC) {
+        const r = await call(p);
+        expect(r.status, p).toBe(307);
+        expect(r.headers.get("cache-control"), p).toBe("no-store");
+        const loc = new URL(r.headers.get("location")!);
+        expect(loc.pathname, p).toBe("/login");
+        expect(loc.searchParams.get("next"), p).toBe(p);
+        expect(await r.text(), p).toBe("");
+      }
+    });
+
+    it("keeps the legal pages and the Overview open, and a protected page never redirects to itself or to a sign-in page", async () => {
+      for (const p of ["/privacy", "/terms", "/overview"]) expect(isPassThrough(await call(p)), p).toBe(true);
+      for (const p of ["/login", "/signup", "/forgot-password", "/reset-password"]) {
+        const r = await call(p);
+        expect(isPassThrough(r), p).toBe(true);
+        expect(r.headers.get("location"), p).toBeNull();
+      }
+    });
+
+    it("answers a protected page with a destination that is always a path on this site, whatever the request carries", async () => {
+      for (const p of ["/inflation-rate-pakistan?next=https://evil.example", "/budget?redirect=//evil.example", "/pakistan-kibor-rates?x=%0d%0aLocation:%20https://evil.example", "/budget//x"]) {
+        const r = await call(p);
+        const loc = new URL(r.headers.get("location") ?? "http://none.invalid");
+        expect(loc.origin, p).toBe("http://localhost:3000"); // the request's own origin (what `call` sends): the redirect never leaves it
+        expect(loc.pathname, p).toBe("/login");
+        const next = loc.searchParams.get("next");
+        expect(next === null || (next.startsWith("/") && !next.startsWith("//")), p).toBe(true);
+      }
     });
 
     it("gets 401 JSON (not a redirect, not data) from a protected data route, calendar feed or file", async () => {
@@ -477,6 +585,29 @@ describe("proxy() behaviour", () => {
         expect(isPassThrough(r), p).toBe(true);
       }
       expect(auth.calls).toBeGreaterThan(0);
+    });
+
+    it("is redirected from / and /home to /overview as well (the old landing page is gone for members too), without a Supabase call", async () => {
+      auth.user = { id: "u1" };
+      for (const p of ["/", "/home"]) {
+        const r = await call(p, { headers: asMember });
+        expect(r.status, p).toBe(307);
+        expect(new URL(r.headers.get("location")!).pathname, p).toBe("/overview");
+      }
+      expect(auth.calls).toBe(0);
+    });
+
+    it("gets a members-only page or data route marked private and uncacheable (no shared cache or back/forward cache may keep it), and the open pages keep their own caching", async () => {
+      auth.user = { id: "u1" };
+      for (const p of ["/inflation-rate-pakistan", "/budget", "/api/datasets/sbp-policy-rate", "/economic-calendar/feed.ics", "/research-datasets/pakistan-30-year/Pakistan_Macroeconomic_Data_30_Years_v2.csv"]) {
+        const r = await call(p, { headers: asMember });
+        expect(isPassThrough(r), p).toBe(true);
+        expect(r.headers.get("cache-control"), p).toBe("private, no-store, max-age=0");
+      }
+      for (const p of ["/overview", "/privacy", "/login"]) {
+        const r = await call(p, { headers: asMember });
+        expect(r.headers.get("cache-control"), p).toBeNull();
+      }
     });
 
     it("has the session refreshed on the open pages too, without being blocked", async () => {
@@ -573,7 +704,8 @@ describe("proxy() behaviour", () => {
         if (r.status !== 307) continue;
         const loc = new URL(r.headers.get("location")!);
         expect(loc.origin, p).toBe("http://localhost:3000");
-        expect(loc.pathname, p).toBe("/login");
+        // a path that resolves to the site root ("/budget/%2e%2e/%2e%2e") is the root redirect, not a sign-in redirect
+        expect(["/login", "/overview"], p).toContain(loc.pathname);
       }
     });
   });

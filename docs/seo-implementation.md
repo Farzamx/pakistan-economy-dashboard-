@@ -1,5 +1,7 @@
 # SEO Stage 2: implementation report
 
+> **Superseded in part (G.24, 13 Dec 2026):** the public allow-list of indicator pages described here ("Option A") no longer applies. Only `/overview`, the landing page, the sign-in pages and the legal pages (`/privacy`, `/terms`) are open to guests; every other page needs a sign-in and is absent from the sitemap. See `access-policy.md`. The canonical, metadata, structured-data and redirect work below is unchanged.
+
 Branch `feat/seo-growth-engine` (from `main` 83b5d50).
 
 Scope (owner-approved, 27 Nov 2026):

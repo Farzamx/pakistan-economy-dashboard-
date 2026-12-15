@@ -1,7 +1,7 @@
 // What Google Analytics may learn about the page a visitor is on: the origin and the path, nothing else.
 //
 // Why: query strings can carry secrets. The e-mail unsubscribe link is /subscriptions/manage?token=<unsubscribe token>; a guest who follows it is sent to
-// /login?redirect=%2Fsubscriptions%2Fmanage%3Ftoken%3D...; password-reset and sign-in flows carry codes and messages. GA4's automatic page view reports the
+// /login?next=%2Fsubscriptions%2Fmanage%3Ftoken%3D...; password-reset and sign-in flows carry codes and messages. GA4's automatic page view reports the
 // full URL (page_location) and the full referrer (page_referrer; same-origin referrers include the query), so every query string and fragment is removed
 // before anything is sent. Campaign (utm_*) parameters are removed too: they are not secret, but an allow-list of "safe" parameters is one edit away from
 // leaking a secret one, and organic-search attribution does not need them (it uses the referrer's origin).

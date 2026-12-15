@@ -1,7 +1,7 @@
 // Builds or serves the app under the ISOLATED environment: dead credentials for everything, and the Supabase URL pointed at the LOOPBACK mock (mockAuth.mjs),
 // never at a real project. Reuses the project's own isolation helper, re-verifies it, and aborts if anything could still be read from .env.local.
 //
-//   npx tsx --tsconfig tsconfig.json e2e/guest-auth/isolatedRun.mts build  [--copy]
+//   npx tsx --tsconfig tsconfig.json e2e/guest-auth/isolatedRun.mts build  [--copy] [--webpack]
 //   npx tsx --tsconfig tsconfig.json e2e/guest-auth/isolatedRun.mts start  [--copy] [--port 3100]
 //   npx tsx --tsconfig tsconfig.json e2e/guest-auth/isolatedRun.mts nav-json
 //
@@ -71,7 +71,8 @@ if (useCopy && mode === "build") {
 
 if (mode === "build") {
   const log = fs.openSync(path.join(OUT, "build.log"), "w");
-  const r = spawnSync("npx", ["next", "build"], { cwd, env, shell: true, stdio: ["ignore", log, log], timeout: 900_000 });
+  // --webpack: for a checkout whose node_modules is a link to another folder (Turbopack refuses those). The bundler does not change what the access policy does.
+  const r = spawnSync("npx", ["next", "build", ...(args.includes("--webpack") ? ["--webpack"] : [])], { cwd, env, shell: true, stdio: ["ignore", log, log], timeout: 900_000 });
   console.log("next build exit:", r.status, `(log: ${path.join(OUT, "build.log")})`);
   process.exit(r.status ?? 1);
 } else {

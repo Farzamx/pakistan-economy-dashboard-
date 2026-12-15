@@ -130,8 +130,8 @@ describe("search", () => {
 describe("sitemap and robots", () => {
   it("the published sitemap lists the pages open to everyone and nothing protected", async () => {
     const entries = (await sitemap()).map((e) => e.url).sort();
-    // SEO Stage 2: the Overview, the landing page and the public economic-information pages (PUBLIC_CONTENT_PATHS), nothing else.
-    expect(entries).toEqual([SITE_URL, `${SITE_URL}/overview`, ...PUBLIC_CONTENT_PATHS.map((p) => `${SITE_URL}${p}`)].sort());
+    // G.25: the Overview and the two legal pages (PUBLIC_CONTENT_PATHS), nothing else. The site root redirects to the Overview, so it is not listed.
+    expect(entries).toEqual([`${SITE_URL}/overview`, ...PUBLIC_CONTENT_PATHS.map((p) => `${SITE_URL}${p}`)].sort());
   });
 
   it("the complete sitemap is preserved, and every entry that needs a sign-in is filtered out", async () => {
@@ -199,12 +199,14 @@ describe("the sign-in flow only ever returns a visitor to this site", () => {
   it("the login and signup pages validate the destination, show why login is required, and carry it between the two pages", () => {
     for (const f of ["app/login/page.tsx", "app/signup/page.tsx"]) {
       const src = read(f);
-      expect(src, f).toContain("safeRedirectPath(params.redirect)");
+      expect(src, f).toContain("safeRedirectPath(requestedDestination)");
+      expect(src, f).toContain("destinationParam(params)"); // `next`, with the legacy `redirect` still read
       expect(src, f).toContain("LoginRequiredNotice");
       expect(src, f).toContain("requiresLogin(redirectTo)");
+      expect(src, f).not.toMatch(/params\.redirect\b/);
     }
-    expect(read("app/login/page.tsx")).toMatch(/\/signup\?redirect=/);
-    expect(read("app/signup/page.tsx")).toMatch(/\/login\?redirect=/);
+    expect(read("app/login/page.tsx")).toContain('authUrlFor("/signup", requestedDestination)');
+    expect(read("app/signup/page.tsx")).toContain('authUrlFor("/login", requestedDestination)');
     expect(read("app/signup/page.tsx")).toMatch(/<SignUpForm redirectTo=\{redirectTo\}/);
   });
 

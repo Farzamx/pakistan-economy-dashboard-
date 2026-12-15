@@ -50,14 +50,14 @@ async function newCtx(container = "") {
   return ctx;
 }
 const queue = (page) => page.evaluate(() => JSON.stringify(window.dataLayer ?? [], (_k, v) => (v instanceof Date ? "date" : v)));
-const LEAK_MARKERS = [SECRET, FRAG, "token=", "utm_source", "redirect=", "q=abc", "tok-"];
+const LEAK_MARKERS = [SECRET, FRAG, "token=", "utm_source", "redirect=", "next=", "q=abc", "tok-"];
 const leaks = (s) => LEAK_MARKERS.filter((x) => s.includes(x));
 const wire = (from) => hits.slice(from).map((h) => { try { return decodeURIComponent(h.url) + "\n" + decodeURIComponent(h.body); } catch { return h.url + "\n" + h.body; } }).join("\n");
 const collects = (from) => hits.slice(from).filter((h) => /\/collect/.test(h.url));
 const flush = async (page) => { await page.goto("about:blank"); await page.waitForTimeout(1500); }; // pagehide sends gtag's batched hits
 
 console.log(`GA privacy against ${BASE} (build ID ${BUILD_ID})`);
-{ // 1. a guest follows the e-mail unsubscribe link: sent to /login?redirect=%2Fsubscriptions%2Fmanage%3Ftoken%3D...
+{ // 1. a guest follows the e-mail unsubscribe link: sent to /login?next=%2Fsubscriptions%2Fmanage%3Ftoken%3D...
   const ctx = await newCtx(); const page = await ctx.newPage(); const h0 = hits.length;
   await page.goto(`${BASE}/subscriptions/manage?token=${SECRET}#${FRAG}`, { waitUntil: "load", timeout: 240000 });
   await page.waitForTimeout(9000);
@@ -74,7 +74,8 @@ console.log(`GA privacy against ${BASE} (build ID ${BUILD_ID})`);
   const ctx = await newCtx(); const page = await ctx.newPage(); const h0 = hits.length;
   await page.goto(`${BASE}/overview?utm_source=newsletter&token=${SECRET}#${FRAG}`, { waitUntil: "load", timeout: 240000 });
   await page.waitForTimeout(4000);
-  await page.locator('a[href="/inflation-rate-pakistan"]:visible, a[href="/site-map"]:visible').first().click();
+  // G.24/G.25: only /overview, /privacy and /terms are open to a guest; an in-app navigation to a protected page would open the sign-in dialog instead of navigating.
+  await page.locator('a[href^="/login"]:visible').first().click(); // the header's Log in link: /login renders inside the app shell, which carries the page-view tracker (/privacy uses the marketing layout, which does not)
   await page.waitForTimeout(4000);
   const q = await queue(page);
   check((q.match(/"page_view"/g) ?? []).length >= 2, "an in-app navigation sends a second page_view");
@@ -109,7 +110,7 @@ if (CONTAINER) { // 4. the real property's container (enhanced measurement histo
   check(await page.evaluate((id) => !!(window.google_tag_manager && window.google_tag_manager[id]), CONTAINER), `the ${CONTAINER} container loaded`);
   await page.evaluate((s) => history.pushState(null, "", `/overview?token=${s}#x`), SECRET); await page.waitForTimeout(2500);
   await page.evaluate(() => history.replaceState(null, "", "/overview?q=abc")); await page.waitForTimeout(1500);
-  await page.locator('a[href="/inflation-rate-pakistan"]:visible').first().click(); await page.waitForTimeout(4000);
+  await page.locator('a[href^="/login"]:visible').first().click(); await page.waitForTimeout(4000);
   await page.evaluate((s) => { location.hash = `tok-${s}`; }, SECRET); await page.waitForTimeout(2000);
   await flush(page);
   const w = wire(h0);

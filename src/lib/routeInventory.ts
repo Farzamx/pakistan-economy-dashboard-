@@ -139,6 +139,8 @@ export const ROUTE_PATTERNS: readonly string[] = [
 /** Every file under public/, served by Next.js at its own path. Members-only by the default rule (e.g. the research datasets), so they must count as
  * known paths: otherwise they would answer 404 even to members. Kept equal to the folder by the same test. */
 export const PUBLIC_FILE_PATHS: readonly string[] = [
+  "/brand/google-oauth/peic-google-oauth-logo-120.png",
+  "/brand/google-oauth/peic-google-oauth-logo.svg",
   "/file.svg",
   "/globe.svg",
   "/next.svg",

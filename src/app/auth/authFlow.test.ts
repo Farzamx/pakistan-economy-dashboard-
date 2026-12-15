@@ -122,7 +122,7 @@ describe("sign-up (signUp)", () => {
 
   it("with the acknowledgement ticked, sign-up proceeds normally (the acknowledgement itself is not sent to Supabase)", async () => {
     const r = await redirectedTo(() => signUp(INIT, form({ ...good, redirectTo: "/budget" })));
-    expect(r.to).toBe("/login?confirm=1&redirect=%2Fbudget");
+    expect(r.to).toBe("/login?confirm=1&next=%2Fbudget");
     expect(h.auth.signUp).toHaveBeenCalledTimes(1);
     expect(Object.keys(h.auth.signUp.mock.calls[0][0])).toEqual(["email", "password", "options"]);
   });
@@ -151,7 +151,7 @@ describe("sign-up (signUp)", () => {
 
   it("remembers the requested page in a short-lived httpOnly SameSite=Lax cookie and sends the member to the login page with the notice", async () => {
     const r = await redirectedTo(() => signUp(INIT, form({ ...good, redirectTo: "/pakistan-bond-yields" })));
-    expect(r.to).toBe("/login?confirm=1&redirect=%2Fpakistan-bond-yields");
+    expect(r.to).toBe("/login?confirm=1&next=%2Fpakistan-bond-yields");
     expect(cookie("peic_after_auth")?.value).toBe("/pakistan-bond-yields");
     expect(cookie("peic_after_auth")?.options).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/", maxAge: 3600 });
   });
@@ -164,7 +164,7 @@ describe("sign-up (signUp)", () => {
 
   it("a hostile destination is replaced by /overview in both the cookie and the redirect", async () => {
     const r = await redirectedTo(() => signUp(INIT, form({ ...good, redirectTo: "https://evil.example" })));
-    expect(r.to).toBe("/login?confirm=1&redirect=%2Foverview");
+    expect(r.to).toBe("/login?confirm=1&next=%2Foverview");
     expect(cookie("peic_after_auth")?.value).toBe("/overview");
   });
 

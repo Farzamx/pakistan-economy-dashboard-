@@ -4,7 +4,7 @@
 // section that needs a sign-in (isProtectedPath -> src/lib/accessPolicy.ts:
 // every page except the Overview, the landing page and the sign-in pages).
 // It says plainly that login is required, names the section asked for, and
-// offers Log in / Sign up, both carrying ?redirect= so the visitor lands on
+// offers Log in / Sign up, both carrying ?next= so the visitor lands on
 // that section afterwards. Same AnimatePresence/backdrop/panel shape as
 // SettingsModal.tsx, so it feels native to the
 // rest of the dashboard rather than like a bolted-on auth library's default
@@ -23,7 +23,7 @@ import { hrefPath, navLinkForPath } from "@/lib/appNav";
 interface Props {
   open: boolean;
   onClose: () => void;
-  /** The section the visitor was trying to reach — carried through to /login and /signup as ?redirect= so they land back here after authenticating, instead of the homepage. */
+  /** The section the visitor was trying to reach — carried through to /login and /signup as ?next= so they land back here after authenticating, instead of the homepage. */
   destination: string;
 }
 
@@ -66,7 +66,7 @@ export default function GuestAccessModal({ open, onClose, destination }: Props) 
     };
   }, [open]);
 
-  const redirectQuery = `?redirect=${encodeURIComponent(destination)}`;
+  const redirectQuery = `?next=${encodeURIComponent(destination)}`;
   const asked = navLinkForPath(hrefPath(destination));
   const askedLabel = asked ? (asked.labelKey ? t(asked.labelKey) : asked.label) : null;
 

@@ -5,6 +5,9 @@ import { validateComparisonCompatibility } from "@/lib/comparisons/comparisonCom
 import { ALL_SERIES_OPTIONS } from "@/lib/comparisons/seriesOptions";
 import type { SeriesProviderId } from "@/lib/comparisons/comparisonRegistry";
 
+// G.28: returns a member's data or acts for a member: rendered per request and never kept in a shared cache (src/lib/renderPolicy.ts).
+export const dynamic = "force-dynamic";
+
 const VALID_IDS = new Set(ALL_SERIES_OPTIONS.map((o) => o.id));
 
 function isValidId(value: string | null): value is SeriesProviderId {

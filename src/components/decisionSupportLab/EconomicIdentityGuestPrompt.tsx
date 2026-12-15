@@ -19,7 +19,7 @@ export default function EconomicIdentityGuestPrompt() {
         <T tKey="decisionSupportLab.identityGuestDesc" />
       </p>
       <Link
-        href="/signup?redirect=/decision-support-lab"
+        href="/signup?next=/decision-support-lab"
         className="mt-1 rounded-lg bg-neon-blue px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
       >
         <T tKey="decisionSupportLab.identityGuestCta" />

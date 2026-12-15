@@ -1,5 +1,6 @@
-// The trust pages (Methodology, About, Contact) are linked from the public landing page, so they are public (pre-deployment fixes, 30 Nov 2026). These
-// tests keep them open, in the sitemap, free of any session code, and honest about what the platform does.
+// The trust pages (Methodology, About, Contact) were public from the pre-deployment fixes (30 Nov 2026) until G.24 (13 Dec 2026), which made every page except
+// the Overview, the landing page, the sign-in pages and the legal pages members-only. These tests keep them members-only (and out of the sitemap), free of any
+// session code (they render the same for a member), and honest about what the platform does.
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -11,20 +12,19 @@ const TRUST = ["/methodology", "/about", "/contact"] as const;
 const src = (p: string) => fs.readFileSync(path.resolve(__dirname, "..", "app", p.slice(1), "page.tsx"), "utf8");
 
 describe("trust pages", () => {
-  it("are open to everyone by name (not by a prefix rule)", () => {
+  it("need a sign-in (G.24), by name and not by a prefix rule: a guest is sent to /login?next=<page>", () => {
     for (const p of TRUST) {
-      expect(PUBLIC_CONTENT_PATHS, p).toContain(p);
-      expect(decideAccess(p).action, p).toBe("allow");
-      expect(decideAccess(`${p}/x`).action, `${p}/x`).not.toBe("allow");
+      expect(PUBLIC_CONTENT_PATHS, p).not.toContain(p);
+      expect(decideAccess(p), p).toEqual({ action: "members", surface: "page" });
     }
   });
 
-  it("are listed in the published sitemap", async () => {
+  it("are not in the published sitemap (a crawler would only reach the sign-in page)", async () => {
     const urls = (await sitemap()).map((e) => e.url);
-    for (const p of TRUST) expect(urls, p).toContain(`${SITE_URL}${p}`);
+    for (const p of TRUST) expect(urls, p).not.toContain(`${SITE_URL}${p}`);
   });
 
-  it("render without a session: no auth, cookie or Supabase code", () => {
+  it("render the same for every member: no auth, cookie or Supabase code of their own", () => {
     for (const p of TRUST) expect(src(p), p).not.toMatch(/supabase|cookies\(|getUser|useAuth|requireUser|headers\(/);
   });
 

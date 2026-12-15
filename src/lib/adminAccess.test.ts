@@ -98,8 +98,8 @@ describe("requireAdmin (what an admin page does)", () => {
   beforeEach(() => { h.calls.length = 0; h.user = null; vi.stubEnv("ADMIN_USER_ID", ADMIN_ID); });
 
   it("sends a guest to the login page, with the page as the return destination", async () => {
-    await expect(requireAdmin("/admin/system-health")).rejects.toMatchObject({ to: "/login?redirect=%2Fadmin%2Fsystem-health" });
-    expect(h.calls).toEqual(["redirect:/login?redirect=%2Fadmin%2Fsystem-health"]);
+    await expect(requireAdmin("/admin/system-health")).rejects.toMatchObject({ to: "/login?next=%2Fadmin%2Fsystem-health" });
+    expect(h.calls).toEqual(["redirect:/login?next=%2Fadmin%2Fsystem-health"]);
   });
 
   it("gives an ordinary registered user the ordinary not-found page", async () => {

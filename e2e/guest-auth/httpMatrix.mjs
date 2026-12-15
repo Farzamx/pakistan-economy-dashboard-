@@ -21,7 +21,8 @@ function collect(dir = APP, parts = []) {
   return out;
 }
 const ROUTES = collect();
-const OPEN_PAGES = new Set(["/", "/home", "/overview", "/login", "/signup", "/forgot-password", "/reset-password", "/privacy", "/terms"]);
+const ROOT_REDIRECTS = new Set(["/", "/home"]); // G.25: redirect to /overview
+const OPEN_PAGES = new Set(["/overview", "/login", "/signup", "/forgot-password", "/reset-password", "/privacy", "/terms"]);
 const OPEN_HANDLERS = new Set(["/api/admin/diagnostics", "/api/admin/global-markets-freshness", "/api/admin/health", "/api/admin/sbp-freshness", "/api/assistant", "/api/assistant/translate", "/api/cron/global-markets-freshness", "/api/cron/macro-intelligence-snapshot", "/api/cron/process-notification-jobs", "/api/cron/sbp-ingestion-watchdog", "/api/cron/sync-economic-calendar", "/api/cron/weekly-intelligence", "/api/revalidate-fx", "/api/subscribers/unsubscribe", "/api/subscribers/verify", "/api/webhooks/resend", "/auth/callback"]);
 
 let ok = 0; const bad = [];
@@ -37,25 +38,26 @@ const loc = (r) => { const l = r.headers.get("location"); return l ? new URL(l, 
 
 // 1. GUEST, every page
 const pages = ROUTES.filter((r) => r.kind === "page");
-let guestRedirects = 0, guestOpen = 0, leaks = 0;
+let guestRedirects = 0, guestOpen = 0, leaks = 0, guestRoot = 0;
 for (const p of pages) {
   const r = await get(p.url); const text = await r.text();
+  if (ROOT_REDIRECTS.has(p.url)) { const l0 = loc(r); check(r.status === 307 && l0?.pathname === "/overview" && l0.search === "" && text === "/overview", `guest ${p.url} -> ${r.status} ${l0?.pathname}${l0?.search} (wanted 307 /overview)`); guestRoot++; continue; }
   if (OPEN_PAGES.has(p.url)) { check(r.status === 200, `guest open page ${p.url} -> ${r.status}`); guestOpen++; continue; }
   const l = loc(r);
-  const good = r.status === 307 && l?.pathname === "/login" && l.searchParams.get("redirect") === p.url;
+  const good = r.status === 307 && l?.pathname === "/login" && l.searchParams.get("next") === p.url && !l.searchParams.has("redirect");
   check(good, `guest ${p.url} -> ${r.status} ${l?.pathname}${l?.search}`);
   if (good) guestRedirects++;
   // Next writes the redirect target as the body of a 307; that is the ONLY thing allowed in it (no page content), and the response must not be cacheable.
   if (text !== (l ? l.pathname + l.search : "") || r.headers.get("cache-control") !== "no-store") { leaks++; check(false, `guest ${p.url}: body is not just the redirect target, or the response is cacheable`); }
 }
-console.log(`pages: ${pages.length} | open (200): ${guestOpen} | guest redirected to /login?redirect=<page>: ${guestRedirects} | bodies/caching problems: ${leaks}`);
+console.log(`pages: ${pages.length} | open (200): ${guestOpen} | root redirects to /overview: ${guestRoot} | guest redirected to /login?next=<page>: ${guestRedirects} | bodies/caching problems: ${leaks}`);
 
 // 2. GUEST, every route handler
 const handlers = ROUTES.filter((r) => r.kind === "handler");
 const ok401 = [], openOnes = [];
 for (const h of handlers) {
   const r = await get(h.url); const t = await r.text();
-  if (OPEN_HANDLERS.has(h.url)) { openOnes.push(`${h.url}=${r.status}`); check(!(r.status === 401 && t.includes("login_required")) && !(r.status === 307 && loc(r)?.searchParams.has("redirect")), `open handler ${h.url} must not be gated by login (${r.status})`); continue; }
+  if (OPEN_HANDLERS.has(h.url)) { openOnes.push(`${h.url}=${r.status}`); check(!(r.status === 401 && t.includes("login_required")) && !(r.status === 307 && (loc(r)?.searchParams.has("next") || loc(r)?.searchParams.has("redirect"))), `open handler ${h.url} must not be gated by login (${r.status})`); continue; }
   check(r.status === 401 && t.includes("login_required"), `guest ${h.url} -> ${r.status} (wanted 401 login_required)`);
   if (r.status === 401) ok401.push(h.url);
 }
@@ -81,9 +83,53 @@ let memberOk = 0;
 for (const p of memberPages) { const r = await get(p, { headers: { cookie: GOOD } }); check(r.status === 200, `member ${p} -> ${r.status}`); if (r.status === 200) memberOk++; }
 for (const p of ["/api/datasets/sbp-policy-rate", "/api/comparisons/series?a=x&b=y"]) { const r = await get(p, { headers: { cookie: GOOD } }); check(r.status !== 401 && r.status !== 307, `member ${p} reaches the route (${r.status})`); }
 console.log(`member pages opened (200): ${memberOk}/${memberPages.length}`);
-const metaTarget = async (q) => { const r = await get("/login?redirect=" + q, { headers: { cookie: GOOD } }); const t = await r.text(); return { form: /name="password"/.test(t), to: (t.match(/http-equiv="refresh" content="[0-9]+;url=([^"]+)"/) || [])[1] }; };
-{ const m = await metaTarget("%2Fbudget"); check(!m.form && m.to === "/budget", `signed-in member visiting /login?redirect=/budget is sent on to /budget, no form (${m.to})`); }
+// A members-only response that is served must be private and uncacheable (the proxy sets it), whatever the page or route sets for itself; open pages keep theirs.
+{
+  let privOk = 0; const checked = [...memberPages, "/inflation-rate-pakistan", "/about", "/api/datasets/sbp-policy-rate", "/economic-calendar/feed.ics"];
+  for (const p of checked) { const r = await get(p, { headers: { cookie: GOOD } }); await r.text(); const cc = r.headers.get("cache-control") || ""; const ok = /private/.test(cc) && /no-store/.test(cc); check(ok, `member ${p}: cache-control "${cc}"`); if (ok) privOk++; }
+  console.log(`member responses private + no-store: ${privOk}/${checked.length}`);
+  for (const p of ["/overview", "/privacy"]) { const r = await get(p, { headers: { cookie: GOOD } }); await r.text(); check(!/no-store/.test(r.headers.get("cache-control") || ""), `open page ${p} for a member is not forced to no-store ("${r.headers.get("cache-control")}")`); }
+}
+// The former public pages (indicators, markets, trust pages, site map) are members-only now: a guest is sent to sign in and a member opens them.
+{
+  let n = 0; for (const p of ["/inflation-rate-pakistan", "/pakistan-kibor-rates", "/usd-pkr-exchange-rate", "/about", "/methodology", "/contact", "/site-map"]) {
+    const g = await get(p); const l = loc(g); const m = await get(p, { headers: { cookie: GOOD } }); await m.text();
+    const ok = g.status === 307 && l?.pathname === "/login" && l.searchParams.get("next") === p && m.status === 200; check(ok, `former public page ${p}: guest ${g.status} ${l?.pathname}${l?.search}, member ${m.status}`); if (ok) n++;
+  }
+  console.log(`former public pages now members-only: ${n}/7`);
+}
+const metaTarget = async (q, name = "next") => { const r = await get(`/login?${name}=` + q, { headers: { cookie: GOOD } }); const t = await r.text(); return { form: /name="password"/.test(t), to: r.headers.get("location") ?? (t.match(/http-equiv="refresh" content="[0-9]+;url=([^"]+)"/) || [])[1] }; }; // a 307 (redirect before streaming) or the streamed meta refresh
+{ const m = await metaTarget("%2Fbudget"); check(!m.form && m.to === "/budget", `signed-in member visiting /login?next=/budget is sent on to /budget, no form (${m.to})`); }
+{ const m = await metaTarget("%2Fbudget", "redirect"); check(!m.form && m.to === "/budget", `the legacy /login?redirect=/budget (old e-mails, bookmarks) still works (${m.to})`); }
 { const m = await metaTarget("https%3A%2F%2Fevil.example"); check(!m.form && m.to === "/overview", `member + external redirect value is sent to /overview, not off-site (${m.to})`); }
+
+// 5b. the site root (G.25): "/" and "/home" redirect to /overview for guests AND members, never forward the query string, never render the landing page
+{
+  let n = 0;
+  for (const [p, cookie] of [["/", null], ["/home", null], ["/?code=abc&error=x", null], ["/home?token=t&next=https://evil.example", null], ["/home/", null], ["//home", null], ["/", GOOD], ["/home", GOOD], ["/", FORGED]]) {
+    let r = await get(p, cookie ? { headers: { cookie } } : {});
+    // Next itself normalises "/home/" and "//home" with a 308 to "/home" before the proxy sees the request; follow that one hop, then the proxy answers
+    if (r.status === 308) { const nx = loc(r); await r.text(); r = await get(nx.pathname + nx.search, cookie ? { headers: { cookie } } : {}); }
+    const l = loc(r); const t = await r.text();
+    const ok = r.status === 307 && l?.origin === BASE && l.pathname === "/overview" && l.search === "" && l.hash === "" && r.headers.get("cache-control") === "no-store" && !/Pakistan's Economy, In Numbers/.test(t);
+    check(ok, `root ${p} (${cookie ? "cookie" : "guest"}) -> ${r.status} ${l?.href}`); if (ok) n++;
+  }
+  console.log(`root redirects to /overview (guest, member, forged): ${n}/9`);
+  const o = await get("/overview"); check(o.status === 200, `/overview itself is 200 (no loop): ${o.status}`);
+}
+// 5c. image-extension probes: the proxy matcher skips files ending in svg/png/jpg/jpeg/gif/webp/ico, so a guest must not be able to reach a members-only page or handler by
+// appending one (dynamic routes accept any segment text). Every such request must be a 404 or a refusal, never a 200 with content.
+{
+  const bases = ["/inflation-rate-pakistan", "/budget/psdp", "/budget/where-does-tax-money-go", "/comparisons/x", "/academy/glossary/x", "/workshop/x", "/api/datasets/all", "/api/datasets/all", "/api/comparisons/series", "/economic-calendar/event/x", "/provincial-budget/punjab", "/download-datasets"];
+  const suffixes = [".png", ".svg", ".ico", ".webp", "%2Epng", "/x.png", ";.png", "/..%2Fbudget.svg"];
+  let bad2 = 0, tried = 0;
+  for (const b0 of bases) for (const sfx of suffixes) {
+    const r = await get(b0 + sfx); const t = await r.text(); tried++;
+    const leaked = r.status === 200 && t.length > 2000; if (leaked) { bad2++; check(false, `image-extension probe ${b0}${sfx} -> 200 with ${t.length} bytes`); }
+  }
+  check(bad2 === 0, "no image-extension probe returned page content to a guest");
+  console.log(`image-extension probes (guest): ${tried - bad2}/${tried} gave no content`);
+}
 
 // 6. server-to-server and e-mail-link routes keep their own authentication
 for (const p of ["/api/cron/weekly-intelligence", "/api/cron/sync-economic-calendar", "/api/revalidate-fx", "/api/admin/health"]) { const r = await get(p); check(r.status === 401 && !(await r.text()).includes("login_required"), `${p} without its secret -> ${r.status} (own 401, not the login gate)`); }
@@ -95,7 +141,8 @@ for (const p of ["/api/cron/weekly-intelligence", "/api/cron/sync-economic-calen
 
 // 7. sitemap, robots
 const sm = await (await get("/sitemap.xml")).text(); const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-check(locs.length === 2, `sitemap URLs ${JSON.stringify(locs)}`);
+const SITE = "https://www.pakeconintel.com";
+check(JSON.stringify([...locs].sort()) === JSON.stringify([`${SITE}/overview`, `${SITE}/privacy`, `${SITE}/terms`].sort()), `sitemap lists exactly the open pages ${JSON.stringify(locs)}`);
 console.log("sitemap:", JSON.stringify(locs));
 
 // 8. session lifecycle (refresh) and the administrator check
@@ -132,7 +179,7 @@ const cookieWith = (token, expiresAt, refresh = "mock-refresh") => `sb-127-auth-
   const isAdminPage = (t) => ADMIN_CONTENT.test(visible(t)) && !DENIED_MARKER.test(t);
   const notFound = (t) => DENIED_MARKER.test(t) && !ADMIN_CONTENT.test(visible(t));
   for (const p of ["/admin/system-health", "/admin/sync-status"]) {
-    const g = await body(p); check(g.status === 307 && g.loc?.pathname === "/login" && g.loc.searchParams.get("redirect") === p, `guest ${p} -> /login?redirect=${p} (${g.status})`);
+    const g = await body(p); check(g.status === 307 && g.loc?.pathname === "/login" && g.loc.searchParams.get("next") === p && !g.loc.searchParams.has("redirect"), `guest ${p} -> /login?next=${p} (${g.status})`);
     for (const [name, label] of [["member", "ordinary registered user"], ["unconfirmedAdmin", "administrator with an UNCONFIRMED e-mail"], ["impostor", "user with the administrator's e-mail but another id"]]) {
       const r = await body(p, who[name]); check(notFound(r.text), `${label}: ${p} shows the not-found page and no admin content`);
     }
