@@ -137,7 +137,7 @@ const resultLink = (page, href) => page.locator(`[role="listbox"] a[href="${href
   check(/registered members/i.test(text) && /Bond Yields/i.test(text), "the dialog explains that login is required and names the section");
   const login = dialog.locator('a[data-cta="login"]'), signup = dialog.locator('a[data-cta="signup"]');
   check((await login.count()) === 1 && (await signup.count()) === 1, "the dialog offers Log in and Sign up");
-  check((await login.getAttribute("href")) === "/login?redirect=%2Fpakistan-bond-yields" && (await signup.getAttribute("href")) === "/signup?redirect=%2Fpakistan-bond-yields", "both buttons carry the destination");
+  check((await login.getAttribute("href")) === "/login?next=%2Fpakistan-bond-yields" && (await signup.getAttribute("href")) === "/signup?next=%2Fpakistan-bond-yields", "both buttons carry the destination");
   await page.screenshot({ path: `${OUT}/dialog_open.png` });
   const overflowLocked = await page.evaluate(() => document.body.style.overflow);
   check(overflowLocked === "hidden", "while open, the page behind does not scroll");
@@ -160,10 +160,10 @@ const resultLink = (page, href) => page.locator(`[role="listbox"] a[href="${href
   await clickNav(page, "/fed-funds-rate"); await page.waitForTimeout(700);
   await dialog.locator('a[data-cta="signup"]').click();
   await page.waitForURL((u) => u.pathname === "/signup", { timeout: 60000, waitUntil: "commit" }); await page.waitForTimeout(1200);
-  check(fullPath(page) === "/signup?redirect=%2Ffed-funds-rate", "Sign up opens /signup with the destination");
+  check(fullPath(page) === "/signup?next=%2Ffed-funds-rate", "Sign up opens /signup with the destination");
   check(await page.getByTestId("login-required-notice").isVisible().catch(() => false) && /Fed Funds/i.test((await page.getByTestId("login-required-notice").innerText().catch(() => "")) || ""), "…which says login is required and names the Fed Funds Rate");
   check((await page.locator("[role=dialog]").count()) === 0, "…and the dialog is gone on the sign-up page (it must not block the form)");
-  check((await page.locator('input[name="email"]').isEnabled()) && (await page.locator('a[href^="/login?redirect="]').count()) >= 1, "the sign-up form is usable and links back to Log in with the destination");
+  check((await page.locator('input[name="email"]').isEnabled()) && (await page.locator('a[href^="/login?next="]').count()) >= 1, "the sign-up form is usable and links back to Log in with the destination");
   await ctx.close();
 }
 
@@ -203,19 +203,19 @@ const resultLink = (page, href) => page.locator(`[role="listbox"] a[href="${href
   for (const p of ["/budget?tab=sankey", "/pakistan-bond-yields", "/fed-funds-rate", "/budget/where-does-tax-money-go", "/download-datasets"]) {
     await page.goto(BASE + p, { waitUntil: "domcontentloaded", timeout: 240000 }); await page.waitForTimeout(900);
     const to = new URL(page.url());
-    check(to.pathname === "/login" && to.searchParams.get("redirect") === p, `guest typing ${p} lands on /login with the destination kept`);
+    check(to.pathname === "/login" && to.searchParams.get("next") === p, `guest typing ${p} lands on /login with the destination kept`);
   }
   const html = await page.content();
-  check(!/Sankey|auction|yield curve/i.test(html.replace(/redirect=[^"']*/g, "")), "the login page carries no content of the protected workshops");
+  check(!/Sankey|auction|yield curve/i.test(html.replace(/(?:next|redirect)=[^"']*/g, "")), "the login page carries no content of the protected workshops");
   await page.screenshot({ path: `${OUT}/direct_url_login.png` });
 
   // invalid login
-  await page.goto(`${BASE}/login?redirect=${encodeURIComponent("/budget?tab=sankey")}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/login?next=${encodeURIComponent("/budget?tab=sankey")}`, { waitUntil: "domcontentloaded" });
   await page.locator('input[name="email"]').fill(MEMBER.email); await page.locator('input[name="password"]').fill("wrong-password");
   await page.locator(PASSWORD_SUBMIT).click(); await page.waitForTimeout(2200);
   check(pathOf(page) === "/login" && /invalid login credentials/i.test(await page.locator("body").innerText()), "an invalid login shows an error and stays on /login");
   check((await ctx.cookies()).filter((c) => /^sb-.*-auth-token/.test(c.name)).length === 0, "…and sets no session cookie");
-  check((await page.locator('input[name="email"]').count()) === 1 && /redirect=%2Fbudget%3Ftab%3Dsankey/.test(page.url()), "…and keeps the requested destination in the address");
+  check((await page.locator('input[name="email"]').count()) === 1 && /next=%2Fbudget%3Ftab%3Dsankey/.test(page.url()), "…and keeps the requested destination in the address");
   // valid login returns to the typed URL, query included
   await page.locator('input[name="email"]').fill(MEMBER.email); await page.locator('input[name="password"]').fill(MEMBER.password);
   await page.locator(PASSWORD_SUBMIT).click();
@@ -225,13 +225,13 @@ const resultLink = (page, href) => page.locator(`[role="listbox"] a[href="${href
 
   for (const evil of ["https://evil.example/x", "//evil.example", "/\\evil.example", "javascript:alert(1)"]) {
     const c2 = await newCtx(); const p2 = await c2.newPage();
-    await p2.goto(`${BASE}/login?redirect=${encodeURIComponent(evil)}`, { waitUntil: "domcontentloaded", timeout: 240000 });
+    await p2.goto(`${BASE}/login?next=${encodeURIComponent(evil)}`, { waitUntil: "domcontentloaded", timeout: 240000 });
     await p2.locator('input[name="email"]').fill(MEMBER.email); await p2.locator('input[name="password"]').fill(MEMBER.password);
     await p2.locator(PASSWORD_SUBMIT).click();
     await p2.waitForURL((u) => u.pathname !== "/login", { timeout: 120000, waitUntil: "commit" }).catch(() => {});
     await p2.waitForTimeout(800);
     const u = new URL(p2.url());
-    check(u.origin === BASE && u.pathname === "/overview", `redirect=${evil.slice(0, 22)} stays on this site, at /overview`);
+    check(u.origin === BASE && u.pathname === "/overview", `next=${evil.slice(0, 22)} stays on this site, at /overview`);
     await c2.close();
   }
 }
@@ -288,7 +288,7 @@ const resultLink = (page, href) => page.locator(`[role="listbox"] a[href="${href
   await page.waitForTimeout(2800);
   check((await ctx.cookies()).filter((c) => /^sb-.*-auth-token/.test(c.name) && c.value).length === 0, "logout clears the session cookie");
   await page.goto(BASE + "/pakistan-bond-yields", { waitUntil: "domcontentloaded" }); await page.waitForTimeout(900);
-  check(pathOf(page) === "/login" && /redirect=%2Fpakistan-bond-yields/.test(page.url()), "after logout, Bond Yields redirects to the login page again");
+  check(pathOf(page) === "/login" && /next=%2Fpakistan-bond-yields/.test(page.url()), "after logout, Bond Yields redirects to the login page again");
   const r2 = await page.goto(BASE + "/fed-funds-rate", { waitUntil: "domcontentloaded" });
   check(pathOf(page) === "/login", "…and so does the Fed Funds Rate");
   await page.goto(BASE + "/overview", { waitUntil: "domcontentloaded" }); await page.locator("h1").first().waitFor({ timeout: 120000 }); await page.waitForTimeout(1800);
@@ -304,11 +304,12 @@ const resultLink = (page, href) => page.locator(`[role="listbox"] a[href="${href
 {
   const ctx = await newCtx(); const page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(String(e).slice(0, 160)));
   await page.goto(BASE + "/admin/system-health", { waitUntil: "domcontentloaded" }); await page.waitForTimeout(800);
-  check(pathOf(page) === "/login" && /redirect=%2Fadmin%2Fsystem-health/.test(page.url()), "guest: an admin page redirects to login (and, once signed in, ADMIN_EMAIL still decides)");
+  check(pathOf(page) === "/login" && /next=%2Fadmin%2Fsystem-health/.test(page.url()), "guest: an admin page redirects to login (and, once signed in, ADMIN_EMAIL still decides)");
   const land = await page.goto(BASE + "/", { waitUntil: "domcontentloaded" });
-  check(land.status() === 200 && pathOf(page) === "/", "guest: the landing page / opens (200)");
+  check(land.status() === 200 && pathOf(page) === "/overview", "guest: / redirects to the Overview (G.25), which opens (200)");
+  { const home = await page.goto(`${BASE}/home?utm_source=x&token=secret`, { waitUntil: "domcontentloaded", timeout: 240000 }); check(home.status() === 200 && pathOf(page) === "/overview" && !page.url().includes("token") && !page.url().includes("utm_source"), "guest: /home?utm_source&token redirects to /overview and the query string is not forwarded"); }
   const sm = await (await page.request.get(BASE + "/sitemap.xml")).text();
-  check([...sm.matchAll(/<loc>/g)].length === 2, "the sitemap lists only the two open pages");
+  check([...sm.matchAll(/<loc>/g)].length === 3 && /\/privacy</.test(sm) && /\/terms</.test(sm) && /\/overview</.test(sm), "the sitemap lists only the open pages (Overview, Privacy, Terms)");
   await page.goto(BASE + "/overview", { waitUntil: "domcontentloaded" }); await page.locator("h1").first().waitFor({ timeout: 120000 });
   const kb = await page.evaluate(async () => { const r = await fetch("/api/assistant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: "What is inflation?", context: {}, history: [] }) }); const j = await r.json(); return [r.status, j.modelUsed]; });
   check(kb[0] === 200 && kb[1] === "knowledge-base", `the assistant still answers a guest on the Overview through its guard (${kb.join(" ")})`);
@@ -324,7 +325,8 @@ const verifierCookies = async (ctx) => (await ctx.cookies()).filter((c) => /code
 const notes = [];
 async function fillSubmit(page, fields) {
   for (const [name, value] of Object.entries(fields)) await page.locator(`input[name="${name}"]`).fill(value);
-  await page.locator(PASSWORD_SUBMIT).click();
+  // /forgot-password has no password field, so its form is found by the e-mail field instead (the sign-in forms are found by the password field: Google has its own form).
+  await page.locator("password" in fields ? PASSWORD_SUBMIT : 'form:has(input[name="email"]) button[type="submit"]').click();
 }
 async function requestResetEmail(ctx, email = "member@peic.test") {
   const page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(String(e).slice(0, 160)));
@@ -376,11 +378,11 @@ const signupCalls = async () => (await (await fetch(`${MOCK_BASE}/__mock/redirec
 }
 { // 7a. sign-up (confirmation required): redirect to login with the notice, the destination remembered, the link then signs in and lands on the destination
   const ctx = await newCtx(); const page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(String(e).slice(0, 160)));
-  await page.goto(`${BASE}/signup?redirect=${encodeURIComponent("/pakistan-bond-yields")}`, { waitUntil: "domcontentloaded", timeout: 240000 }); await page.waitForTimeout(1200);
+  await page.goto(`${BASE}/signup?next=${encodeURIComponent("/pakistan-bond-yields")}`, { waitUntil: "domcontentloaded", timeout: 240000 }); await page.waitForTimeout(1200);
   await page.getByRole("checkbox", { name: /I confirm that I am 18 years of age or older/ }).check();
   await fillSubmit(page, { email: "new@peic.test", password: "a-long-password-1", confirmPassword: "a-long-password-1" });
   await page.waitForURL((u) => u.pathname === "/login", { timeout: 60000, waitUntil: "commit" }); await page.waitForTimeout(1500);
-  check(fullPath(page) === "/login?confirm=1&redirect=%2Fpakistan-bond-yields", "sign-up: redirects to /login?confirm=1 and keeps the requested destination");
+  check(fullPath(page) === "/login?confirm=1&next=%2Fpakistan-bond-yields", "sign-up: redirects to /login?confirm=1 and keeps the requested destination");
   {
     // Production has Confirm email OFF, so no confirmation e-mail is sent: the notice says the account exists and the member can sign in, and must not
     // tell anyone to wait for an e-mail (src/lib/i18n/translations/*.ts, auth.accountCreated).
@@ -437,7 +439,7 @@ const signupCalls = async () => (await (await fetch(`${MOCK_BASE}/__mock/redirec
   await page.screenshot({ path: `${OUT}/password_updated_notice.png` });
   check((await sessionCookies(ctx)).length === 0, "…and the reset session has ended (no session cookie): the member logs in with the new password");
   await page.goto(`${BASE}/budget`, { waitUntil: "domcontentloaded", timeout: 240000 }); await page.waitForTimeout(800);
-  check(pathOf(page) === "/login" && /redirect=%2Fbudget/.test(page.url()), "…and a protected page asks for that login (with the destination)");
+  check(pathOf(page) === "/login" && /next=%2Fbudget/.test(page.url()), "…and a protected page asks for that login (with the destination)");
   await ctx.close();
   const c2 = await newCtx(); const p2 = await c2.newPage();
   await p2.goto(`${BASE}/reset-password`, { waitUntil: "domcontentloaded", timeout: 240000 }); await p2.waitForTimeout(1200);

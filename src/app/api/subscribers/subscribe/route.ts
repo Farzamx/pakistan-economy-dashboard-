@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { requestSubscription } from "@/lib/notifications/subscribers";
 import { clientIp } from "@/lib/notifications/clientIp";
+import { requireMemberApi } from "@/lib/auth/requireMemberApi";
 
 // The subscription form's endpoint (members only: src/lib/accessPolicy.ts). The rate limits live inside the database function that records the request
 // (supabase/proposed/0060a), so they apply to every caller and are shared by all server instances.
@@ -14,6 +15,10 @@ const MAX_EMAIL_LENGTH = 254;
 const failure = (error: string, status: number) => NextResponse.json({ success: false, error }, { status });
 
 export async function POST(request: Request) {
+  // Second, independent members-only check (the proxy is the first): a signed-out caller must never reach the subscription code.
+  const refused = await requireMemberApi();
+  if (refused) return refused;
+
   let body: unknown;
   try {
     body = await request.json();

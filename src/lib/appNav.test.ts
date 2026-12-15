@@ -192,14 +192,13 @@ describe("access rules come from isProtectedPath, not the registry", () => {
     for (const id of ["calendar", "comparisons", "budget", "provincial-budget", "email-alerts"]) expect(isProtected(id), id).toBe(true);
   });
 
-  it("the Overview, the landing page and the public indicator pages are open; every workshop, tool and research destination needs a sign-in (G.20 + SEO Stage 2)", () => {
+  it("only the Overview, the landing page and the legal pages are open; every indicator, workshop, tool and research destination needs a sign-in (G.24)", () => {
     expect(isProtected("overview")).toBe(false);
-    expect(isProtected("ind-inflation-rate-pakistan")).toBe(false);
-    for (const id of ["decision-lab", "academy", "macro-intelligence", "gdp-sector-composition"]) {
+    for (const id of ["ind-inflation-rate-pakistan", "decision-lab", "academy", "macro-intelligence", "gdp-sector-composition"]) {
       expect(isProtected(id), id).toBe(true);
     }
     const open = allNavLinks().filter((l) => !isProtectedPath(hrefPath(l.href))).map((l) => hrefPath(l.href));
-    // open: the landing page (/home), the Overview and the public economic-information pages, nothing else
+    // open: the landing page (/home), the Overview and the legal pages, nothing else
     for (const p of open) expect(["/home", "/overview", ...PUBLIC_CONTENT_PATHS], p).toContain(p);
   });
 });

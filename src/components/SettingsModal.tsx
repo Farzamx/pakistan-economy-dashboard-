@@ -265,7 +265,7 @@ export default function SettingsModal({ open, onClose }: Props) {
                 ) : (
                   <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-raised)] px-4 py-3">
                     <p className="text-xs text-[var(--text-muted)]">
-                      <Link href="/login?redirect=/settings/preferences" onClick={onClose} className="text-neon-blue hover:underline">
+                      <Link href="/login?next=/settings/preferences" onClick={onClose} className="text-neon-blue hover:underline">
                         {t("settings.loginLink")}
                       </Link>{" "}
                       {t("settings.preferencesGuest")}

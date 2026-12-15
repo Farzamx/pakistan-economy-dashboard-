@@ -1,6 +1,6 @@
 "use client";
 
-// Shown on /login and /signup when a guest was sent here because they asked for a protected page (the URL carries ?redirect=<that page>): says plainly that
+// Shown on /login and /signup when a guest was sent here because they asked for a protected page (the URL carries ?next=<that page>): says plainly that
 // signing in is required and which section they asked for. Nothing is shown for a plain visit to /login.
 
 import { useLanguage } from "@/components/LanguageProvider";

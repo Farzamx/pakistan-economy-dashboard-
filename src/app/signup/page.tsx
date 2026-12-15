@@ -5,7 +5,7 @@ import AuthShell from "@/components/auth/AuthShell";
 import LoginRequiredNotice from "@/components/auth/LoginRequiredNotice";
 import SignUpForm from "@/components/auth/SignUpForm";
 import { T } from "@/components/T";
-import { requiresLogin, safeRedirectPath } from "@/lib/accessPolicy";
+import { authUrlFor, destinationParam, requiresLogin, safeRedirectPath } from "@/lib/accessPolicy";
 import { GOOGLE_AGE_ACK_REQUIRED } from "@/lib/googleAuth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 interface PageProps {
-  searchParams: Promise<{ redirect?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; redirect?: string; error?: string }>;
 }
 
 export default async function SignUpPage({ searchParams }: PageProps) {
@@ -24,9 +24,10 @@ export default async function SignUpPage({ searchParams }: PageProps) {
   // back out (e.g. reached via Back button after logging in) rather than
   // showing the signup form again.
   const params = await searchParams;
-  const redirectTo = safeRedirectPath(params.redirect);
-  const loginRequired = params.redirect !== undefined && requiresLogin(redirectTo);
-  const toLogin = params.redirect !== undefined ? `/login?redirect=${encodeURIComponent(redirectTo)}` : "/login";
+  const requestedDestination = destinationParam(params);
+  const redirectTo = safeRedirectPath(requestedDestination);
+  const loginRequired = requestedDestination !== undefined && requiresLogin(redirectTo);
+  const toLogin = authUrlFor("/login", requestedDestination);
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (user) redirect(redirectTo);

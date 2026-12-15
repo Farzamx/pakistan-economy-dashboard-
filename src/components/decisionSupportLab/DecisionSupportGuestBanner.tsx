@@ -23,13 +23,13 @@ export default function DecisionSupportGuestBanner() {
       </div>
       <div className="flex shrink-0 gap-2.5">
         <Link
-          href="/login?redirect=/decision-support-lab"
+          href="/login?next=/decision-support-lab"
           className="rounded-lg border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-medium text-white/80 transition-colors hover:border-neon-blue light:text-slate-700"
         >
           <T tKey="common.login" />
         </Link>
         <Link
-          href="/signup?redirect=/decision-support-lab"
+          href="/signup?next=/decision-support-lab"
           className="rounded-lg bg-neon-blue px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
         >
           <T tKey="common.signup" />

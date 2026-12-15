@@ -10,6 +10,8 @@ const { rpc, sendEmail, deferred } = vi.hoisted(() => ({ rpc: vi.fn(), sendEmail
 
 vi.mock("@/lib/supabase/publicDataClient", () => ({ createPublicDataClient: () => ({ rpc }) }));
 vi.mock("@/lib/email/resend", () => ({ sendEmail }));
+// The handler's own members-only check (G.24) is covered in src/lib/memberHandlerRefusal.test.ts; here the caller is a signed-in member.
+vi.mock("@/lib/auth/requireMemberApi", () => ({ requireMemberApi: async () => null }));
 vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: (fn: () => unknown) => void deferred.push(fn) }));
 
 import { POST as subscribe } from "@/app/api/subscribers/subscribe/route";

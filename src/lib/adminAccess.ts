@@ -54,7 +54,7 @@ export function decideAdminAccess(user: AdminCandidate | null | undefined, admin
 }
 
 /**
- * Call first in an administrator page. Returns only for the confirmed administrator; otherwise it redirects a guest to /login?redirect=<path> or throws the
+ * Call first in an administrator page. Returns only for the confirmed administrator; otherwise it redirects a guest to /login?next=<path> or throws the
  * ordinary not-found. `path` is the page's own path (for the return trip after signing in). Returns the administrator's own e-mail address, which a page may
  * show to that administrator (never the id).
  */

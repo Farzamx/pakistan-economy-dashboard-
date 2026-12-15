@@ -10,7 +10,7 @@ import { PUBLIC_FILE_PATHS } from "./routeInventory";
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const page = (p: string) => fs.readFileSync(path.join(ROOT, "src", "app", p === "/" ? "" : p.slice(1), "page.tsx"), "utf8");
-const PUBLIC_PAGES = [...PUBLIC_CONTENT_PATHS, "/overview", "/"].filter((p) => p !== "/site-map" || true);
+const PUBLIC_PAGES = [...PUBLIC_CONTENT_PATHS, "/overview"]; // "/" and "/home" redirect to the Overview since G.25
 
 describe("social preview image", () => {
   const file = path.join(ROOT, "public", "og", "peic-share.png");
@@ -27,9 +27,12 @@ describe("social preview image", () => {
     expect(SOCIAL_IMAGES[0].alt.length).toBeGreaterThan(10);
   });
 
-  it("the proxy matcher leaves .png alone, so link-preview crawlers can fetch it without a session", () => {
+  it("the proxy matcher leaves exactly the share image alone (and nothing else), so link-preview crawlers can fetch it without a session", () => {
     const src = fs.readFileSync(path.join(ROOT, "src", "proxy.ts"), "utf8");
-    expect(src).toMatch(/\(\?:svg\|png\|jpg/);
+    // the matcher string in proxy.ts is a TS string literal, so its regex backslash is written as two characters
+    expect(src).toContain("og/peic-share\\\\.png$");
+    // G.25: no blanket image-extension exemption any more
+    expect(src).not.toMatch(/\(\?:svg\|png\|jpg/);
   });
 
   it("is named in the Open Graph and Twitter metadata of the layout and of every public page", () => {

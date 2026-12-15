@@ -9,7 +9,7 @@ GA4 records the full page URL (`page_location`, wire parameter `dl`) and the ful
 | URL | What it carries |
 |---|---|
 | `/subscriptions/manage?token=…` | the e-mail unsubscribe token (link in every alert e-mail) |
-| `/login?redirect=%2Fsubscriptions%2Fmanage%3Ftoken%3D…` | the same token, after a guest follows the link and is sent to sign in |
+| `/login?next=%2Fsubscriptions%2Fmanage%3Ftoken%3D…` | the same token, after a guest follows the link and is sent to sign in |
 | `/auth/callback?code=…`, `/reset-password` flows | sign-in and recovery codes or messages |
 | any page with `?utm_…` | campaign tags (not secret, but removed too, see below) |
 
@@ -52,7 +52,7 @@ Leave **"Site search"** as it is: no PEIC URL uses its default query parameters 
 | Test | What it proves |
 |---|---|
 | `src/lib/analytics/pageLocation.test.ts` (unit) | URL helpers; the bootstrap rejects non-GA4 IDs; the bootstrap never reads the full URL; run in a sandbox with a token in the URL and referrer, GA's queue holds no token, `?` or `#`; `*_path` event parameters are cut; the guard cleans `dl`/`dr`/own-site URLs on all four transports (URL and batched body), covers all four Google hosts, drops unreadable bodies and leaves every other request byte-identical; only `PrivacyGoogleAnalytics.tsx` loads GA |
-| `scratchpad ga_privacy.mjs` (browser, isolated build, fake ID `G-PEICE2ETEST`, all hits aborted): 14 checks | guest opening the unsubscribe link (redirected to `/login?redirect=…token…`); landing with `?utm_source&token#frag`, then client navigation; `pushState` adding `?token=`; signed-in member opening `/subscriptions/manage?token=…`. The dataLayer and every captured hit (`dl`, `dr`, batched bodies) contain no token, query or fragment. Page views still flow, with sanitised referrers |
+| `scratchpad ga_privacy.mjs` (browser, isolated build, fake ID `G-PEICE2ETEST`, all hits aborted): 14 checks | guest opening the unsubscribe link (redirected to `/login?next=…token…`); landing with `?utm_source&token#frag`, then client navigation; `pushState` adding `?token=`; signed-in member opening `/subscriptions/manage?token=…`. The dataLayer and every captured hit (`dl`, `dr`, batched bodies) contain no token, query or fragment. Page views still flow, with sanitised referrers |
 | `scratchpad ga_realcontainer.mjs` (browser, the **Production property's public container**, every hit aborted) | `pushState` with a token, `replaceState` with a query, a link click, a hash change. **Before the guard: LEAK.** After: **no token, query or fragment in any request**, and 6 page-view requests still sent (and aborted) |
 
 All of these pass. Aborted means the request was recorded and then stopped in the browser, so nothing was sent to any GA property.
@@ -61,7 +61,7 @@ All of these pass. Aborted means the request was recorded and then stopped in th
 
 1. In Chrome, install Google's **Tag Assistant** extension, or open the page with `?debug_mode=true`. The page ignores that parameter, but Tag Assistant can also enable debug mode for you.
 2. In GA4, open **Admin → DebugView**, and select the device that appears.
-3. Open `https://www.pakeconintel.com/subscriptions/manage?token=TEST123#x` in that browser. A guest is sent to `/login?redirect=…`.
+3. Open `https://www.pakeconintel.com/subscriptions/manage?token=TEST123#x` in that browser. A guest is sent to `/login?next=…`.
 4. In DebugView, click the `page_view` event and check its parameters:
    - `page_location` must be `https://www.pakeconintel.com/login`;
    - `page_referrer` must be empty or origin + path;

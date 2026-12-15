@@ -1,13 +1,13 @@
 // The platform's access policy. This file is the single source of truth for "who may open what".
 //
-// Owner policy (G.20, replacing the G.14 Overview-only policy):
-//   - The navigation is complete for everyone. Nothing is hidden from a visitor because they are signed out.
-//   - A small set of pages is open to guests: the Overview, the marketing landing page, and the sign-in pages themselves; and (SEO Stage 2, 27 Nov 2026)
-//     the explicit list of public economic-information pages in PUBLIC_CONTENT_PATHS. Tools, workshops, downloads, the Decision Support Lab, the
-//     AI assistant's pages, account and admin pages stay members-only.
+// Owner policy (G.24, "authenticated access enforcement", 13 Dec 2026; it replaces the SEO Stage 2 list of public indicator pages that G.20 kept):
+//   - The navigation is complete for everyone. Nothing is hidden because a visitor is signed out.
+//   - Open to guests (G.25, owner decision 13 Dec 2026): the Overview is the ONLY public content page. "/" and "/home" (the old marketing landing page) are not
+//     pages any more: the policy answers them with a redirect to /overview. Also open: the sign-in pages themselves and the two legal pages (/privacy, /terms:
+//     linked from every footer and required by Google's OAuth consent screen). NOTHING ELSE: no indicator, market, rate, price, debt, trade, calendar, news, research, dataset, tool, workshop, trust or site-map page.
 //   - EVERY other page, workshop, indicator, tool and dataset needs a signed-in account. A guest who asks for one (a click or a typed URL) gets the sign-in
-//     experience, and after signing in is returned to the page they asked for.
-//   - Being signed in is the only entitlement the product has. There is no paid tier, plan or role in the database or the code (admin pages additionally
+//     experience, and after signing in is returned to the page they asked for (`/login?next=<that page>`).
+//   - Being signed in is the only entitlement the product has. There is no paid tier, plan or role in the database or the code (admin pages
 //     additionally require a confirmed e-mail and the server-side ADMIN_USER_ID: src/lib/adminAccess.ts, which this file does not change).
 //
 // DEFAULT: LOGIN REQUIRED. A request that matches none of the explicit rules below needs a session. A page or API route added later is therefore protected
@@ -32,75 +32,25 @@ export const PRIMARY_PUBLIC_PATH = "/overview";
 export const LOGIN_PATH = "/login";
 
 /**
- * Pages open to guests, as exact paths: the Overview, and the marketing landing page ("/" and its identical alias "/home", whose canonical URL is "/").
- * These are also the only pages the sitemap lists.
+ * Content pages open to guests, as exact paths: the Overview and nothing else (G.25). The legal pages are listed in PUBLIC_CONTENT_PATHS below. These are
+ * also the only pages the sitemap lists.
  */
-export const PUBLIC_PAGE_PATHS: readonly string[] = [PRIMARY_PUBLIC_PATH, "/", "/home"];
+export const PUBLIC_PAGE_PATHS: readonly string[] = [PRIMARY_PUBLIC_PATH];
 
 /**
- * Public economic-information pages (owner decision, SEO Stage 2 "Option A", 27 Nov 2026; inventory: docs/seo-stage1-audit.md section 4 and
- * docs/seo-implementation.md). An EXPLICIT allow-list of exact paths: indicator, market-data, government-debt and the HTML site map. Each page renders only
- * public economic data and explanations: no account, profile, saved calculation, AI assistant or download is reachable from it without a session
- * (downloads and data APIs stay members-only below). Everything not listed here keeps the default: login required. Googlebot and any signed-out visitor
- * are treated identically (there is no crawler-specific rule anywhere in this file).
+ * "/" and its alias "/home" used to render a marketing landing page. They are redirected (307, query string dropped) to the Overview, for guests and members
+ * alike, before any page renders and before Supabase is asked anything. The query string is dropped on purpose: nothing on the Overview reads one, and a
+ * stray `code=`, `token=` or `error=` that an auth provider appended to the site root must not be forwarded to another page.
  */
-export const PUBLIC_CONTENT_PATHS: readonly string[] = [
-  "/site-map",
-  // Trust pages linked from the public landing page (pre-deployment fixes, 30 Nov 2026): marketing-layout pages with no account, profile or
-  // session code (checked by test).
-  "/about",
-  "/methodology",
-  "/contact",
-  // Legal pages (Privacy Policy, Terms of Service): linked from every public footer and required by Google's OAuth consent screen, so they must never sit
-  // behind sign-in.
-  "/privacy",
-  "/terms",
-  // Markets and interest rates
-  "/pakistan-interest-rate",
-  "/pakistan-kibor-rates",
-  "/pakistan-t-bill-rates",
-  "/pakistan-bond-yields",
-  // Public finance
-  "/pakistan-government-debt",
-  "/pakistan-fiscal-deficit",
-  "/pakistan-external-debt",
-  // Prices
-  "/inflation-rate-pakistan",
-  "/pakistan-core-inflation",
-  "/pakistan-food-inflation",
-  "/pakistan-wholesale-inflation",
-  "/weekly-inflation-pakistan",
-  // Growth, money and credit
-  "/gdp-growth-pakistan",
-  "/pakistan-lsm-growth",
-  "/pakistan-money-supply",
-  "/pakistan-private-credit-growth",
-  "/pakistan-bank-reserves",
-  // External sector
-  "/foreign-exchange-reserves-pakistan",
-  "/current-account-deficit-pakistan",
-  "/pakistan-trade-deficit",
-  "/pakistan-exports",
-  "/pakistan-imports",
-  "/pakistan-remittances",
-  "/fdi-in-pakistan",
-  // Exchange rates
-  "/usd-pkr-exchange-rate",
-  "/eur-to-pkr-exchange-rate",
-  "/gbp-to-pkr-exchange-rate",
-  "/sar-to-pkr-exchange-rate",
-  "/pakistan-real-effective-exchange-rate",
-  // Commodities
-  "/gold-price-pakistan",
-  "/silver-price-pakistan",
-  "/wti-crude-oil-price",
-  "/brent-crude-oil-price",
-  "/natural-gas-price",
-  // Global benchmarks
-  "/us-dollar-index",
-  "/us-10-year-treasury-yield",
-  "/fed-funds-rate",
-];
+export const ROOT_REDIRECT_PATHS: readonly string[] = ["/", "/home"];
+export const ROOT_REDIRECT_TARGET: string = PRIMARY_PUBLIC_PATH;
+
+/**
+ * The legal pages: the only pages besides the Overview and the landing page that a guest may open (G.24; before it this list also held 37 indicator and market
+ * pages, /site-map and the trust pages from SEO Stage 2, which now need a sign-in). An EXPLICIT allow-list of exact paths. Googlebot and any signed-out visitor are treated identically
+ * (there is no crawler-specific rule anywhere in this file). The name is kept for the tests and the sitemap that already import it.
+ */
+export const PUBLIC_CONTENT_PATHS: readonly string[] = ["/privacy", "/terms"];
 
 /**
  * Public pages that were deliberately removed. They answer 404 to everyone (no sign-in redirect, no redirect to another page), so search engines see
@@ -116,6 +66,21 @@ export const AUTH_PAGE_PATHS: readonly string[] = ["/login", "/signup", "/forgot
 
 /** Account route handler: the link Supabase emails for sign-up confirmation and password reset, which sets the session. */
 const AUTH_ROUTE_EXACT: readonly string[] = ["/auth/callback"];
+
+/**
+ * The public static files the proxy matcher skips (src/proxy.ts `config.matcher`), as the paths a browser requests. They are public by design (icons, the share image,
+ * the OAuth-consent logos) and never reach decideAccess(); the list exists so a test can keep the matcher and the policy equal. Any other file under public/ goes
+ * through the proxy and needs a session (the research datasets) or is a 404 (G.25: the matcher no longer skips "anything with an image extension").
+ */
+export const PUBLIC_STATIC_FILES: readonly string[] = [
+  "/favicon.ico",
+  "/icon.svg",
+  "/icon.png",
+  "/apple-icon.png",
+  "/og/peic-share.png",
+  "/brand/google-oauth/peic-google-oauth-logo-120.png",
+  "/brand/google-oauth/peic-google-oauth-logo.svg",
+];
 
 /** Framework and metadata files every page needs. Static assets with an image extension are also excluded from the proxy by its matcher. */
 const SYSTEM_EXACT: readonly string[] = ["/robots.txt", "/sitemap.xml", "/favicon.ico", "/icon.svg", "/icon.png", "/apple-icon.png"];
@@ -137,6 +102,8 @@ export type AllowKind = "public-page" | "auth" | "system" | "server-to-server" |
 export type MembersSurface = "page" | "api";
 
 export type AccessDecision =
+  /** "/" and "/home" (ROOT_REDIRECT_PATHS): answered by the proxy with a redirect to `to` (always an on-site path). */
+  | { action: "redirect"; to: string }
   /** No session is needed. `session` says whether the proxy should still refresh the visitor's session cookie (pages: yes; machine routes: no). */
   | { action: "allow"; kind: AllowKind; session: "refresh" | "skip" }
   /** A signed-in visitor is required. */
@@ -175,6 +142,7 @@ export function decideAccess(pathname: string): AccessDecision {
   if (p === null) return { action: "not-found" };
   if (REMOVED_PAGE_PATHS.includes(p)) return { action: "not-found" };
 
+  if (ROOT_REDIRECT_PATHS.includes(p)) return { action: "redirect", to: ROOT_REDIRECT_TARGET };
   if (isOpenPage(p)) return { action: "allow", kind: "public-page", session: "refresh" };
   if (AUTH_PAGE_PATHS.includes(p)) return { action: "allow", kind: "auth", session: "refresh" };
   if (AUTH_ROUTE_EXACT.includes(p)) return { action: "allow", kind: "auth", session: "skip" };
@@ -247,7 +215,24 @@ export function safeRedirectPath(raw: unknown, fallback: string = PRIMARY_PUBLIC
 /** Short-lived cookie that remembers the page a new member was trying to open while they confirm their e-mail address (see auth/actions.ts and auth/callback). */
 export const AFTER_AUTH_COOKIE = "peic_after_auth";
 
-/** The sign-in URL for a page a guest asked for: `/login?redirect=<that page, query included>`. */
+/** The query parameter that carries "where to go after signing in". `redirect` is the name used before G.24; it is still READ (e-mails, bookmarks, old tabs). */
+export const NEXT_PARAM = "next";
+export const LEGACY_REDIRECT_PARAM = "redirect";
+
+/** The raw destination a sign-in page's query carries: `next`, else the legacy `redirect`; undefined when neither is present. Always pass the result to safeRedirectPath(). */
+export function destinationParam(params: { next?: unknown; redirect?: unknown }): unknown {
+  return params.next !== undefined ? params.next : params.redirect;
+}
+
+/** `/login?next=<destination>` or `/signup?next=<destination>`, the destination first reduced to a safe on-site path. With no destination: the bare page. */
+export function authUrlFor(page: typeof LOGIN_PATH | "/signup", destination?: unknown): string {
+  if (destination === undefined) return page;
+  return `${page}?${NEXT_PARAM}=${encodeURIComponent(safeRedirectPath(destination))}`;
+}
+
+/** The sign-in URL for a page a guest asked for: `/login?next=<that page, query included>`. A page that cannot be a destination (a sign-in page) gives the bare /login. */
 export function loginUrlFor(pathname: string, search: string = ""): string {
-  return `${LOGIN_PATH}?redirect=${encodeURIComponent(`${pathname}${search}`)}`;
+  const requested = `${pathname}${search}`;
+  const safe = safeRedirectPath(requested, "");
+  return safe === "" ? LOGIN_PATH : `${LOGIN_PATH}?${NEXT_PARAM}=${encodeURIComponent(safe)}`;
 }

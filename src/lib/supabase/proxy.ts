@@ -10,7 +10,7 @@
 //   1. Refresh the Supabase session cookie (auth.getUser() does this as a
 //      side effect) — without this, a signed-in user's session silently
 //      expires because nothing else in the request lifecycle refreshes it.
-//   2. For a request the policy says needs a signed-in user: send a signed-out visitor to /login?redirect=<where they were going> (a page), or
+//   2. For a request the policy says needs a signed-in user: send a signed-out visitor to /login?next=<where they were going> (a page), or
 //      answer 401 (an API route, file or feed). This is the server-side enforcement for direct URL visits, deep links, bookmarks and data requests;
 //      the navigation's GuestAccessModal handles the common case (clicking a link) without ever reaching here.
 //
@@ -36,6 +36,18 @@ export const hasAuthCookie = (request: NextRequest): boolean => request.cookies.
 
 /** Closed responses must never be cached as if they were content. */
 const NO_STORE = { "cache-control": "no-store" };
+
+/**
+ * A members-only response that IS served (the visitor is signed in). The proxy already decides before any cache is read, so a guest can never be handed a cached
+ * copy by this app's own CDN; this header closes the remaining gaps: a shared cache between the visitor and the app (an office or school proxy, a CDN in front of
+ * the app) must not keep a members-only page or file, and the browser must not show it again from its cache or the back/forward cache after the member signs
+ * out. (A `Vary: Cookie` header is NOT added: Next.js replaces `vary` with its own value, verified in the isolated build, so it would be a promise the response does
+ * not keep; `private, no-store` is what protects.) Public pages (the Overview and the legal pages) keep their normal caching; "/" and "/home" are no-store redirects (G.25).
+ */
+function markPrivate(response: NextResponse): NextResponse {
+  response.headers.set("cache-control", "private, no-store, max-age=0");
+  return response;
+}
 
 function refuse(request: NextRequest, surface: MembersSurface): NextResponse {
   if (surface === "page") {
@@ -84,5 +96,5 @@ export async function updateSession(request: NextRequest, rule: SessionRule = { 
 
   if (!user && rule.mode === "require") return refuse(request, rule.surface);
 
-  return response;
+  return rule.mode === "require" ? markPrivate(response) : response;
 }

@@ -40,9 +40,13 @@ describe("canonical URLs", () => {
     }
   });
 
-  it("the home page and the Overview declare theirs", () => {
-    expect(pageSource("/")).toMatch(/alternates: \{ canonical: SITE_URL \}/);
+  it("the Overview declares its own canonical; the site root and /home are server redirects to it (G.25) and declare no metadata of their own", () => {
     expect(pageSource("/overview")).toMatch(/alternates: \{ canonical: OVERVIEW_URL \}/);
+    for (const p of ["/", "/home"]) {
+      const src = pageSource(p);
+      expect(src, p).toContain('redirect("/overview")');
+      expect(src, p).not.toMatch(/export const metadata|LandingPage|revalidate/);
+    }
   });
 
   it("titles of the public pages are unique", () => {
@@ -75,13 +79,13 @@ describe("the published sitemap", () => {
 });
 
 describe("consolidation redirects", () => {
-  it("are single-hop 301s to public pages, and the old pages no longer exist", async () => {
+  it("are single-hop 301s to pages that exist (members-only since G.24: the guest is then sent to sign in), and the old pages no longer exist", async () => {
     const all = await nextConfig.redirects!();
     for (const [from, to] of Object.entries(SEO_REDIRECTS)) {
       const r = all.find((x) => x.source === from);
       expect(r, from).toMatchObject({ destination: to, statusCode: 301 });
       expect(SEO_REDIRECTS[to], `${to} must not redirect again`).toBeUndefined();
-      expect(decideAccess(to).action, to).toBe("allow");
+      expect(decideAccess(to).action, to).not.toBe("not-found"); // a real page: behind the sign-in, or one of the open pages (e.g. the Overview), never a 404
       expect(fs.existsSync(path.join(APP, from.slice(1), "page.tsx")), `${from} page file`).toBe(false);
     }
   });
@@ -98,15 +102,11 @@ describe("consolidation redirects", () => {
 });
 
 describe("navigation", () => {
-  it("every item in the Indicators menu is a public page (the menu advertises nothing a guest cannot open)", () => {
+  it("every item in the Indicators menu needs a sign-in (G.24), so a guest who clicks one is shown the sign-in dialog and never a half-open page", () => {
     for (const g of INDICATOR_GROUPS) {
       for (const item of g.items) {
         if (item.kind !== "link") continue;
-        if (item.href.startsWith("/budget") || item.href.startsWith("/comparisons")) {
-          expect(requiresLogin(item.href), item.href).toBe(true); // explainer links that stay members-only are flagged so the UI shows the sign-in dialog
-          continue;
-        }
-        expect(requiresLogin(item.href), item.href).toBe(false);
+        expect(requiresLogin(item.href), item.href).toBe(true);
       }
     }
   });

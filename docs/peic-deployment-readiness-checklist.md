@@ -57,7 +57,7 @@ Run against `https://www.pakeconintel.com` as a guest (no cookie):
 | `/` | server HTML contains the five ticker values and no `0.00%` |
 | JavaScript off: `/`, `/overview`, any indicator page | real content visible, no grey skeleton |
 | `/no-such-page`, `/pakistan-stock-market`, `/kse-100-index`, `/pak-etf` | 404 (not a login redirect) |
-| `/budget`, `/decision-support-lab`, `/admin/system-health` | 307 to `/login?redirect=...` |
+| `/budget`, `/decision-support-lab`, `/admin/system-health` | 307 to `/login?next=...` |
 | `/api/datasets/sbp-policy-rate`, `/api/admin/health`, a research-dataset file | 401 with `{"error":"login_required"}` |
 | An indicator page's `Cache-Control` | `s-maxage=3600` (not a year) |
 | Share `/` and one indicator page in a link-preview checker | the PEIC card appears |

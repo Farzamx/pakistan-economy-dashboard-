@@ -93,7 +93,7 @@ describe("the 'account created' notice after sign-up (/login?confirm=1)", () => 
     const page = fs.readFileSync(path.resolve(__dirname, "..", "..", "app", "login", "page.tsx"), "utf8");
     expect(page).toContain('const confirmed = params.confirm === "1";');
     const actions = fs.readFileSync(path.resolve(__dirname, "..", "..", "app", "auth", "actions.ts"), "utf8");
-    expect(actions).toContain("redirect(`/login?confirm=1&redirect=${encodeURIComponent(destination)}`);");
+    expect(actions).toContain("redirect(`/login?confirm=1&next=${encodeURIComponent(destination)}`);");
   });
 });
 
@@ -114,7 +114,7 @@ describe("the login page chooses the notice only from exact values", () => {
   });
 
   it("keeps the validated return destination", () => {
-    expect(src).toContain("safeRedirectPath(params.redirect)");
+    expect(src).toContain("safeRedirectPath(requestedDestination)");
   });
 });
 

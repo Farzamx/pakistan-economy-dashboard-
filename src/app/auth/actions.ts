@@ -126,7 +126,7 @@ export async function signUp(_prevState: AuthActionResult, formData: FormData): 
 
   const jar = await cookies();
   jar.set(AFTER_AUTH_COOKIE, destination, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 });
-  redirect(`/login?confirm=1&redirect=${encodeURIComponent(destination)}`);
+  redirect(`/login?confirm=1&next=${encodeURIComponent(destination)}`);
 }
 
 export async function requestPasswordReset(_prevState: AuthActionResult, formData: FormData): Promise<AuthActionResult> {
