@@ -41,6 +41,7 @@ export const SHARED_CACHEABLE_PAGES: readonly string[] = [
   "/comparisons/gdp-sector-composition",
   "/contact",
   "/current-account-deficit-pakistan",
+  "/debt-tracker",
   "/download-datasets",
   "/economic-calendar",
   "/economic-calendar/archive",
@@ -96,6 +97,8 @@ export const SHARED_CACHEABLE_PAGES: readonly string[] = [
 /** Route handlers that return a member's data or act for a member: always rendered per request and never cached (the proxy also sets private, no-store). */
 export const MEMBER_ONLY_HANDLER_FILES: readonly string[] = [
   "src/app/api/comparisons/series/route.ts",
+  "src/app/api/debt/history/route.ts",
+  "src/app/api/debt/overview/route.ts",
   "src/app/api/datasets/[id]/route.ts",
   "src/app/api/subscribers/subscribe/route.ts",
   "src/app/economic-calendar/feed.ics/route.ts",

@@ -1,0 +1,178 @@
+// The Debt Tracker's source inventory (D1): every metric shown, its official definition, source, frequency, unit, period and how it is updated.
+// Rendered in the page's "Official sources" panel and reproduced in PEIC_PAKISTAN_PUBLIC_DEBT_TRACKER_REPORT.md. "Publication date" is given only where
+// the source itself states it; otherwise the retrieval date is the earliest date PEIC can vouch for.
+
+export type Confidence = "verified" | "partially verified" | "unavailable";
+
+export interface InventoryRow {
+  metric: string;
+  definition: string;
+  source: string;
+  url: string;
+  frequency: string;
+  unit: string;
+  period: string;
+  publication: string;
+  availability: string;
+  update: string;
+  confidence: Confidence;
+}
+
+export const SOURCE_INVENTORY: readonly InventoryRow[] = [
+  {
+    metric: "Gross public debt (headline) and its parts: domestic, external excl. IMF, IMF",
+    definition: "SBP rows I, II, III and A (= I+II+III) of Pakistan's Debt and Liabilities Summary",
+    source: "State Bank of Pakistan",
+    url: "https://easydata.sbp.org.pk/ (dataset TS_GP_BAM_PKDLP_Q); https://www.sbp.org.pk/assets/document/Summary.pdf",
+    frequency: "Quarterly (end of quarter); June 2009, then June 2010 onward",
+    unit: "PKR billion",
+    period: "Jun 2009 – Sep 2026 (Sep 2026 provisional)",
+    publication: "Not stated in the files; retrieved 27 Nov 2026",
+    availability: "API (EasyData, key required) and PDF",
+    update: "Manual, scripted: scripts/fetchGovernmentDebtSources.ts then scripts/buildGovernmentDebt.ts (hash-checked)",
+    confidence: "verified",
+  },
+  {
+    metric: "FRDLA total debt of the government; government deposits",
+    definition: "Gross public debt less federal and provincial deposits with the banking system (FRDLA 2005, as amended)",
+    source: "State Bank of Pakistan",
+    url: "https://www.sbp.org.pk/assets/document/Summary.pdf",
+    frequency: "Quarterly",
+    unit: "PKR billion",
+    period: "Jun 2009 – Sep 2026",
+    publication: "Not stated; retrieved 27 Nov 2026",
+    availability: "API and PDF",
+    update: "As above",
+    confidence: "verified",
+  },
+  {
+    metric: "Debt-to-GDP (gross public, FRDLA, domestic)",
+    definition: "End-June stock ÷ nominal GDP at market prices for the fiscal year (PBS revised estimate)",
+    source: "State Bank of Pakistan; Ministry of Finance (own GDP vintage, kept separate)",
+    url: "https://easydata.sbp.org.pk/; https://finance.gov.pk/dpco/Annual_Debt_Review_FY26.pdf",
+    frequency: "Annual (fiscal-year end)",
+    unit: "Percent of GDP",
+    period: "FY09 – FY26 (SBP); FY24 – FY26 (MoF)",
+    publication: "Not stated; retrieved 27 Nov 2026",
+    availability: "API (SBP); PDF (MoF)",
+    update: "As above",
+    confidence: "verified",
+  },
+  {
+    metric: "Domestic debt by instrument",
+    definition: "PIBs, Sukuk/Bai-Muajjal, T-bills, NSS/prize bonds, SBP SDR on-lending, domestic FC loans, NPC/other",
+    source: "Ministry of Finance, Annual Debt Review FY-26 (data: SBP)",
+    url: "https://finance.gov.pk/dpco/Annual_Debt_Review_FY26.pdf",
+    frequency: "Annual (in this release)",
+    unit: "PKR billion",
+    period: "End-June 2024, 2025, 2026",
+    publication: "Not stated in the PDF; retrieved 27 Nov 2026",
+    availability: "PDF only (parsed by scripts/buildDebtTracker.ts; layout checks stop the build if it changes)",
+    update: "Manual, scripted, on each new annual review",
+    confidence: "verified",
+  },
+  {
+    metric: "External public debt by creditor (IMF included)",
+    definition: "Multilateral, bilateral loans, bilateral deposits, Eurobonds/Sukuk, commercial, NPC/other, IMF",
+    source: "Ministry of Finance, Annual Debt Review FY-26 (data: EAD and SBP)",
+    url: "https://finance.gov.pk/dpco/Annual_Debt_Review_FY26.pdf",
+    frequency: "Annual (in this release)",
+    unit: "USD million",
+    period: "End-June 2024, 2025, 2026",
+    publication: "Not stated; retrieved 27 Nov 2026",
+    availability: "PDF only",
+    update: "Manual, scripted",
+    confidence: "verified",
+  },
+  {
+    metric: "Federal interest expense; primary balance; fiscal deficit; net federal revenue",
+    definition: "Federal government fiscal operations as summarised in the review",
+    source: "Ministry of Finance, Annual Debt Review FY-26",
+    url: "https://finance.gov.pk/dpco/Annual_Debt_Review_FY26.pdf",
+    frequency: "Annual (fiscal year)",
+    unit: "PKR billion",
+    period: "FY24 – FY26 (net federal revenue: FY26 only)",
+    publication: "Not stated; retrieved 27 Nov 2026",
+    availability: "PDF only",
+    update: "Manual, scripted",
+    confidence: "verified",
+  },
+  {
+    metric: "External public debt servicing (principal, interest)",
+    definition: "Repayments (B) and interest servicing (C) on external public debt, including IMF balance-of-payments flows",
+    source: "Ministry of Finance, Annual Debt Review FY-26 (Finance Division, SBP, EAD)",
+    url: "https://finance.gov.pk/dpco/Annual_Debt_Review_FY26.pdf",
+    frequency: "Annual",
+    unit: "USD million",
+    period: "FY24 – FY26",
+    publication: "Not stated; retrieved 27 Nov 2026",
+    availability: "PDF only",
+    update: "Manual, scripted",
+    confidence: "verified",
+  },
+  {
+    metric: "Domestic principal repayments as 'debt servicing'",
+    definition: "Gross domestic repayments are mostly T-bill rollovers (PKR 28,270 bn in FY26) and are not a meaningful servicing burden; no official domestic debt-service series is used",
+    source: "—",
+    url: "—",
+    frequency: "—",
+    unit: "—",
+    period: "—",
+    publication: "—",
+    availability: "Not used",
+    update: "—",
+    confidence: "unavailable",
+  },
+  {
+    metric: "Government guarantees (contingent liabilities, excluded from public debt)",
+    definition: "Outstanding guarantees, domestic and foreign currency",
+    source: "Ministry of Finance, Annual Debt Review FY-26",
+    url: "https://finance.gov.pk/dpco/Annual_Debt_Review_FY26.pdf",
+    frequency: "Annual",
+    unit: "PKR billion",
+    period: "End-June 2024 – 2026",
+    publication: "Not stated; retrieved 27 Nov 2026",
+    availability: "PDF only",
+    update: "Manual, scripted",
+    confidence: "verified",
+  },
+  {
+    metric: "PKR per USD for conversions",
+    definition: "SBP's 'US Dollar, last day average exchange rates' printed under the debt summary for each quarter",
+    source: "State Bank of Pakistan",
+    url: "https://www.sbp.org.pk/assets/document/Summary.pdf",
+    frequency: "Quarterly (latest five quarters)",
+    unit: "PKR per USD",
+    period: "Sep 2025 – Sep 2026",
+    publication: "Not stated; retrieved 27 Nov 2026",
+    availability: "PDF",
+    update: "With each Summary.pdf",
+    confidence: "verified",
+  },
+  {
+    metric: "Population (for debt per person)",
+    definition: "7th Population and Housing Census 2023, four provinces and ICT (excludes AJK and Gilgit-Baltistan)",
+    source: "Pakistan Bureau of Statistics",
+    url: "https://www.pbs.gov.pk/wp-content/uploads/2020/07/National-Census-Report-2023-1.pdf",
+    frequency: "Census (2017, 2023)",
+    unit: "Persons",
+    period: "2023 (field enumeration from March 2023; approved 5 Aug 2023)",
+    publication: "Results approved by the CCI on 5 Aug 2023",
+    availability: "PDF (12 MB, not stored; SHA-256 recorded)",
+    update: "Manual on the next census or an official PBS estimate",
+    confidence: "verified",
+  },
+  {
+    metric: "Instrument-level interest rates and maturity schedule for the whole debt stock",
+    definition: "Would allow an interest-and-redemption accrual model",
+    source: "Not published in machine-readable form",
+    url: "—",
+    frequency: "—",
+    unit: "—",
+    period: "—",
+    publication: "—",
+    availability: "Unavailable (only charts and partial tables in the review)",
+    update: "—",
+    confidence: "unavailable",
+  },
+] as const;

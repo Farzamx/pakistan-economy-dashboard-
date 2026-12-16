@@ -712,12 +712,13 @@ describe("proxy() behaviour", () => {
 });
 
 describe("the reviewed route inventory", () => {
-  // 106 since the stock-market page (/pakistan-stock-market) was removed (docs/stock-market-feature-removal-report.md); 108 with /privacy and /terms.
-  it("is 108 pages and 22 route handlers; a new route needs a session by default and shows up here", () => {
+  // 106 since the stock-market page (/pakistan-stock-market) was removed (docs/stock-market-feature-removal-report.md); 108 with /privacy and /terms;
+  // 109 pages / 24 handlers with the members-only Public Debt Tracker (/debt-tracker, /api/debt/overview, /api/debt/history).
+  it("is 109 pages and 24 route handlers; a new route needs a session by default and shows up here", () => {
     // If this fails you added or removed a route: confirm it is protected (or deliberately open) in accessPolicy.ts, then update these numbers.
-    expect(PAGES.length).toBe(108);
-    expect(HANDLERS.length).toBe(22);
-    expect(ROUTES.length).toBe(130);
+    expect(PAGES.length).toBe(109);
+    expect(HANDLERS.length).toBe(24);
+    expect(ROUTES.length).toBe(133);
   });
 });
 
