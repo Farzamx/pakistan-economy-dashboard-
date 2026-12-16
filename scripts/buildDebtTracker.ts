@@ -49,6 +49,22 @@ async function pdfText(buf: Buffer): Promise<string> {
   return ((await extractText(pdf, { mergePages: false })).text as string[]).join("\n");
 }
 
+/**
+ * The creation date the PDF file records about itself ("D:YYYYMMDDHHmmSS+hh'mm'"), as the calendar date in the file's own time zone. SBP does not print a
+ * release date, so this is shown as the file's date (it bounds the publication: SBP cannot have published the file before it was made), never as an official
+ * publication date. Returns null if the file records none.
+ */
+export function pdfDocumentDate(creationDate: unknown): string | null {
+  const m = typeof creationDate === "string" ? /^D:(\d{4})(\d{2})(\d{2})/.exec(creationDate) : null;
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+}
+
+async function pdfCreationDate(buf: Buffer): Promise<string | null> {
+  const pdf = await getDocumentProxy(new Uint8Array(buf));
+  const info = (await pdf.getMetadata()).info as { CreationDate?: unknown };
+  return pdfDocumentDate(info.CreationDate);
+}
+
 const FY_END = (fy: string) => `20${fy.slice(3, 5)}-06-30`; // "FY-26" -> "2026-06-30"
 
 function sumCheck(label: string, parts: number[], total: number, notes: string[]): void {
@@ -77,6 +93,8 @@ export async function buildDebtTracker(root = "."): Promise<DebtTrackerBuild> {
   if (!mofRef || !sbpRef) throw new Error("government-debt manifest lacks the MoF review or SBP Summary.pdf");
   const mofText = await pdfText(src.read(mofRef.path));
   const sbpText = await pdfText(src.read(sbpRef.path));
+  const sbpDocumentDate = await pdfCreationDate(src.read(sbpRef.path));
+  if (sbpDocumentDate && sbpDocumentDate > sbpRef.retrievedOn) throw new Error(`SBP Summary.pdf claims a file date ${sbpDocumentDate} after it was retrieved (${sbpRef.retrievedOn})`);
 
   const c = parseMofComposition(mofText);
   const fx = parseSbpFxRow(sbpText);
@@ -131,7 +149,7 @@ export async function buildDebtTracker(root = "."): Promise<DebtTrackerBuild> {
 
 export const DEBT_TRACKER_PROVENANCE = {
   mofReview: { institution: ${JSON.stringify(mofRef.institution)}, title: "Annual Debt Review FY-26", url: ${JSON.stringify(mofRef.url)}, sha256: ${JSON.stringify(mofRef.sha256)}, retrievedOn: ${JSON.stringify(mofRef.retrievedOn)} },
-  sbpSummary: { institution: ${JSON.stringify(sbpRef.institution)}, title: "Pakistan's Debt and Liabilities - Summary", url: ${JSON.stringify(sbpRef.url)}, sha256: ${JSON.stringify(sbpRef.sha256)}, retrievedOn: ${JSON.stringify(sbpRef.retrievedOn)} },
+  sbpSummary: { institution: ${JSON.stringify(sbpRef.institution)}, title: "Pakistan's Debt and Liabilities - Summary", url: ${JSON.stringify(sbpRef.url)}, sha256: ${JSON.stringify(sbpRef.sha256)}, retrievedOn: ${JSON.stringify(sbpRef.retrievedOn)}, publicationDate: null, documentDate: ${JSON.stringify(sbpDocumentDate)} },
   population: { institution: ${JSON.stringify(pop.institution)}, title: ${JSON.stringify(pop.title)}, url: ${JSON.stringify(pop.url)}, sha256: ${JSON.stringify(pop.sha256)}, retrievedOn: ${JSON.stringify(pop.retrievedOn)} },
   rowsSha256: ${JSON.stringify(rowsSha256)},
 } as const;

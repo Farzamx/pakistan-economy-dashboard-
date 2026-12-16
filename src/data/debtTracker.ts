@@ -7,7 +7,7 @@
 
 export const DEBT_TRACKER_PROVENANCE = {
   mofReview: { institution: "Ministry of Finance", title: "Annual Debt Review FY-26", url: "https://finance.gov.pk/dpco/Annual_Debt_Review_FY26.pdf", sha256: "74bb4fae336c16c7aa4c2539ef8c8af53610b32fc40e35ed733aaddebb283566", retrievedOn: "2026-11-27" },
-  sbpSummary: { institution: "State Bank of Pakistan", title: "Pakistan's Debt and Liabilities - Summary", url: "https://www.sbp.org.pk/assets/document/Summary.pdf", sha256: "08c8026df1f67167a518d7f47b493a55a17d42b35b10829b867e68b7ea189ee0", retrievedOn: "2026-11-27" },
+  sbpSummary: { institution: "State Bank of Pakistan", title: "Pakistan's Debt and Liabilities - Summary", url: "https://www.sbp.org.pk/assets/document/Summary.pdf", sha256: "08c8026df1f67167a518d7f47b493a55a17d42b35b10829b867e68b7ea189ee0", retrievedOn: "2026-11-27", publicationDate: null, documentDate: "2026-11-12" },
   population: { institution: "Pakistan Bureau of Statistics", title: "7th Population and Housing Census 2023 (Digital Census), National Census Report", url: "https://www.pbs.gov.pk/wp-content/uploads/2020/07/National-Census-Report-2023-1.pdf", sha256: "44636241e9a015ad036b3cf3704d580cf1b5c8d124497eeedc29db723b3302e3", retrievedOn: "2026-12-16" },
   rowsSha256: "2c84853e440399809b13e4a2126726d752e79c546b51ce984162e3e47399cddc",
 } as const;

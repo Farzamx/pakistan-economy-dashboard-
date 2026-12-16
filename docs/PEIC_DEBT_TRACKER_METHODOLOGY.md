@@ -1,14 +1,22 @@
 # Pakistan Public Debt Tracker — methodology
 
-This page explains what the Public Debt Tracker (`/debt-tracker`) shows, where each figure comes from, and how the moving "live" number is made.
+This page explains what the Public Debt Tracker (`/debt-tracker`) shows, where each figure comes from, and how the moving counter is made.
 It is written for readers, not engineers. The engineering detail is in the code comments of `src/lib/debt/`.
 
 ## The one rule
 
 **Pakistan does not publish its debt in real time.** The State Bank of Pakistan (SBP) publishes the stock of public debt once a quarter, a few weeks
 after each quarter ends. Every figure marked **Official** on the page is a number an official source printed. The moving counter is
-**an estimate made by PEIC's model**, and it is always labelled **"Estimated · live model"**. The **Official only** switch replaces it with the latest
-published figure.
+**an estimate made by PEIC's model**. It is titled **"Estimated current public debt"** and labelled **"Nowcast · not official"**. The **Official only** switch
+replaces it with the latest published figure.
+
+The page keeps three things apart:
+
+| | What it is | On the page |
+|---|---|---|
+| **Official observation** | The debt stock SBP published for a quarter-end (a measurement). | "Official only", the *Official* cards and the charts' solid lines. |
+| **Current estimate (nowcast)** | The latest official observation plus a modelled change up to today: an extrapolation between reporting dates, never a newly published figure. | The moving counter, the *Model estimate* card and the dashed chart segment. |
+| **Forecast** | A figure for a future date. | **None.** The tracker makes no forecast; the estimate is never calculated for a date after today. A forecast would be a separate feature with its own dates, scenarios, assumptions and uncertainty ranges. |
 
 ## What "public debt" means here
 
@@ -39,7 +47,7 @@ PKR 86,668 billion. The page shows both and labels each. It does not adjust one 
 Every source file is kept with its SHA-256 fingerprint and retrieval date. The page's tables are rebuilt from those files by a script that refuses to run
 if a file changed or a printed total does not add up. Nothing is typed in by hand.
 
-## How the live estimate is made (model `pdt-trend-yoy-1`)
+## How the current estimate is made (model `pdt-trend-yoy-1`)
 
 1. **Start from the latest official figure.** This is SBP's gross public debt at the end of the latest published quarter (at present 30 Sep 2026,
    provisional: PKR 85,668.2 billion). The clock starts at midnight Pakistan time after that day. At that instant the estimate equals the official figure exactly.
@@ -48,7 +56,7 @@ if a file changed or a printed total does not add up. Nothing is typed in by han
    rate is not repeated as if it were new borrowing.
 3. **Carry that pace forward.** Estimate = official figure + domestic pace × days + external pace (USD) × days × the SBP exchange rate on the official date.
    The model makes **no exchange-rate forecast**. A rupee move would change the true figure, and the model cannot know it.
-4. **Stop after 183 days.** If no new official figure has arrived by then, the counter stops and says *"Model paused · awaiting new official data"*.
+4. **Stop after 183 days.** If no new official figure has arrived by then, the counter stops, is held at its last value and says *"Model estimate stopped · awaiting new SBP data"*.
    It does not invent another quarter.
 5. **Show a range.** The *range* on the "Estimated current debt" card spans the slowest and fastest daily pace seen in the last four separate quarters.
    It shows how uncertain the pace is. It is not a statistical confidence interval.
@@ -62,6 +70,36 @@ With *reduced motion* turned on in your system, the digits do not roll and the n
 
 **When a new quarter is published**, the official figure, the pace and the range are all recalculated from it. The estimate then jumps to the new
 official figure. The size of that jump is how wrong the model was.
+
+The moving digits do **not** show borrowing being recorded each second. No government source reports debt in real time, and the modelled change since the
+official figure is not verified borrowing. The panel *"How the counter moves"* under the counter gives the current pace (about PKR 18.9 billion a day,
+roughly PKR 219,000 a second, on 16 Dec 2026).
+
+## Dates and data status shown with the counter
+
+Five dates are shown separately. None is ever used in place of another:
+
+| Label | Meaning | At present |
+|---|---|---|
+| Official observation | The quarter-end the official figure describes, its status and the institution | 30 Sep 2026 · provisional · SBP |
+| Source publication | The date SBP released it. SBP does not print one, so the page says so, and shows the date recorded inside SBP's file as the file's date only | Not stated by SBP (file dated 12 Nov 2026) |
+| Last source retrieval | When PEIC downloaded the official files. This is manual, and the files' SHA-256 fingerprints are checked whenever the dataset is built | 27 Nov 2026 |
+| Model calculated (server) | The moment the server calculated the estimate the counter is advancing from | the time of the latest server calculation |
+| Last server refresh | When your browser last received a fresh server calculation, or the page build before the first refresh, and whether that refresh failed | the time of the latest refresh |
+
+The status pills say, in words:
+
+- **Official baseline available.**
+- **Model estimate active**, or **Model estimate stopped** after 183 days, or when there is no observation a year earlier.
+- **Source data refresh successful**, or **Source data refresh delayed**: a newer quarter should have been published, and PEIC has not checked the source since.
+- **Latest SBP quarter loaded** (no newer quarter can exist yet), then **Newer SBP quarter may be published** once the next quarter has ended, and finally
+  **Official observation stale**.
+
+The figure becomes *stale* 90 days after the next quarter ends. That allowance is a PEIC threshold, not an SBP commitment. The September 2026 file is dated 43 days after
+the quarter ended. For the 30 Sep 2026 observation, the next quarter ends on 31 Dec 2026 and the figure becomes stale on 31 Mar 2027, the day before the
+model's own stop on 1 Apr 2027.
+
+The animation continuing does **not** mean the data was updated. Only a new retrieval does, and it shows up as a new "Last source retrieval" date.
 
 ### What the model cannot predict
 

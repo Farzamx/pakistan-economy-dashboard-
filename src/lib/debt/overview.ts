@@ -7,6 +7,7 @@ import { GOVERNMENT_DEBT_PROVENANCE } from "@/data/governmentDebt";
 import { debtPerCapita, debtToGdp, externalServicing, history, interestExpense, interestToRevenue, sliceRange, supportedRanges, yoyGrowth, type Range } from "./calculations";
 import { HEADLINE_COVERAGE, MEASURES } from "./definitions";
 import { estimate, HORIZON_DAYS, MODEL_VERSION, modelInputs, type Estimate, type ModelInputs } from "./estimation";
+import { freshnessAt, type FreshnessInput, type FreshnessStates } from "./freshness";
 import { domesticComposition, externalComposition, fiscalContext, fiscalYearRatios, latestOfficial, population, quarterlyObservations, SOURCES } from "./observations";
 import { DEBT_EVENTS } from "./timeline";
 import { validateDebtData } from "./validation";
@@ -17,8 +18,14 @@ export interface Freshness {
   retrievedOn: string;
   daysSinceBaseline: number;
   modelStatus: Estimate["status"];
-  /** The latest date up to which the live model will advance before it stops and asks for newer official data. */
+  /** The latest date up to which the model will advance before it stops and asks for newer official data. */
   horizonEnd: string;
+  /** The instant the server calculated this estimate (ms). Not the retrieval date, not the observation date. */
+  calculatedAt: number;
+  /** Everything the browser needs to re-evaluate the states as time passes (src/lib/debt/freshness.ts). */
+  input: FreshnessInput;
+  /** The states at calculatedAt. */
+  states: FreshnessStates;
 }
 
 export function inputsDigest(inputs: ModelInputs): string {
@@ -29,13 +36,30 @@ export function overview(now: number = Date.now()) {
   const inputs = modelInputs();
   const e = estimate(inputs, now);
   const b = latestOfficial();
+  const sbp = DEBT_TRACKER_PROVENANCE.sbpSummary;
+  const input: FreshnessInput = {
+    observationDate: b.date,
+    observationStatus: b.status,
+    institution: "State Bank of Pakistan",
+    publicationDate: sbp.publicationDate,
+    documentDate: sbp.documentDate,
+    retrievedOn: SOURCES["sbp-easydata"].retrievedOn,
+    retrievalMethod: "manual download; SHA-256 verified when the dataset is built",
+    baselineInstant: e.baselineInstant,
+    horizonDays: HORIZON_DAYS,
+    hasTrend: inputs.prior !== null,
+  };
+  const states = freshnessAt(input, now);
   const freshness: Freshness = {
     baselineDate: b.date,
     baselineStatus: b.status,
-    retrievedOn: SOURCES["sbp-easydata"].retrievedOn,
+    retrievedOn: input.retrievedOn,
     daysSinceBaseline: Math.floor(e.daysSinceBaseline),
     modelStatus: e.status,
-    horizonEnd: new Date(e.baselineInstant + HORIZON_DAYS * 86_400_000 - 1).toISOString().slice(0, 10),
+    horizonEnd: states.model.stopsOn,
+    calculatedAt: now,
+    input,
+    states,
   };
   return {
     generatedAt: now,

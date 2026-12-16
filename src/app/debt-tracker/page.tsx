@@ -10,9 +10,9 @@ import { SITE_NAME, SITE_URL } from "@/lib/seoConfig";
 
 export const revalidate = 3600;
 
-const TITLE = "Pakistan Public Debt Tracker — Live Estimate & Official Data";
+const TITLE = "Pakistan Public Debt Tracker — Official Data & Current Estimate";
 const DESCRIPTION =
-  "Pakistan's government public debt: the latest official figures from the State Bank of Pakistan and Ministry of Finance, a transparent live estimate, composition, history and debt servicing.";
+  "Pakistan's government public debt: the latest official figures from the State Bank of Pakistan and Ministry of Finance, a transparent current estimate between quarterly releases, composition, history and debt servicing.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -44,7 +44,7 @@ export default function DebtTrackerPage() {
           <div>
             <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.01em] text-pe-text [text-wrap:balance] sm:text-[28px]">Pakistan Public Debt Tracker</h1>
             <p className="mt-1 max-w-3xl text-[15px] leading-relaxed text-pe-text-2">
-              Official State Bank of Pakistan and Ministry of Finance figures, with a clearly labelled live model between quarterly releases.
+              Official State Bank of Pakistan and Ministry of Finance figures, with a clearly labelled model estimate of the current figure between quarterly releases (a nowcast, not a forecast).
             </p>
           </div>
         </header>

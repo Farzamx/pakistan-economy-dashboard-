@@ -18,13 +18,13 @@
 // and statistical reclassification. Interest is NOT added on top: interest is part of the fiscal deficit, whose financing is already in the observed trend.
 // Adding it again would double-count.
 
+import { endOfDayPkt } from "./freshness";
 import { latestOfficial, quarterlyObservations, yearEarlier, type QuarterObservation } from "./observations";
 
 export const MODEL_VERSION = "pdt-trend-yoy-1";
 /** After this many days the estimate stops moving and is labelled stale until a newer official quarter is loaded. */
 export const HORIZON_DAYS = 183;
 const DAY_MS = 86_400_000;
-const PKT_OFFSET_MS = 5 * 3_600_000;
 
 export interface ModelInputs {
   modelVersion: string;
@@ -65,8 +65,8 @@ export interface Estimate {
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS);
 
-/** End of an ISO quarter-end date in Pakistan time: 00:00 PKT on the next day. */
-export const endOfDayPkt = (iso: string) => Date.parse(`${iso}T00:00:00Z`) + DAY_MS - PKT_OFFSET_MS;
+/** End of an ISO quarter-end date in Pakistan time: 00:00 PKT on the next day (shared with the freshness states). */
+export { endOfDayPkt };
 
 /** Gathers the stored official inputs. Pure given the generated datasets. */
 export function modelInputs(): ModelInputs {

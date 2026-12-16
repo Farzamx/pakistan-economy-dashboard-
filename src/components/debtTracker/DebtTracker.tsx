@@ -75,7 +75,7 @@ export function DebtTracker({ data }: { data: TrackerPageData }) {
       ? [
           { key: "gross", label: "Gross public debt (official, SBP)", color: "teal", kind: "observed", points: q.map((x) => ({ date: x.date, value: tn(x.grossPublic), ...note(x.status) })) },
           ...(e.status === "within-horizon" && todayIso > b.date
-            ? [{ key: "model", label: "Live model estimate (not official)", color: "amber" as const, kind: "observed" as const, dash: "5 4", dots: true, points: [{ date: b.date, value: tn(b.grossPublicBn) }, { date: todayIso, value: tn(e.totalBn), note: "model estimate" }] }]
+            ? [{ key: "model", label: "Model estimate, nowcast (not official)", color: "amber" as const, kind: "observed" as const, dash: "5 4", dots: true, points: [{ date: b.date, value: tn(b.grossPublicBn) }, { date: todayIso, value: tn(e.totalBn), note: "model estimate" }] }]
             : []),
         ]
       : [
@@ -97,7 +97,7 @@ export function DebtTracker({ data }: { data: TrackerPageData }) {
         snapshot={snapshot}
         baseline={{ date: b.date, status: b.status, grossPublicBn: b.grossPublicBn, pkrPerUsd: fx }}
         modelVersion={data.model.version}
-        retrievedOn={data.freshness.retrievedOn}
+        freshness={data.freshness.input}
         currency={currency}
         mode={mode}
         onCurrency={setCurrency}
@@ -110,7 +110,7 @@ export function DebtTracker({ data }: { data: TrackerPageData }) {
           icon={Icon.pulse}
           accent="var(--pe-viz-amber)"
           basis="model"
-          label="Estimated current debt"
+          label="Estimated current debt (nowcast)"
           value={e.status === "baseline-only" ? UNAVAILABLE : money(e.totalBn)}
           sub={<>Model at {dayLabel(todayIso)} · range {currency === "PKR" ? `PKR ${trillions(e.band.lowBn, 1)}–${trillions(e.band.highBn, 1)} tn` : `USD ${billions(e.band.lowBn / fx, 0)}–${billions(e.band.highBn / fx, 0)} bn`}</>}
         />
@@ -130,7 +130,7 @@ export function DebtTracker({ data }: { data: TrackerPageData }) {
         <Panel id="trend" title="Public debt over time">
           <ChartFrame
             title={view === "total" ? "Gross public debt, end of quarter (PKR trillion)" : "Domestic and external public debt (PKR trillion)"}
-            howToRead="Each point is an official end-of-quarter stock published by SBP. SBP did not publish the three quarters after June 2009. The dashed amber segment is the live model, not data: it runs from the latest official quarter to today."
+            howToRead="Each point is an official end-of-quarter stock published by SBP. SBP did not publish the three quarters after June 2009. The dashed amber segment is the model estimate (a nowcast), not data: it runs from the latest official quarter to today and never beyond."
             legend={
               <ControlBar>
                 <Segmented label="Range" name="debt-range" value={range} onChange={setRange} options={(["1y", "3y", "5y", "10y", "all"] as Range[]).map((r) => ({ value: r, label: RANGE_LABEL[r], disabled: !supported.includes(r) }))} />
@@ -217,7 +217,13 @@ export function DebtTracker({ data }: { data: TrackerPageData }) {
             <p className="mt-2">Included: {data.coverage.includes.join("; ")}.</p>
             <p className="mt-2">Excluded: {data.coverage.excludes.join("; ")}.</p>
           </Disclosure>
-          <Disclosure title="How the live estimate is calculated">
+          <Disclosure title="How the current estimate is calculated">
+            <p className="mb-2">
+              Three different things appear on this page. The <strong className="font-medium text-pe-text">official observation</strong> is the figure SBP published for a
+              quarter-end. The <strong className="font-medium text-pe-text">current estimate</strong> is a nowcast: that observation plus a modelled change up to today, an
+              extrapolation between reporting dates, never a newly published figure. A <strong className="font-medium text-pe-text">forecast</strong> would be a figure for
+              a future date; this tracker makes none.
+            </p>
             <ol className="list-decimal space-y-1.5 pl-4">
               <li>
                 Start from SBP&rsquo;s latest official stock: PKR {billions(inputs.baseline.grossPublic, 1)} bn at {dayLabel(inputs.baseline.date)} ({STATUS_LABEL[inputs.baseline.status]}).

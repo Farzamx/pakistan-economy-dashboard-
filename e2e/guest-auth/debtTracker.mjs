@@ -41,8 +41,9 @@ const check = (cond, label) => { if (cond) ok++; else bad.push(label); console.l
 }
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
-async function memberPage(reducedMotion) {
+async function memberPage(reducedMotion, clockAt = null) {
   const ctx = await browser.newContext({ viewport: { width: +w, height: +h }, colorScheme: scheme, reducedMotion });
+  if (clockAt !== null) await ctx.clock.install({ time: clockAt });
   await ctx.addInitScript((s) => { try { localStorage.setItem("dashboard-theme", s); localStorage.setItem("peic-mobile-welcome-dismissed", "1"); sessionStorage.setItem("peic-mobile-welcome-dismissed", "1"); } catch { /* storage blocked */ } }, scheme);
   await ctx.route(/google-analytics\.com|googletagmanager\.com|doubleclick\.net/, (r) => r.abort());
   const page = await ctx.newPage();
@@ -65,7 +66,25 @@ const value = async (page) => Number(await page.getByTestId("debt-counter").getA
   page.on("request", (r) => { if (r.url().includes("/api/debt/")) apiCalls.push(r.url()); });
   check(/Pakistan Public Debt Tracker/.test(await page.locator("h1").first().innerText()), "member lands on /debt-tracker after login (h1)");
   const head = await page.locator("#debt-counter-title").innerText();
-  check(/Estimated/i.test(head) && /live model/i.test(head), "the live counter is labelled 'Estimated · live model'");
+  check(/Estimated current public debt/i.test(head) && /Nowcast · not official/i.test(head), `the counter is titled 'Estimated current public debt' with 'Nowcast · not official' (${head.replace(/\s+/g, " ")})`);
+  const status = await page.getByTestId("debt-counter-status").innerText();
+  check(/Animated model estimate/i.test(status) && !/live|updating/i.test(status), `status line says 'Animated model estimate' (${status})`);
+  check(/It is not a real-time official measurement or a future debt forecast\./.test(await page.getByTestId("debt-counter-explanation").innerText()), "the nowcast disclaimer is shown");
+  check(/Current estimate/.test(await page.getByRole("radio", { name: "Current estimate" }).innerText()), "the toggle reads 'Current estimate' / 'Official only'");
+  const pills = await page.getByTestId("debt-counter-states").innerText();
+  check(/Official baseline available/i.test(pills) && /Model estimate active/i.test(pills) && /Source data refresh successful/i.test(pills) && /Latest SBP quarter loaded/i.test(pills), `data-status pills (${pills.replace(/\s+/g, " / ")})`);
+  const ts1 = await page.getByTestId("debt-counter-timestamps").innerText();
+  check(/Official observation\s+30 Sep 2026 · provisional · SBP/i.test(ts1), "timestamp: official observation 30 Sep 2026, provisional, SBP");
+  check(/Source publication\s+Not stated by SBP \(file dated 12 Nov 2026\)/i.test(ts1), "timestamp: publication not stated by SBP (file dated 12 Nov 2026)");
+  check(/Last source retrieval\s+27 Nov 2026 · manual · SHA-256 verified/i.test(ts1), "timestamp: last source retrieval 27 Nov 2026, manual, verified");
+  const calc = (t) => (/Model calculated \(server\)\s+([^\n]+)/i.exec(t) ?? [])[1];
+  await page.waitForTimeout(61_000);
+  const ts2 = await page.getByTestId("debt-counter-timestamps").innerText();
+  check(calc(ts1) && calc(ts1) === calc(ts2) && /PKT/.test(calc(ts1)), `the server calculation time does not tick with the browser clock (${calc(ts1)} -> ${calc(ts2)})`);
+  await page.getByTestId("debt-counter-how").locator("summary").click();
+  const how = await page.getByTestId("debt-counter-how").innerText();
+  check(/do not show borrowing being recorded each second/.test(how) && /every 15 minutes/.test(how) && /stops on 1 Apr 2027/.test(how), "'How the counter moves' explains the baseline, smoothing, refresh, no real-time borrowing and the stop");
+  await page.getByTestId("debt-counter-how").locator("summary").click();
   const v1 = await value(page); await page.waitForTimeout(2500); const v2 = await value(page);
   check(v1 > 85_668e9 && v2 > v1, `the counter advances (${v1} -> ${v2}, +${v2 - v1} PKR in 2.5 s)`);
   check((v2 - v1) / 2.5 < 400_000, "…at the modelled rate (< PKR 400,000 a second)");
@@ -83,7 +102,8 @@ const value = async (page) => Number(await page.getByTestId("debt-counter").getA
   const o1 = await value(page); await page.waitForTimeout(1500);
   check(o1 === (await value(page)), "…and does not move");
   await page.screenshot({ path: `${OUT}/member_official.png` });
-  await page.getByRole("radio", { name: "Live estimate" }).click();
+  check(/Official SBP observation/i.test(await page.getByTestId("debt-counter-status").innerText()) && /Model calculated \(server\)\s+Not used in this view/i.test(await page.getByTestId("debt-counter-timestamps").innerText()), "Official only: status 'Official SBP observation', no model calculation shown");
+  await page.getByRole("radio", { name: "Current estimate" }).click();
 
   const overflow = await page.evaluate(() => document.scrollingElement.scrollWidth - window.innerWidth);
   check(overflow <= 1, `no horizontal page overflow (${overflow}px)`);
@@ -102,8 +122,9 @@ const value = async (page) => Number(await page.getByTestId("debt-counter").getA
   check(api.a === 200 && /private/.test(api.ac) && /no-store/.test(api.ac), `member /api/debt/overview -> 200 private, no-store (${api.a} ${api.ac})`);
   check(api.b === 400 && api.c === 200 && api.n > 30, `member history: invalid range 400, 10y 200 with ${api.n} quarters`);
 
-  // no per-second polling: the counter ran for > 5 s of this test; the only /api/debt calls are the three above
-  check(apiCalls.length === 3, `the page itself made no /api/debt requests while ticking (saw ${apiCalls.length - 3} extra)`);
+  // no per-second polling: the counter ran for > 70 s of this test. Besides the three calls above, the page may make ONE refresh right after loading if the
+  // cached page was built more than 15 minutes earlier; never more.
+  check(apiCalls.length - 3 <= 1, `the page made at most one /api/debt refresh in > 70 s of ticking (saw ${apiCalls.length - 3})`);
   await ctx.close();
 }
 
@@ -117,6 +138,44 @@ const value = async (page) => Number(await page.getByTestId("debt-counter").getA
   await page.waitForTimeout(4000);
   check((await value(page)) > v2, "reduced motion: still updates, about every 5 s");
   await ctx.close();
+}
+
+// ── member, browser clock: 15-minute server refresh, a failed refresh, and the 183-day stop ──
+{
+  const t0 = Date.now();
+  const { ctx, page } = await memberPage("no-preference", t0);
+  let calls = 0; let fail = false;
+  await page.route("**/api/debt/overview", async (r) => { calls++; if (fail) await r.fulfill({ status: 503, contentType: "application/json", body: '{"error":"debt_data_unavailable"}' }); else await r.continue(); });
+  await page.clock.fastForward(5_000); await page.waitForTimeout(800);
+  const before = calls;
+  await page.clock.fastForward("16:00"); await page.waitForTimeout(2500);
+  check(calls - before === 1, `one server refresh after 15 minutes, not per tick (${calls - before} in 16 simulated minutes)`);
+  const ts = await page.getByTestId("debt-counter-timestamps").innerText();
+  check(/Last server refresh\s+\d+ \w+ \d{4}, \d\d:\d\d PKT(?! · page built)/i.test(ts) && !/Failed/.test(ts), "after the refresh, 'Last server refresh' shows the refresh time (not 'page built')");
+  fail = true;
+  await page.clock.fastForward("16:00"); await page.waitForTimeout(2500);
+  const tsFail = await page.getByTestId("debt-counter-timestamps").innerText();
+  check(/Last server refresh\s+Failed at .* · will retry/i.test(tsFail), "a failed refresh is shown as failed, not hidden");
+  const vf1 = await value(page); await page.clock.fastForward(2_000); await page.waitForTimeout(400);
+  check((await value(page)) > vf1, "…and the counter keeps advancing from the last good calculation (no substitute number)");
+  await ctx.close();
+
+  // 60 s before the 183-day horizon (00:00 PKT 2 Apr 2027 = 2027-04-01T19:00:00Z), then across it.
+  const cap = Date.parse("2027-04-01T19:00:00Z");
+  const h = await memberPage("no-preference", cap - 60_000);
+  await h.page.clock.fastForward(1_000); await h.page.waitForTimeout(1500);
+  check((await h.page.getByTestId("debt-counter-panel").getAttribute("data-model-state")) === "active", "shortly before the horizon the model is active");
+  const late = await h.page.getByTestId("debt-counter-states").innerText();
+  check(/Official observation stale/i.test(late) && /Source data refresh delayed/i.test(late), `by then the official observation is stale and the source refresh delayed (${late.replace(/\s+/g, " / ")})`);
+  await h.page.clock.fastForward(70_000); await h.page.waitForTimeout(1500);
+  check((await h.page.getByTestId("debt-counter-panel").getAttribute("data-model-state")) === "stopped", "after the horizon the model is stopped in the browser (without waiting for the server)");
+  check(/Model estimate stopped · awaiting new SBP data/i.test(await h.page.getByTestId("debt-counter-status").innerText()), "status: 'Model estimate stopped · awaiting new SBP data'");
+  check(/Nowcast · stopped/i.test(await h.page.locator("#debt-counter-title").innerText()), "chip: 'Nowcast · stopped'");
+  const s1 = await value(h.page); await h.page.clock.fastForward("02:00:00"); await h.page.waitForTimeout(1500);
+  check((await value(h.page)) === s1, `a stopped model does not keep increasing (${s1})`);
+  check(/has stopped/.test(await h.page.getByTestId("debt-counter-explanation").innerText()), "the explanation says the model has stopped");
+  await h.page.screenshot({ path: `${OUT}/member_model_stopped.png` });
+  await h.ctx.close();
 }
 
 await browser.close();

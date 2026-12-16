@@ -73,7 +73,7 @@ describe("boundaries", () => {
   const root = path.resolve(__dirname, "../../..");
   const read = (p: string) => readFileSync(path.join(root, p), "utf8");
   it("client components import only client-safe modules (no datasets, node:crypto, Supabase or env)", () => {
-    for (const f of ["src/components/debtTracker/LiveCounter.tsx", "src/components/debtTracker/DebtVisuals.tsx", "src/components/debtTracker/DebtTracker.tsx", "src/lib/debt/live.ts", "src/lib/debt/format.ts"]) {
+    for (const f of ["src/components/debtTracker/LiveCounter.tsx", "src/components/debtTracker/DebtVisuals.tsx", "src/components/debtTracker/DebtTracker.tsx", "src/lib/debt/live.ts", "src/lib/debt/format.ts", "src/lib/debt/freshness.ts", "src/lib/debt/counterCopy.ts"]) {
       const s = read(f);
       expect(s, f).not.toMatch(/from "@\/data\/|node:crypto|@\/lib\/supabase|process\.env|SERVICE_ROLE/);
       expect(s, f).not.toMatch(/from "@\/lib\/debt\/(overview|estimation|observations|calculations|validation)"(?!;?\s*$)/m);
