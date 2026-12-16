@@ -1,0 +1,18 @@
+{
+  "purpose": "References behind the Debt Tracker supplement (src/data/debtTracker.ts). The debt figures come from the hash-checked files in data/sources/government-debt/; this file records the population reference, whose source PDF (12 MB) is not stored in the repository: re-download it from the URL and compare the SHA-256 to verify.",
+  "population": {
+    "id": "pbs-census-2023",
+    "institution": "Pakistan Bureau of Statistics",
+    "title": "7th Population and Housing Census 2023 (Digital Census), National Census Report",
+    "url": "https://www.pbs.gov.pk/wp-content/uploads/2020/07/National-Census-Report-2023-1.pdf",
+    "sha256": "44636241e9a015ad036b3cf3704d580cf1b5c8d124497eeedc29db723b3302e3",
+    "bytes": 12068507,
+    "retrievedOn": "2026-12-16",
+    "stored": false,
+    "value": 241499431,
+    "referenceDate": "2023-03-01",
+    "coverage": "four provinces and Islamabad Capital Territory; excludes Azad Jammu & Kashmir and Gilgit-Baltistan",
+    "quote": "Pakistan with a total population of 241,499,431 people as recorded in the Digital Census-2023",
+    "corroboration": "PBS homepage (https://www.pbs.gov.pk/, retrieved 2026-12-16, SHA-256 c2a509f19d3dc53bb35c8601c68ee13bd8cc3ae9ef120b78e772d9bc945ca9ce) prints 'Pakistan Population (241.49 Million, 2023)'. Census field operations began 1 March 2023 (structure listing); results approved by the Council of Common Interests on 5 August 2023."
+  }
+}

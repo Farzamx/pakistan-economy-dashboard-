@@ -130,6 +130,7 @@ export const INDICATOR_GROUPS: NavGroup[] = [
     items: [
       indicator("pakistan-fiscal-deficit"),
       indicator("pakistan-government-debt"),
+      { kind: "link", id: "debt-tracker", href: "/debt-tracker", label: "Public Debt Tracker" },
       // Federal-budget explainer pages. Fixed English labels are shortened from their page titles ("Where Does Pakistan's Tax Money Actually Go?", "Debt
       // Servicing vs Defence Spending — Pakistan's Federal Budget"); not in SEO_PAGES because they are budget-workspace content, not indicator-template pages.
       { kind: "link", id: "budget-tax-money", href: "/budget/where-does-tax-money-go", label: "Where Does the Tax Money Go?" },

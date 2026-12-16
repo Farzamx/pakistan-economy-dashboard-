@@ -27,7 +27,7 @@ const MEMBERS_HANDLERS = handlers().filter((h) => decideAccess(h.url).action ===
 describe("members-only route handlers check the session themselves (defence in depth)", () => {
   it("finds the members-only handlers (inventory not empty)", () => {
     expect(MEMBERS_HANDLERS.map((h) => h.url).sort()).toEqual(
-      ["/api/comparisons/series", "/api/datasets/x", "/api/subscribers/subscribe", "/economic-calendar/event/x/ics", "/economic-calendar/feed.ics"].sort(),
+      ["/api/comparisons/series", "/api/datasets/x", "/api/debt/history", "/api/debt/overview", "/api/subscribers/subscribe", "/economic-calendar/event/x/ics", "/economic-calendar/feed.ics"].sort(),
     );
   });
 

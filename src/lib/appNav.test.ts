@@ -110,8 +110,8 @@ describe("nothing is missing from the navigation (G.21)", () => {
     ]);
   });
 
-  it("the Fiscal menu lists Fiscal Deficit, Government Debt, Where Does the Tax Money Go? and Debt Servicing vs Defence", () => {
-    expect(group("fiscal")).toEqual(["/pakistan-fiscal-deficit", "/pakistan-government-debt", "/budget/where-does-tax-money-go", "/budget/debt-servicing-vs-defence"]);
+  it("the Fiscal menu lists Fiscal Deficit, Government Debt, Public Debt Tracker, Where Does the Tax Money Go? and Debt Servicing vs Defence", () => {
+    expect(group("fiscal")).toEqual(["/pakistan-fiscal-deficit", "/pakistan-government-debt", "/debt-tracker", "/budget/where-does-tax-money-go", "/budget/debt-servicing-vs-defence"]);
   });
 
   it("the Global Markets menu ends with the Fed Funds Rate", () => {
