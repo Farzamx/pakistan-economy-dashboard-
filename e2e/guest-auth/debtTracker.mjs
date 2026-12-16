@@ -144,18 +144,22 @@ const value = async (page) => Number(await page.getByTestId("debt-counter").getA
 {
   const t0 = Date.now();
   const { ctx, page } = await memberPage("no-preference", t0);
+  // Every response is held back 1.5 s (12 ticks) — the slow-network condition that produced duplicate requests on the real Preview (G34 F-1).
   let calls = 0; let fail = false;
-  await page.route("**/api/debt/overview", async (r) => { calls++; if (fail) await r.fulfill({ status: 503, contentType: "application/json", body: '{"error":"debt_data_unavailable"}' }); else await r.continue(); });
+  await page.route("**/api/debt/overview", async (r) => { calls++; await new Promise((res) => setTimeout(res, 1500)); if (fail) await r.fulfill({ status: 503, contentType: "application/json", body: '{"error":"debt_data_unavailable"}' }); else await r.continue(); });
   await page.clock.fastForward(5_000); await page.waitForTimeout(800);
   const before = calls;
   await page.clock.fastForward("16:00"); await page.waitForTimeout(2500);
-  check(calls - before === 1, `one server refresh after 15 minutes, not per tick (${calls - before} in 16 simulated minutes)`);
+  check(calls - before === 1, `one server refresh after 15 minutes even with a 1.5 s response, not per tick (${calls - before} in 16 simulated minutes)`);
   const ts = await page.getByTestId("debt-counter-timestamps").innerText();
   check(/Last server refresh\s+\d+ \w+ \d{4}, \d\d:\d\d PKT(?! · page built)/i.test(ts) && !/Failed/.test(ts), "after the refresh, 'Last server refresh' shows the refresh time (not 'page built')");
   fail = true;
   await page.clock.fastForward("16:00"); await page.waitForTimeout(2500);
   const tsFail = await page.getByTestId("debt-counter-timestamps").innerText();
   check(/Last server refresh\s+Failed at .* · will retry/i.test(tsFail), "a failed refresh is shown as failed, not hidden");
+  check(calls - before === 2, `a slow failed refresh is not retried in a burst (${calls - before - 1} request for the failed refresh)`);
+  await page.waitForTimeout(3000);
+  check(calls - before === 2, "…and no retry follows within seconds of the failure");
   const vf1 = await value(page); await page.clock.fastForward(2_000); await page.waitForTimeout(400);
   check((await value(page)) > vf1, "…and the counter keeps advancing from the last good calculation (no substitute number)");
   await ctx.close();

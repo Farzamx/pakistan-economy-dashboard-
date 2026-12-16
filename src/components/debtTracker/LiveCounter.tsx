@@ -20,6 +20,7 @@ import { explanation, headline, movementSteps, statePills, statusLine, timestamp
 import { billions, dayLabel, fullDigits } from "@/lib/debt/format";
 import { freshnessAt, type FreshnessInput } from "@/lib/debt/freshness";
 import { advance, type LiveSnapshot } from "@/lib/debt/live";
+import { createRefreshGate, type RefreshGate } from "@/lib/debt/refreshGate";
 
 export type Currency = "PKR" | "USD";
 export type Mode = "live" | "official";
@@ -27,6 +28,15 @@ export type Mode = "live" | "official";
 const TICK_MS = 125;
 const REDUCED_TICK_MS = 5000;
 const RESYNC_MS = 15 * 60_000;
+
+/** One members-only API call; null when the response is unusable (the caller then keeps its current calculation). */
+async function loadSnapshot(): Promise<LiveSnapshot | null> {
+  const r = await fetch("/api/debt/overview", { cache: "no-store", credentials: "same-origin" });
+  if (!r.ok) return null;
+  const j = (await r.json()) as { estimate?: LiveSnapshot; model?: { horizonDays: number } };
+  if (!j.estimate || !j.model || !Number.isFinite(j.estimate.totalBn) || !Number.isFinite(j.estimate.at)) return null;
+  return { ...j.estimate, horizonDays: j.model.horizonDays };
+}
 
 export interface CounterBaseline {
   date: string;
@@ -116,27 +126,21 @@ export function LiveCounter({
   const [now, setNow] = useState<number>(initial.at);
   // Before any refresh, the last server contact is the page itself (built at initial.at, possibly from cache).
   const [refresh, setRefresh] = useState<ServerRefresh>({ at: initial.at, ok: true, kind: "page" });
-  // The snapshot was computed at initial.at, so a page served from cache long after that re-anchors on the first tick.
-  const lastSync = useRef(initial.at);
-
-  const resync = useCallback(async () => {
-    let ok = false;
-    try {
-      const r = await fetch("/api/debt/overview", { cache: "no-store", credentials: "same-origin" });
-      if (r.ok) {
-        const j = (await r.json()) as { estimate?: LiveSnapshot; model?: { horizonDays: number } };
-        if (j.estimate && j.model && Number.isFinite(j.estimate.totalBn) && Number.isFinite(j.estimate.at)) {
-          setSnap({ ...j.estimate, horizonDays: j.model.horizonDays });
-          ok = true;
-        }
-      }
-    } catch {
-      // keep the current calculation; never substitute a figure
-    } finally {
-      lastSync.current = Date.now();
-      setRefresh({ at: Date.now(), ok, kind: "api" });
-    }
-  }, []);
+  // The snapshot was computed at initial.at, so a page served from cache long after that re-anchors on the first tick. The gate allows ONE request in
+  // flight and reserves the attempt before it starts (src/lib/debt/refreshGate.ts); on failure the current calculation is kept, never substituted.
+  const gate = useRef<RefreshGate | null>(null);
+  const getGate = useCallback(() => {
+    gate.current ??= createRefreshGate<LiveSnapshot>({
+      intervalMs: RESYNC_MS,
+      lastSync: initial.at,
+      load: loadSnapshot,
+      onDone: ({ ok, at, data }) => {
+        if (data) setSnap(data);
+        setRefresh({ at, ok, kind: "api" });
+      },
+    });
+    return gate.current;
+  }, [initial.at]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | null = null;
@@ -145,7 +149,7 @@ export function LiveCounter({
       setNow(Date.now());
       timer = setInterval(() => {
         setNow(Date.now());
-        if (Date.now() - lastSync.current > RESYNC_MS) void resync();
+        getGate().tick();
       }, reduced ? REDUCED_TICK_MS : TICK_MS);
     };
     const stop = () => {
@@ -159,7 +163,7 @@ export function LiveCounter({
       stop();
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [reduced, resync]);
+  }, [reduced, getGate]);
 
   const live = mode === "live";
   const states = freshnessAt(freshness, now);
