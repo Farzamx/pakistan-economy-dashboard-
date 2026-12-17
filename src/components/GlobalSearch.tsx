@@ -115,7 +115,7 @@ function englishText(key: string): string {
 
 /** Every link in the navigation registry (a menu entry is a search result too), except in-page anchors and the "Back to site" link. */
 const NAV_ENTRIES: SearchEntry[] = allNavLinks(APP_NAV)
-  .filter((l) => !l.href.includes("#") && l.href !== "/home")
+  .filter((l) => !l.href.includes("#") && l.href !== "/")
   .map((l) => ({ label: l.label ?? englishText(l.labelKey ?? l.id), href: l.href }));
 
 /** Merge entries that point at the same page: the first label wins, keywords are combined. */

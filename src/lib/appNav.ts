@@ -219,7 +219,8 @@ export const APP_NAV: TopNavEntry[] = [
           // An action, not a link: the Settings modal (language + theme) is
           // usable by guests, whereas /settings/preferences requires sign-in.
           { kind: "action", id: "settings", labelKey: "nav.settings" },
-          { kind: "link", id: "back-to-site", href: "/home", labelKey: "appNav.backToSite" },
+          // G.44: straight to the landing page "/" ("/home" is now only a permanent redirect to it).
+          { kind: "link", id: "back-to-site", href: "/", labelKey: "appNav.backToSite" },
         ],
       },
     ],

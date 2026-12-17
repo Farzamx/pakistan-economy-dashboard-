@@ -6,6 +6,8 @@ import SectionReveal from "@/components/marketing/SectionReveal";
 const SOURCES = [
   { name: "SBP", full: "State Bank of Pakistan", frequency: "Daily / Weekly / Monthly" },
   { name: "PBS", full: "Pakistan Bureau of Statistics", frequency: "Weekly / Monthly" },
+  // G.44: the budget and public-debt figures come from the Finance Division (Ministry of Finance), as the About page and the methodology already say.
+  { name: "Finance Division", full: "Federal budget and public debt documents", frequency: "Annual / As published" },
   { name: "IMF", full: "Referenced for context, not a live feed", frequency: "As cited" },
   { name: "World Bank", full: "World Bank Open Data", frequency: "Annual" },
 ];

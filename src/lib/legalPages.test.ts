@@ -54,7 +54,9 @@ describe("legal pages: access and discovery", () => {
   });
 
   it("are linked from the marketing footer and the Overview footer", () => {
-    const marketing = read("src/components/marketing/MarketingFooter.tsx");
+    // G.44: the marketing footer's links live in src/lib/marketingSite.ts (MARKETING_FOOTER_LINKS), which MarketingFooter renders.
+    const marketing = read("src/lib/marketingSite.ts");
+    expect(read("src/components/marketing/MarketingFooter.tsx")).toContain("MARKETING_FOOTER_LINKS");
     const overview = read("src/components/home/ExplorePlatform.tsx");
     for (const p of LEGAL) {
       expect(marketing, p).toContain(`href: "${p}"`);

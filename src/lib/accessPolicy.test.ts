@@ -1,4 +1,4 @@
-// The access policy (G.20, tightened by G.24 and G.25): the navigation is complete for everyone; the Overview, the sign-in pages and the legal pages are open; "/" and "/home" redirect to the Overview;
+// The access policy (G.20, tightened by G.24 and G.25, G.44): the navigation is complete for everyone; the landing page "/", the Overview, the sign-in pages and the legal pages are open; "/home" redirects (308) to "/";
 // EVERY other page and data route needs a signed-in user; a guest is sent to /login?next=<page> (pages) or gets 401 (data). Being signed in is the only entitlement.
 // These tests do not trust the policy's own lists: they enumerate every page and route handler that really exists under src/app and assert what the policy
 // does with each, so a route added later is caught the moment it appears. The proxy is driven with real requests and a MOCKED Supabase auth (no network).
@@ -31,7 +31,9 @@ import {
   PRIMARY_PUBLIC_PATH,
   PUBLIC_PAGE_PATHS,
   PUBLIC_CONTENT_PATHS,
+  HOME_PATH,
   ROOT_REDIRECT_PATHS,
+  ROOT_REDIRECT_STATUS,
   ROOT_REDIRECT_TARGET,
   authUrlFor,
   decideAccess,
@@ -81,7 +83,7 @@ const MEMBERS_PAGE: AccessDecision = { action: "members", surface: "page" };
 const MEMBERS_API: AccessDecision = { action: "members", surface: "api" };
 const NOT_FOUND: AccessDecision = { action: "not-found" };
 
-/** Pages a guest may open: the Overview, the sign-in pages and the two legal pages. "/" and "/home" redirect to the Overview. Everything else needs a session. */
+/** Pages a guest may open: the landing page "/", the Overview, the sign-in pages and the public content pages. "/home" redirects to "/". Everything else needs a session. */
 // Typed out here on purpose: adding a page to the policy without adding it here fails the "exactly the documented pages are open" test below.
 // G.24 (13 Dec 2026): the 37 indicator/market pages that SEO Stage 2 had opened, and the trust pages (/about, /contact, /methodology, /site-map), are members-only now.
 // G.41 (17 Dec 2026): exactly three information pages are public again, by exact name: the government debt page and the Methodology and About pages.
@@ -96,10 +98,10 @@ const FORMERLY_PUBLIC = [
   "/silver-price-pakistan", "/site-map", "/us-10-year-treasury-yield", "/us-dollar-index", "/usd-pkr-exchange-rate", "/weekly-inflation-pakistan", "/wti-crude-oil-price",
   "/contact",
 ].sort();
-const EXPECTED_OPEN_PAGES = ["/forgot-password", "/login", "/overview", "/reset-password", "/signup", ...EXPECTED_PUBLIC_CONTENT].sort();
-/** "/" and "/home" are neither open nor members-only: the policy redirects them to the Overview (G.25). */
-const ROOT_REDIRECTS = ["/", "/home"];
-const REDIRECT_TO_OVERVIEW: AccessDecision = { action: "redirect", to: "/overview" };
+const EXPECTED_OPEN_PAGES = ["/", "/forgot-password", "/login", "/overview", "/reset-password", "/signup", ...EXPECTED_PUBLIC_CONTENT].sort();
+/** "/home" is neither open nor members-only: the policy redirects it permanently (308) to the landing page "/" (G.44; G.25 to G.43 sent "/" and "/home" to the Overview). */
+const ROOT_REDIRECTS = ["/home"];
+const REDIRECT_TO_HOME: AccessDecision = { action: "redirect", to: "/", status: 308 };
 
 // Route handlers that need no session, by design. Each authenticates itself (secret, signature, token) or is the guarded assistant or the auth callback.
 const EXPECTED_OPEN_HANDLERS = [
@@ -123,16 +125,22 @@ const EXPECTED_OPEN_HANDLERS = [
 ];
 
 describe("the pages open to everyone", () => {
-  it("are the Overview, the sign-in pages and the legal pages; the landing page and its alias redirect to the Overview", () => {
+  it("are the landing page, the Overview, the sign-in pages and the legal pages; the landing page's old alias /home redirects permanently to /", () => {
     expect(PRIMARY_PUBLIC_PATH).toBe("/overview");
-    expect([...PUBLIC_PAGE_PATHS].sort()).toEqual(["/overview"]);
-    expect([...ROOT_REDIRECT_PATHS].sort()).toEqual(["/", "/home"]);
-    expect(ROOT_REDIRECT_TARGET).toBe("/overview");
+    expect(HOME_PATH).toBe("/");
+    expect([...PUBLIC_PAGE_PATHS].sort()).toEqual(["/", "/overview"]);
+    expect([...ROOT_REDIRECT_PATHS].sort()).toEqual(["/home"]);
+    expect(ROOT_REDIRECT_TARGET).toBe("/");
+    expect(ROOT_REDIRECT_STATUS).toBe(308);
+    expect(decide("/")).toEqual({ action: "allow", kind: "public-page", session: "refresh" });
+    expect(decide("//")).toEqual({ action: "allow", kind: "public-page", session: "refresh" });
     expect([...PUBLIC_CONTENT_PATHS].sort()).toEqual(EXPECTED_PUBLIC_CONTENT);
     expect([...AUTH_PAGE_PATHS].sort()).toEqual(["/forgot-password", "/login", "/reset-password", "/signup"]);
     expect(decide("/overview")).toEqual({ action: "allow", kind: "public-page", session: "refresh" });
-    for (const p of ROOT_REDIRECTS) expect(decide(p), p).toEqual(REDIRECT_TO_OVERVIEW);
-    for (const p of ["/", "//", "/home/", "//home", "/home?x=1".split("?")[0]]) expect(decide(p), p).toEqual(REDIRECT_TO_OVERVIEW);
+    for (const p of ROOT_REDIRECTS) expect(decide(p), p).toEqual(REDIRECT_TO_HOME);
+    for (const p of ["/home/", "//home", "/home?x=1".split("?")[0]]) expect(decide(p), p).toEqual(REDIRECT_TO_HOME);
+    // The redirect target is itself an open page: no chain, no loop.
+    expect(decide(ROOT_REDIRECT_TARGET).action).toBe("allow");
     for (const p of ["/Home", "/HOME", "/home/x", "/index", "/landing"]) expect(decide(p).action, p).toBe("not-found");
     expect(decide("/login")).toEqual({ action: "allow", kind: "auth", session: "refresh" });
   });
@@ -177,8 +185,9 @@ describe("every page that exists needs a session, except the open ones", () => {
     }
   });
 
-  it("the two root pages that exist on disk are exactly the redirected ones, and neither asks for a sign-in", () => {
+  it("the redirected page that exists on disk is exactly /home, and it does not ask for a sign-in", () => {
     expect(PAGES.map((p) => p.url).filter((u) => ROOT_REDIRECTS.includes(u)).sort()).toEqual(ROOT_REDIRECTS);
+    expect(PAGES.map((p) => p.url)).toContain("/");
     for (const p of ROOT_REDIRECTS) { expect(requiresLogin(p), p).toBe(false); expect(isProtectedPath(p), p).toBe(false); }
   });
 
@@ -429,7 +438,8 @@ describe("links and the sitemap follow the same policy", () => {
 
   it("the sitemap may advertise only the pages open to everyone", () => {
     expect(isPublicUrl("https://www.pakeconintel.com/overview")).toBe(true);
-    for (const u of ["https://www.pakeconintel.com/", "https://www.pakeconintel.com/home"]) expect(isPublicUrl(u), u).toBe(false); // redirects, not pages (G.25)
+    expect(isPublicUrl("https://www.pakeconintel.com/")).toBe(true); // the landing page (G.44)
+    expect(isPublicUrl("https://www.pakeconintel.com/home")).toBe(false); // a redirect, not a page
     expect(isPublicUrl("https://www.pakeconintel.com/budget/psdp")).toBe(false);
     for (const p of FORMERLY_PUBLIC) expect(isPublicUrl(`https://www.pakeconintel.com${p}`), p).toBe(false);
     expect(isPublicUrl("https://www.pakeconintel.com/privacy")).toBe(true);
@@ -463,14 +473,23 @@ describe("proxy() behaviour", () => {
       }
     });
 
-    it("is redirected from / and /home to /overview (307, no-store, query string dropped, no Supabase call, no page rendered)", async () => {
-      for (const p of ["/", "/home", "/home/", "//", "//home", "/?utm_source=x", "/?code=abc&error=access_denied", "/home?token=secret&next=https://evil.example"]) {
+    it("opens the landing page / (G.44) without a Supabase call", async () => {
+      for (const p of ["/", "//", "/?utm_source=x"]) {
         const r = await call(p);
-        expect(r.status, p).toBe(307);
+        expect(isPassThrough(r), p).toBe(true);
+        expect(r.headers.get("location"), p).toBeNull();
+      }
+      expect(auth.calls).toBe(0);
+    });
+
+    it("is redirected from /home to / (308, no-store, query string dropped, no Supabase call, no page rendered)", async () => {
+      for (const p of ["/home", "/home/", "//home", "/home?utm_source=x", "/home?code=abc&error=access_denied", "/home?token=secret&next=https://evil.example"]) {
+        const r = await call(p);
+        expect(r.status, p).toBe(308);
         expect(r.headers.get("cache-control"), p).toBe("no-store");
         const loc = new URL(r.headers.get("location")!);
         expect(loc.origin, p).toBe("http://localhost:3000"); // the request's own origin: never another site
-        expect(loc.pathname, p).toBe("/overview");
+        expect(loc.pathname, p).toBe("/");
         expect(loc.search, p).toBe(""); // nothing from the request's query string is forwarded
         expect(loc.hash, p).toBe("");
         expect(r.headers.get("x-middleware-next"), p).not.toBe("1");
@@ -478,7 +497,7 @@ describe("proxy() behaviour", () => {
       expect(auth.calls).toBe(0);
     });
 
-    it("never loops: the Overview is not itself redirected, and a root redirect never targets a path the policy redirects or protects", async () => {
+    it("never loops: the landing page is not itself redirected, and the /home redirect never targets a path the policy redirects or protects", async () => {
       for (const p of ROOT_REDIRECTS) {
         const target = decide(ROOT_REDIRECT_TARGET);
         expect(target.action).toBe("allow");
@@ -588,14 +607,15 @@ describe("proxy() behaviour", () => {
       expect(auth.calls).toBeGreaterThan(0);
     });
 
-    it("is redirected from / and /home to /overview as well (the old landing page is gone for members too), without a Supabase call", async () => {
+    it("is redirected from /home to / as well, without a Supabase call; / itself opens for a member like any public page", async () => {
       auth.user = { id: "u1" };
-      for (const p of ["/", "/home"]) {
-        const r = await call(p, { headers: asMember });
-        expect(r.status, p).toBe(307);
-        expect(new URL(r.headers.get("location")!).pathname, p).toBe("/overview");
-      }
+      const r = await call("/home", { headers: asMember });
+      expect(r.status).toBe(308);
+      expect(new URL(r.headers.get("location")!).pathname).toBe("/");
       expect(auth.calls).toBe(0);
+      const root = await call("/", { headers: asMember });
+      expect(isPassThrough(root)).toBe(true);
+      expect(root.headers.get("location")).toBeNull();
     });
 
     it("gets a members-only page or data route marked private and uncacheable (no shared cache or back/forward cache may keep it), and the open pages keep their own caching", async () => {

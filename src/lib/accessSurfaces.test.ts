@@ -130,8 +130,8 @@ describe("search", () => {
 describe("sitemap and robots", () => {
   it("the published sitemap lists the pages open to everyone and nothing protected", async () => {
     const entries = (await sitemap()).map((e) => e.url).sort();
-    // G.25: the Overview and the two legal pages (PUBLIC_CONTENT_PATHS), nothing else. The site root redirects to the Overview, so it is not listed.
-    expect(entries).toEqual([`${SITE_URL}/overview`, ...PUBLIC_CONTENT_PATHS.map((p) => `${SITE_URL}${p}`)].sort());
+    // G.44: the landing page (under its canonical, the bare origin), the Overview and the public content pages (PUBLIC_CONTENT_PATHS), nothing else.
+    expect(entries).toEqual([SITE_URL, `${SITE_URL}/overview`, ...PUBLIC_CONTENT_PATHS.map((p) => `${SITE_URL}${p}`)].sort());
   });
 
   it("the complete sitemap is preserved, and every entry that needs a sign-in is filtered out", async () => {

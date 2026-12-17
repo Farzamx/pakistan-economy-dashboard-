@@ -7,9 +7,10 @@
 // "/about", "/contact" and "/methodology" are a separate public marketing
 // site (see the routing change that moved the dashboard from "/" to
 // "/overview"), those routes need none of it — no auth state, no i18n, no
-// preferences, no sidebar, and their own hardcoded theme. ("/home" renders
-// the identical landing page as "/" — see src/proxy.ts's returning-visitor
-// routing and src/app/home/page.tsx.)
+// preferences, no sidebar, and their own hardcoded theme. (G.44: "/" is the
+// landing page; "/home" is only a permanent redirect to it, kept in the set
+// so the redirect never pulls in the app shell. /contact stays a marketing-
+// styled page but members-only: accessPolicy.ts.)
 //
 // AppShell (the providers + chrome) is loaded via next/dynamic rather than
 // a static import specifically so it becomes its own code-split chunk that

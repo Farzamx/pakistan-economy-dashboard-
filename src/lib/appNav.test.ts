@@ -198,8 +198,9 @@ describe("access rules come from isProtectedPath, not the registry", () => {
       expect(isProtected(id), id).toBe(true);
     }
     const open = allNavLinks().filter((l) => !isProtectedPath(hrefPath(l.href))).map((l) => hrefPath(l.href));
-    // open: the landing page (/home), the Overview and the legal pages, nothing else
-    for (const p of open) expect(["/home", "/overview", ...PUBLIC_CONTENT_PATHS], p).toContain(p);
+    // open: the landing page ("/", G.44: Back to site links straight to it), the Overview and the legal pages, nothing else
+    for (const p of open) expect(["/", "/overview", ...PUBLIC_CONTENT_PATHS], p).toContain(p);
+    expect(open).not.toContain("/home");
   });
 });
 
@@ -246,7 +247,8 @@ describe("resolveActiveNav", () => {
     ["/academy/glossary", "tools", "academy", "section"],
     ["/decision-support-lab/loan-emi", "tools", "decision-lab", "section"],
     ["/login", null, null, null],
-    ["/", null, null, null],
+    // G.44: "Back to site" links to "/" itself, so "/" resolves to it. Harmless: "/" renders the marketing header, never the app menu (ConditionalAppChrome).
+    ["/", "tools", "back-to-site", "page"],
   ];
   for (const [pathname, topId, linkId, match] of cases) {
     it(`${pathname} -> ${topId ?? "nothing"}`, () => {

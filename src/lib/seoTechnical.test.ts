@@ -40,13 +40,15 @@ describe("canonical URLs", () => {
     }
   });
 
-  it("the Overview declares its own canonical; the site root and /home are server redirects to it (G.25) and declare no metadata of their own", () => {
+  it("the Overview declares its own canonical; the landing page declares the site root (G.44); /home is a permanent server redirect to it and declares no metadata of its own", () => {
     expect(pageSource("/overview")).toMatch(/alternates: \{ canonical: OVERVIEW_URL \}/);
-    for (const p of ["/", "/home"]) {
-      const src = pageSource(p);
-      expect(src, p).toContain('redirect("/overview")');
-      expect(src, p).not.toMatch(/export const metadata|LandingPage|revalidate/);
-    }
+    const root = pageSource("/");
+    expect(root).toMatch(/alternates: \{ canonical: HOME_URL \}/);
+    expect(root).toContain("<LandingPage />");
+    expect(root).not.toMatch(/\bredirect\(/);
+    const home = pageSource("/home");
+    expect(home).toContain('permanentRedirect("/")');
+    expect(home).not.toMatch(/export const metadata|LandingPage|revalidate/);
   });
 
   it("titles of the public pages are unique", () => {
@@ -62,6 +64,7 @@ describe("the published sitemap", () => {
   it("lists exactly the public pages, as absolute URLs, with no invented modification date", async () => {
     const entries = await sitemap();
     const urls = entries.map((e) => e.url).sort();
+    // The landing page is listed under its rendered canonical, the bare origin (src/lib/marketingSite.ts HOME_URL).
     const expected = [...PUBLIC_PAGE_PATHS.filter((p) => p !== "/home"), ...PUBLIC_CONTENT_PATHS].map((p) => (p === "/" ? SITE_URL : `${SITE_URL}${p}`)).sort();
     expect(urls).toEqual(expected);
     for (const e of entries) {

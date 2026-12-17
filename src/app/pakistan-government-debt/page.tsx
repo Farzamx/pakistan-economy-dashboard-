@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DataPageShell, ShellSection } from "@/components/seo/DataPageShell";
+import MembersAwareLink, { LockGlyph } from "@/components/seo/MembersAwareLink";
 import { DebtRatioChart, DebtStockChart } from "@/components/governmentDebt/DebtCharts";
 import { debtProvenance, debtQuarters, debtRatios, fiscalYearLabel, mofReview, quarterLabel } from "@/lib/governmentDebt/dataset";
 import { formatDate } from "@/lib/policyRate/format";
@@ -74,8 +75,11 @@ export default function GovernmentDebtPage() {
         <>
           How much the federal and provincial governments owe, at home and abroad, from the State Bank of Pakistan&rsquo;s quarterly debt statistics, with
           the Ministry of Finance&rsquo;s own figures alongside. Government debt is built up by borrowing to cover the{" "}
-          <Link href="/pakistan-fiscal-deficit" className="text-pe-accent hover:underline">fiscal deficit</Link>; the country&rsquo;s wider borrowing abroad is
-          on the <Link href="/pakistan-external-debt" className="text-pe-accent hover:underline">external debt</Link> page.
+          <MembersAwareLink href="/pakistan-fiscal-deficit">fiscal deficit</MembersAwareLink>; the country&rsquo;s wider borrowing abroad is
+          on the <MembersAwareLink href="/pakistan-external-debt">external debt</MembersAwareLink> page.{" "}
+          <span data-testid="members-link-legend" className="text-pe-text-3">
+            This page is open to everyone; linked pages marked <LockGlyph /> need a free account.
+          </span>
         </>
       }
       tiles={[
@@ -122,8 +126,8 @@ export default function GovernmentDebtPage() {
           </p>
           <p>
             About {Math.round(domShare)}% of the government&rsquo;s debt is owed at home, mostly in rupee securities such as{" "}
-            <Link href="/pakistan-t-bill-rates" className="text-pe-accent hover:underline">Treasury bills</Link> and{" "}
-            <Link href="/pakistan-bond-yields" className="text-pe-accent hover:underline">PIBs</Link>, so the interest rates set at those auctions drive much
+            <MembersAwareLink href="/pakistan-t-bill-rates">Treasury bills</MembersAwareLink> and{" "}
+            <MembersAwareLink href="/pakistan-bond-yields">PIBs</MembersAwareLink>, so the interest rates set at those auctions drive much
             of the government&rsquo;s interest bill. The external part, including {bn(last.imf)} owed to the IMF, is exposed to the exchange rate.
           </p>
         </div>
@@ -162,9 +166,9 @@ export default function GovernmentDebtPage() {
             State Bank, and it is replaced by the official number when SBP publishes the next quarter.
           </p>
           <p>
-            <Link href="/debt-tracker" rel="nofollow" className="font-medium text-pe-accent hover:underline">
+            <MembersAwareLink href="/debt-tracker" className="font-medium text-pe-accent hover:underline">
               Open the Public Debt Tracker
-            </Link>{" "}
+            </MembersAwareLink>{" "}
             (sign in required; accounts are free).
           </p>
         </div>

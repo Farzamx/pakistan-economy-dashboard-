@@ -2,8 +2,8 @@
 // project's installed Next.js docs (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/proxy.md).
 //
 // ACCESS POLICY (G.20). This file applies src/lib/accessPolicy.ts to EVERY request, before any page renders and before any cache is read:
-//   - "/" and "/home" are redirected to /overview (G.25), without touching Supabase;
-//   - open routes (the Overview, the legal pages, the sign-in pages, machine routes with their own secrets) pass through; pages also get their session
+//   - "/home" is permanently redirected (308) to "/" (G.44), without touching Supabase;
+//   - open routes (the landing page "/", the Overview, the information and legal pages, the sign-in pages, machine routes with their own secrets) pass through; pages also get their session
 //     cookie refreshed;
 //   - everything else needs a signed-in user (src/lib/supabase/proxy.ts checks the session with Supabase): a guest is sent to /login?next=<page>
 //     (pages) or receives 401 (API routes, feeds and files), so a protected page's content and data never reach a signed-out browser, whether it asked for
@@ -29,8 +29,8 @@ export async function proxy(request: NextRequest) {
   }
 
   if (decision.action === "redirect") {
-    // "/" and "/home" -> the Overview (G.25). Decided from the path alone: no Supabase call, no page render, the query string is not forwarded (see ROOT_REDIRECT_PATHS).
-    return NextResponse.redirect(new URL(decision.to, request.url), { status: 307, headers: { "cache-control": "no-store" } });
+    // "/home" -> "/" (G.44, permanent: 308). Decided from the path alone: no Supabase call, no page render, the query string is not forwarded (see ROOT_REDIRECT_PATHS).
+    return NextResponse.redirect(new URL(decision.to, request.url), { status: decision.status, headers: { "cache-control": "no-store" } });
   }
 
   if (decision.action === "allow") {

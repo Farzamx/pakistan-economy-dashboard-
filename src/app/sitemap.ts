@@ -2,11 +2,12 @@ import type { MetadataRoute } from "next";
 import { isPublicUrl } from "@/lib/accessPolicy";
 import { SEO_REDIRECTS } from "@/lib/seoRedirects";
 import { SITE_URL, SEO_PAGES } from "@/lib/seoConfig";
+import { HOME_URL } from "@/lib/marketingSite";
 import { COMPARISONS, SECTOR_COMPOSITION } from "@/lib/comparisons/comparisonRegistry";
 import { BUDGET_CATEGORIES, BUDGET_EXTRA_SEO_SLUGS } from "@/lib/budget/budgetRegistry";
 import { PROVINCIAL_SEO_SLUGS } from "@/lib/provincial/provincialBudgetRegistry";
 
-// ACCESS POLICY (G.20): every page except the Overview and the landing page needs a sign-in, so the sitemap that is PUBLISHED lists only those (see the default
+// ACCESS POLICY (G.20, G.41, G.44): only the landing page "/", the Overview and the public information and legal pages are open, so the sitemap that is PUBLISHED lists only those (see the default
 // export at the bottom). The complete list is kept in fullSitemap() so a section can be opened to the public later; it is never served. A sitemap that
 // advertised a protected URL would only point crawlers at the sign-in page.
 export async function fullSitemap(): Promise<MetadataRoute.Sitemap> {
@@ -17,7 +18,8 @@ export async function fullSitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 1.0,
     },
     {
-      url: SITE_URL,
+      // G.44: the landing page, public again. The same string as its rendered canonical (src/lib/marketingSite.ts HOME_URL).
+      url: HOME_URL,
       changeFrequency: "daily",
       priority: 0.9,
     },

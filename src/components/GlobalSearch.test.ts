@@ -34,7 +34,7 @@ const dig = (key: string): string => key.split(".").reduce<unknown>((o, k) => (o
 
 describe("the search index is complete", () => {
   it("every link in the navigation registry is searchable (except in-page anchors and 'Back to site')", () => {
-    const missing = allNavLinks(APP_NAV).filter((l) => !l.href.includes("#") && l.href !== "/home" && !indexed.has(hrefPath(l.href))).map((l) => l.href);
+    const missing = allNavLinks(APP_NAV).filter((l) => !l.href.includes("#") && l.href !== "/" && !indexed.has(hrefPath(l.href))).map((l) => l.href);
     expect(missing).toEqual([]);
   });
 

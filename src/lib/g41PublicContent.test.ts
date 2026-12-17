@@ -28,7 +28,8 @@ const PUBLIC_ALLOW = { action: "allow", kind: "public-page", session: "refresh" 
 describe("G.41 access scope", () => {
   it("the public content pages are exactly the legal pages plus the three restored pages, and the Overview is still the only primary public page", () => {
     expect([...PUBLIC_CONTENT_PATHS].sort()).toEqual(["/about", "/methodology", "/pakistan-government-debt", "/privacy", "/terms"]);
-    expect([...PUBLIC_PAGE_PATHS]).toEqual(["/overview"]);
+    // G.44: the landing page "/" is public again, next to the Overview.
+    expect([...PUBLIC_PAGE_PATHS].sort()).toEqual(["/", "/overview"]);
   });
 
   it("each restored page is open to a guest by exact path only: no sub-path, case variant or look-alike is opened", () => {
@@ -51,7 +52,7 @@ describe("G.41 access scope", () => {
     for (const p of ["/pakistan-external-debt", "/pakistan-fiscal-deficit", "/inflation-rate-pakistan", "/foreign-exchange-reserves-pakistan", "/pakistan-kibor-rates", "/contact", "/site-map", "/budget/debt-servicing-vs-defence"]) {
       expect(decideAccess(p), p).toEqual({ action: "members", surface: "page" });
     }
-    expect(decideAccess("/").action).toBe("redirect");
+    expect(decideAccess("/")).toEqual(PUBLIC_ALLOW); // G.44
     expect(decideAccess("/home").action).toBe("redirect");
   });
 });
@@ -201,10 +202,10 @@ describe("breadcrumb structured data", () => {
 });
 
 describe("sitemap and robots after G.41", () => {
-  it("the sitemap lists the Overview, the legal pages and the three restored pages, each exactly once, and nothing else", async () => {
+  it("the sitemap lists the landing page, the Overview, the legal pages and the three restored pages, each exactly once, and nothing else", async () => {
     const urls = (await sitemap()).map((e) => e.url);
     expect([...urls].sort()).toEqual(
-      ["/about", "/methodology", "/overview", "/pakistan-government-debt", "/privacy", "/terms"].map((p) => `${SITE_URL}${p}`).sort(),
+      ["", "/about", "/methodology", "/overview", "/pakistan-government-debt", "/privacy", "/terms"].map((p) => `${SITE_URL}${p}`).sort(),
     );
     expect(new Set(urls).size).toBe(urls.length);
     for (const u of urls) expect(u, u).not.toMatch(/debt-tracker|\/api\/|\/login|\/signup/);

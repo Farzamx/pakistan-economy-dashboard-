@@ -71,9 +71,11 @@ describe("the app header's shortcut", () => {
 describe("the marketing pages' own header", () => {
   const nav = read("components/marketing/MarketingNav.tsx");
   it("carries the same shortcut to the same page, on desktop, as an icon on phones, and in the drawer", () => {
-    expect(nav).toContain('const DOWNLOAD_HREF = "/download-datasets"');
+    // G.44: the link itself is declared once in src/lib/marketingSite.ts (DOWNLOAD_LINK, marked members-only) and read by the header.
+    expect(read("lib/marketingSite.ts")).toMatch(/DOWNLOAD_LINK[^=]*= \{ label: "Download Datasets", href: "\/download-datasets", members: true \}/);
+    expect(nav).toContain("const DOWNLOAD_HREF = DOWNLOAD_LINK.href");
     expect((nav.match(/href=\{DOWNLOAD_HREF\}/g) ?? []).length).toBe(3);
-    expect(nav).toMatch(/aria-label=\{DOWNLOAD_LABEL\}/);
+    expect(nav).toMatch(/aria-label=\{isMember \? DOWNLOAD_LABEL : /);
   });
   it("never shares a page with the app header (the marketing routes render no app chrome)", () => {
     const chrome = read("components/ConditionalAppChrome.tsx");
