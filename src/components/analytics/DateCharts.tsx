@@ -71,6 +71,7 @@ export function DateLines({
   animate = false,
   zeroLine = true,
   markers = [],
+  yDomain,
 }: {
   series: DateLineSeries[];
   /** Vertical reference lines for events or definition changes (e.g. a methodology break). Optional; drawn only inside the visible range. */
@@ -88,6 +89,8 @@ export function DateLines({
   maxGapDays?: number;
   animate?: boolean;
   zeroLine?: boolean;
+  /** Y-axis domain. Omitted: Recharts' default, which starts at zero. G45: exchange rates pass ["auto", "auto"] so a move from 278 to 281 is visible. */
+  yDomain?: [number | "auto" | "dataMin" | "dataMax", number | "auto" | "dataMin" | "dataMax"];
 }) {
   const reduced = useSafeReducedMotion();
   const [attach, width] = useWidth();
@@ -150,7 +153,7 @@ export function DateLines({
             axisLine={false}
             allowDataOverflow
           />
-          <YAxis tickFormatter={yTick(unit, axisDecimals)} tick={AXIS} tickLine={false} axisLine={false} width={unit.trim().length > 1 ? 62 : 46} />
+          <YAxis tickFormatter={yTick(unit, axisDecimals)} tick={AXIS} tickLine={false} axisLine={false} width={unit.trim().length > 1 ? 62 : 46} {...(yDomain ? { domain: yDomain } : {})} />
           {zeroLine && <ReferenceLine y={0} stroke="var(--chart-axis)" strokeWidth={1} />}
           {markers
             .filter((m) => toTs(m.date) >= built.fromTs && toTs(m.date) <= built.toTs)

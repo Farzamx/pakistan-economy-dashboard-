@@ -309,9 +309,9 @@ const resultLink = (page, href) => page.locator(`[role="listbox"] a[href="${href
   check(land.status() === 200 && pathOf(page) === "/" && (await page.locator("h1").count()) >= 1 && (await page.locator("#access").count()) === 1, "guest: / is the public landing page (G.44): 200, stays on /, shows what is open and what needs an account");
   { const home = await page.goto(`${BASE}/home?utm_source=x&token=secret`, { waitUntil: "domcontentloaded", timeout: 240000 }); check(home.status() === 200 && pathOf(page) === "/" && !page.url().includes("token") && !page.url().includes("utm_source"), "guest: /home?utm_source&token redirects (308) to / and the query string is not forwarded"); }
   const sm = await (await page.request.get(BASE + "/sitemap.xml")).text();
-  check([...sm.matchAll(/<loc>/g)].length === 7 && sm.includes("https://www.pakeconintel.com</loc>") && ["overview", "privacy", "terms", "pakistan-government-debt", "methodology", "about"].every((p) => sm.includes(`/${p}</loc>`)) && !/debt-tracker/.test(sm),
-    "the sitemap lists only the open pages (the landing page since G.44, Overview, Privacy, Terms and, since G.41, Government Debt, Methodology, About)");
-  for (const p of ["/pakistan-government-debt", "/methodology", "/about"]) { // G.41: open to a guest, no sign-in redirect, real content
+  check([...sm.matchAll(/<loc>/g)].length === 8 && sm.includes("https://www.pakeconintel.com</loc>") && ["overview", "privacy", "terms", "pakistan-government-debt", "methodology", "about", "forex"].every((p) => sm.includes(`/${p}</loc>`)) && !/debt-tracker/.test(sm),
+    "the sitemap lists only the open pages (the landing page since G.44, Overview, Privacy, Terms, since G.41 Government Debt, Methodology, About, and since G45 Forex)");
+  for (const p of ["/pakistan-government-debt", "/methodology", "/about", "/forex"]) { // G.41 / G45: open to a guest, no sign-in redirect, real content
     const r = await page.goto(BASE + p, { waitUntil: "domcontentloaded" });
     check(r.status() === 200 && pathOf(page) === p && (await page.locator("h1").count()) === 1, `guest: ${p} opens without signing in (G.41)`);
   }

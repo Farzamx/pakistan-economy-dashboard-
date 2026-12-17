@@ -62,9 +62,12 @@ export const ROOT_REDIRECT_STATUS = 308 as const;
  *     observations from a fixed, fingerprinted dataset; no member data, no tracker estimate) and the two trust pages, Methodology and About. These three were
  *     public from SEO Stage 2 / the pre-deployment fixes until G.24. NOT reopened: every indicator page, /contact, /site-map and the interactive Debt Tracker
  *     (/debt-tracker and /api/debt/*), which stay members-only.
+ *   - G45 (owner decision, 18 Dec 2026: Forex access "Public"): the Forex Intelligence page /forex, built only from public market quotes (Yahoo Finance,
+ *     indicative) and the State Bank's published monthly-average USD/PKR. It reads no member data. This is the only access change in G45; the four old
+ *     single-pair pages it replaces are 308 redirects to it (src/lib/seoRedirects.ts), decided before the proxy runs.
  * The name is kept for the tests and the sitemap that already import it.
  */
-export const PUBLIC_CONTENT_PATHS: readonly string[] = ["/privacy", "/terms", "/pakistan-government-debt", "/methodology", "/about"];
+export const PUBLIC_CONTENT_PATHS: readonly string[] = ["/privacy", "/terms", "/pakistan-government-debt", "/methodology", "/about", "/forex"];
 
 /**
  * Public pages that were deliberately removed. They answer 404 to everyone (no sign-in redirect, no redirect to another page), so search engines see

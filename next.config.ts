@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { SEO_REDIRECTS } from "./src/lib/seoRedirects";
+import { FOREX_REDIRECTS, SEO_REDIRECTS } from "./src/lib/seoRedirects";
 
 const nextConfig: NextConfig = {
   // The homepage's Server Component (src/app/page.tsx) does extensive
@@ -37,6 +37,8 @@ const nextConfig: NextConfig = {
       // SEO Stage 2 consolidations: 301 (statusCode, not `permanent`, which Next answers with 308). Redirects run before the proxy, so guests and
       // members get the same single hop; the query string is passed through unchanged.
       ...Object.entries(SEO_REDIRECTS).map(([source, destination]) => ({ source, destination, statusCode: 301 as const })),
+      // G45: the old single-pair exchange-rate URLs -> /forex with the pair preselected (permanent, 308).
+      ...Object.entries(FOREX_REDIRECTS).map(([source, destination]) => ({ source, destination, statusCode: 308 as const })),
     ];
   },
 };

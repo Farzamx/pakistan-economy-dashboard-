@@ -70,7 +70,7 @@ export default function InsidePlatformSection({ cpi, policyRate }: { cpi: SbpInd
             </LanguageProvider>
 
             <div className="glass-card-raised rounded-xl p-4">
-              <p className="mb-2 text-xs font-medium text-white/40">SBP Policy Rate — Trend</p>
+              <p className="mb-2 text-xs font-medium" style={{ color: "var(--muted)" }}>SBP Policy Rate — Trend</p>
               <TrendLineChart data={policyRate.trend} color="#fbbf24" unit="%" gradientId="mkt-preview-policy-rate" />
             </div>
 

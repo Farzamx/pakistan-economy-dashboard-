@@ -8,7 +8,7 @@ import nextConfig from "../../next.config";
 import { decideAccess, isPublicUrl, PUBLIC_CONTENT_PATHS, PUBLIC_PAGE_PATHS, requiresLogin } from "@/lib/accessPolicy";
 import { INDICATOR_GROUPS } from "@/lib/appNav";
 import { getRelatedLinks, SEO_PAGES, SITE_URL } from "@/lib/seoConfig";
-import { SEO_REDIRECTS } from "@/lib/seoRedirects";
+import { FOREX_REDIRECTS, SEO_REDIRECTS, resolveSeoRedirect } from "@/lib/seoRedirects";
 import { sanitize } from "@/lib/analytics/events";
 
 const APP = path.resolve("src/app");
@@ -104,8 +104,30 @@ describe("consolidation redirects", () => {
   });
 });
 
+describe("G45 forex consolidation redirects", () => {
+  it("are single-hop 308s to the public /forex page with the pair preselected, and the old pages no longer exist", async () => {
+    const all = await nextConfig.redirects!();
+    expect(Object.keys(FOREX_REDIRECTS).sort()).toEqual(["/eur-to-pkr-exchange-rate", "/gbp-to-pkr-exchange-rate", "/sar-to-pkr-exchange-rate", "/usd-pkr-exchange-rate"]);
+    for (const [from, to] of Object.entries(FOREX_REDIRECTS)) {
+      expect(all.find((x) => x.source === from), from).toMatchObject({ destination: to, statusCode: 308 });
+      expect(to.split("?")[0]).toBe("/forex");
+      expect(decideAccess("/forex")).toMatchObject({ action: "allow" });
+      expect(fs.existsSync(path.join(APP, from.slice(1), "page.tsx")), `${from} page file`).toBe(false);
+      expect(resolveSeoRedirect(from)).toBe("/forex");
+    }
+  });
+
+  it("no related link, sitemap entry or search result points at an old single-pair URL", async () => {
+    const olds = new Set(Object.keys(FOREX_REDIRECTS));
+    for (const p of SEO_PAGES) for (const l of getRelatedLinks(p.slug)) expect(olds.has(l.href), `${p.slug} -> ${l.href}`).toBe(false);
+    const urls = (await sitemap()).map((e) => e.url);
+    for (const o of olds) expect(urls).not.toContain(`${SITE_URL}${o}`);
+    expect(urls).toContain(`${SITE_URL}/forex`);
+  });
+});
+
 describe("navigation", () => {
-  it("every item in the Indicators menu needs a sign-in (G.24), except the government debt page that G.41 re-opened, so a guest never meets a half-open page", () => {
+  it("every item in the Indicators menu needs a sign-in (G.24), except the government debt page that G.41 re-opened and the Forex page G45 opened, so a guest never meets a half-open page", () => {
     const open: string[] = [];
     for (const g of INDICATOR_GROUPS) {
       for (const item of g.items) {
@@ -113,7 +135,7 @@ describe("navigation", () => {
         if (!requiresLogin(item.href)) open.push(item.href);
       }
     }
-    expect(open).toEqual(["/pakistan-government-debt"]);
+    expect(open.sort()).toEqual(["/forex", "/pakistan-government-debt"]);
   });
 });
 

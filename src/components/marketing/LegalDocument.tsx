@@ -18,7 +18,7 @@ const heading = { fontFamily: "var(--font-marketing-heading)", color: "var(--pap
 
 export function LegalDocument({ eyebrow, title, updated, intro, sections }: { eyebrow: string; title: string; updated: string; intro: ReactNode; sections: LegalSection[] }) {
   return (
-    <div className={`${marketingFontVariables} marketing-theme min-h-screen w-full`}>
+    <div data-theme="dark" className={`${marketingFontVariables} marketing-theme min-h-screen w-full`}>
       <MarketingNav />
 
       <main className="mx-auto w-full max-w-[760px] px-5 pb-24 pt-32 min-[1024px]:px-10 min-[1024px]:pt-40">

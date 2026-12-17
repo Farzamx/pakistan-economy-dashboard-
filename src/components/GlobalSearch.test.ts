@@ -6,7 +6,18 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { BOND_YIELDS_SEARCH_ALIASES, BUDGET_TRACKER_SEARCH_ALIASES, SEARCH_INDEX, SITE_SEARCH_INDEX, matches, rankedMatches } from "./GlobalSearch";
+import {
+  BOND_YIELDS_SEARCH_ALIASES,
+  BUDGET_TRACKER_SEARCH_ALIASES,
+  SEARCH_INDEX,
+  SEARCH_KIND_ORDER,
+  SITE_SEARCH_INDEX,
+  groupResults,
+  matches,
+  normalizeSearch,
+  rankedMatches,
+  searchKind,
+} from "./GlobalSearch";
 import { APP_NAV, allNavLinks, hrefPath } from "@/lib/appNav";
 import { requiresLogin } from "@/lib/accessPolicy";
 import { SEO_PAGES } from "@/lib/seoConfig";
@@ -108,14 +119,19 @@ describe("a guest sees protected destinations in search, and only as labels", ()
 
   it("the search source has no access filter of its own, and hands every click to the host's gate", () => {
     const src = fs.readFileSync(path.join(__dirname, "GlobalSearch.tsx"), "utf8");
-    expect(src).not.toMatch(/isPublicPagePath|PUBLIC_SEARCH_INDEX|requiresLogin|isProtectedPath/);
+    expect(src).not.toMatch(/isPublicPagePath|PUBLIC_SEARCH_INDEX|isProtectedPath/);
+    // G45: the access policy is consulted for ONE thing only, the lock glyph beside a result that needs a free account. It never removes a result.
+    expect(src.match(/requiresLogin\(/g) ?? []).toHaveLength(1);
+    expect(src).toMatch(/const members = requiresLogin\(entry\.href\);/);
+    expect(src).not.toMatch(/filter\([^)]*requiresLogin/);
     expect(src).toMatch(/onLinkClick\(e, href\)/);
   });
 });
 
 describe("the search index is well formed", () => {
   it("no two results share a destination", () => {
-    const h = SITE_SEARCH_INDEX.map((e) => (e.href.startsWith("/overview#") ? e.href : hrefPath(e.href)));
+    // An in-page section (an Overview section, or the comparisons workspace's External Sector group that the External Sector lab opens) is its own destination.
+    const h = SITE_SEARCH_INDEX.map((e) => (e.href.includes("#") ? e.href : hrefPath(e.href)));
     expect(new Set(h).size).toBe(h.length);
   });
 
@@ -160,5 +176,55 @@ describe("searches lead where they should", () => {
 
   it("the legacy hand-written list is still exported for compatibility and contains no entry that the site index lacks", () => {
     for (const e of SEARCH_INDEX.filter((x) => !x.href.startsWith("/overview#"))) expect(indexed.has(hrefPath(e.href)), e.href).toBe(true);
+  });
+});
+
+// G45: synonyms, abbreviations, currency pairs, lab priority and grouping.
+describe("G45 search", () => {
+  const top = (q: string) => rankedMatches(SITE_SEARCH_INDEX, q)[0]?.href;
+
+  it.each([
+    "USD/PKR", "usd pkr", "usdpkr", "USD-PKR", "dollar rupee", "dollar to rupee", "rupee dollar", "exchange rate", "forex", "fx", "currency converter",
+    "EUR/PKR", "euro to rupee", "GBP to PKR", "pound to rupee", "riyal", "SAR/PKR", "dirham", "yen", "yuan", "CHF/PKR", "EUR/USD", "Forex Intelligence",
+  ])("%p leads first to the Forex Intelligence lab", (q) => {
+    expect(top(q)).toBe("/forex");
+  });
+
+  it("there is exactly one Forex destination, and no result for the old single-pair pages", () => {
+    expect(SITE_SEARCH_INDEX.filter((e) => hrefPath(e.href) === "/forex")).toHaveLength(1);
+    for (const q of ["usd/pkr", "exchange rate", "euro"]) {
+      const hits = rankedMatches(SITE_SEARCH_INDEX, q).map((e) => e.href);
+      expect(hits.filter((h) => h === "/forex"), q).toHaveLength(1);
+      expect(hits.some((h) => /pkr-exchange-rate/.test(h)), q).toBe(false);
+      expect(hits.includes("/overview#home-markets"), q).toBe(false);
+    }
+  });
+
+  it("lab names and their aliases find the labs first", () => {
+    expect(top("inflation intelligence")).toBe("/inflation-rate-pakistan");
+    expect(top("debt tracker")).toBe("/debt-tracker");
+    expect(top("debt clock")).toBe("/debt-tracker");
+    expect(top("monetary")).toBe("/pakistan-interest-rate");
+    expect(top("external sector")).toBe("/comparisons#comparisons-external-sector");
+    expect(top("sankey")).toBe("/budget");
+  });
+
+  it("merged pages keep their own names as search terms", () => {
+    expect(hrefs("pakistan interest rate")).toContain("/pakistan-interest-rate");
+    expect(hrefs("pakistan inflation rate")).toContain("/inflation-rate-pakistan");
+  });
+
+  it("results are grouped by kind, labs first", () => {
+    const groups = groupResults(rankedMatches(SITE_SEARCH_INDEX, "debt"));
+    expect(groups[0].kind).toBe("lab");
+    expect(groups.map((g) => g.kind)).toEqual(SEARCH_KIND_ORDER.filter((k) => groups.some((g) => g.kind === k)));
+    expect(searchKind("/forex")).toBe("lab");
+    expect(searchKind("/pakistan-government-debt")).toBe("indicator");
+    expect(searchKind("/comparisons/exports-vs-imports")).toBe("research");
+    expect(searchKind("/overview#home-markets")).toBe("section");
+  });
+
+  it("normalizes punctuation and spacing", () => {
+    expect(normalizeSearch("  USD/PKR -- rate ")).toBe("usd pkr rate");
   });
 });

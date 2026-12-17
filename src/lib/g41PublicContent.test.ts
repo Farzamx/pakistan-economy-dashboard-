@@ -27,7 +27,8 @@ const PUBLIC_ALLOW = { action: "allow", kind: "public-page", session: "refresh" 
 
 describe("G.41 access scope", () => {
   it("the public content pages are exactly the legal pages plus the three restored pages, and the Overview is still the only primary public page", () => {
-    expect([...PUBLIC_CONTENT_PATHS].sort()).toEqual(["/about", "/methodology", "/pakistan-government-debt", "/privacy", "/terms"]);
+    // G45 (owner decision, 18 Dec 2026): the Forex Intelligence page /forex is public too.
+    expect([...PUBLIC_CONTENT_PATHS].sort()).toEqual(["/about", "/forex", "/methodology", "/pakistan-government-debt", "/privacy", "/terms"]);
     // G.44: the landing page "/" is public again, next to the Overview.
     expect([...PUBLIC_PAGE_PATHS].sort()).toEqual(["/", "/overview"]);
   });
@@ -205,7 +206,7 @@ describe("sitemap and robots after G.41", () => {
   it("the sitemap lists the landing page, the Overview, the legal pages and the three restored pages, each exactly once, and nothing else", async () => {
     const urls = (await sitemap()).map((e) => e.url);
     expect([...urls].sort()).toEqual(
-      ["", "/about", "/methodology", "/overview", "/pakistan-government-debt", "/privacy", "/terms"].map((p) => `${SITE_URL}${p}`).sort(),
+      ["", "/about", "/forex", "/methodology", "/overview", "/pakistan-government-debt", "/privacy", "/terms"].map((p) => `${SITE_URL}${p}`).sort(),
     );
     expect(new Set(urls).size).toBe(urls.length);
     for (const u of urls) expect(u, u).not.toMatch(/debt-tracker|\/api\/|\/login|\/signup/);

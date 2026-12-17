@@ -34,11 +34,11 @@ function indicatorLinks(slugs: string[]): RelatedLink[] {
 
 // Comparison slug -> standalone indicator page slugs (SEO_PAGES).
 const COMPARISON_INDICATOR_LINKS: Record<string, string[]> = {
-  "usd-pkr-vs-forex-reserves": ["usd-pkr-exchange-rate", "foreign-exchange-reserves-pakistan"],
+  "usd-pkr-vs-forex-reserves": ["forex", "foreign-exchange-reserves-pakistan"],
   "current-account-vs-forex-reserves": ["current-account-deficit-pakistan", "foreign-exchange-reserves-pakistan"],
   "external-debt-vs-forex-reserves": ["pakistan-external-debt", "foreign-exchange-reserves-pakistan"],
   "exports-vs-imports": ["pakistan-trade-deficit"],
-  "trade-balance-vs-usd-pkr": ["pakistan-trade-deficit", "usd-pkr-exchange-rate"],
+  "trade-balance-vs-usd-pkr": ["pakistan-trade-deficit", "forex"],
   "inflation-vs-policy-rate": ["inflation-rate-pakistan", "pakistan-interest-rate"],
   "inflation-vs-core-inflation": ["inflation-rate-pakistan"],
   "inflation-vs-money-supply": ["inflation-rate-pakistan"],
@@ -47,7 +47,7 @@ const COMPARISON_INDICATOR_LINKS: Record<string, string[]> = {
   "pakistan-vs-fed-funds-rate": ["pakistan-interest-rate"],
   "pakistan-vs-india-gdp-growth": ["gdp-growth-pakistan"],
   "pakistan-vs-bangladesh-gdp-growth": ["gdp-growth-pakistan"],
-  "gold-vs-usd-pkr": ["gold-price-pakistan", "usd-pkr-exchange-rate"],
+  "gold-vs-usd-pkr": ["gold-price-pakistan", "forex"],
   "gold-vs-treasury-bills": ["gold-price-pakistan", "pakistan-bond-yields"],
   "gdp-sector-composition": ["gdp-growth-pakistan"],
 };
@@ -237,7 +237,7 @@ const EVENT_CATEGORY_INDICATOR_LINKS: Record<EventCategory, string[]> = {
   "Fiscal Sector": ["pakistan-fiscal-deficit"],
   "Real Economy": ["gdp-growth-pakistan"],
   "Financial Markets": [],
-  "Global Events": ["usd-pkr-exchange-rate", "gold-price-pakistan"],
+  "Global Events": ["forex", "gold-price-pakistan"],
 };
 
 export function getEventCategoryRelatedContent(category: EventCategory): RelatedGroup[] {

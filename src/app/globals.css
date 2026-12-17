@@ -165,8 +165,11 @@
   --font-serif: var(--font-source-serif);
 }
 
-/* ── light: variant — mirrors data-theme="light" ─────────────────────────── */
-@custom-variant light (&:where([data-theme=light], [data-theme=light] *));
+/* ── light: variant — mirrors data-theme="light" ───────────────────────────
+   G45 (theme scopes): a subtree may pin its own theme with data-theme="dark" (the always-dark marketing pages do, so the app components they embed
+   render dark even when the visitor's app theme is light). The variant therefore stops at a dark scope: it applies under a light ancestor only when no
+   nearer ancestor (or the element itself) is dark. :where() keeps the specificity of every light: utility unchanged. */
+@custom-variant light (&:where([data-theme=light], [data-theme=light] *):not(:where([data-theme=dark], [data-theme=dark] *)));
 
 /* ── PEIC shell tokens (redesign Phase 2) ─────────────────────────────────
    A second, parallel token set for the redesigned shell (AppHeader,
@@ -348,7 +351,7 @@ body {
   transition: border-color var(--motion-micro) ease-out, background-color var(--motion-micro) ease-out;
 }
 
-[data-theme="light"] .glass-card {
+[data-theme="light"] .glass-card:not(:where([data-theme="dark"] *)) {
   background: var(--panel-card);
   border: 1px solid #E2E6EF;
   box-shadow: var(--elev-1);
@@ -373,7 +376,7 @@ body {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-[data-theme="light"] .glass-panel-deep {
+[data-theme="light"] .glass-panel-deep:not(:where([data-theme="dark"] *)) {
   background: #F8FAFC;
   border: 1px solid #E2E6EF;
   backdrop-filter: none;
@@ -392,7 +395,7 @@ body {
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
 }
 
-[data-theme="light"] .glass-card-raised {
+[data-theme="light"] .glass-card-raised:not(:where([data-theme="dark"] *)) {
   box-shadow: none;
 }
 
@@ -473,7 +476,7 @@ body {
 .metric-emphasis {
   text-shadow: 0 0 24px rgba(255, 255, 255, 0.16);
 }
-[data-theme="light"] .metric-emphasis {
+[data-theme="light"] .metric-emphasis:not(:where([data-theme="dark"] *)) {
   text-shadow: none;
 }
 
@@ -495,7 +498,7 @@ body {
   transition: border-color var(--motion-micro) ease-out, background-color var(--motion-micro) ease-out;
 }
 
-[data-theme="light"] .panel-flat {
+[data-theme="light"] .panel-flat:not(:where([data-theme="dark"] *)) {
   background: #FFFFFF;
   border: 1px solid #E2E6EF;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
@@ -645,7 +648,7 @@ body {
   to   { transform: translate3d(2.5%, 1.5%, 0); }
 }
 
-[data-theme="light"] .atm {
+[data-theme="light"] .atm:not(:where([data-theme="dark"] *)) {
   background-image:
     radial-gradient(ellipse 1200px 800px at 50% -10%, rgba(15, 23, 42, 0.035), transparent 60%),
     radial-gradient(ellipse 1400px 700px at 50% 120%, rgba(15, 23, 42, 0.05), transparent 65%),
@@ -655,26 +658,26 @@ body {
 /* Lighter alphas relative to ground than dark theme throughout — on
    paper-white the same relative contrast reads much louder (Phase 1
    finding, verified against live screenshots, applies here too). */
-[data-theme="light"] .atm-grid {
+[data-theme="light"] .atm-grid:not(:where([data-theme="dark"] *)) {
   background-image:
     repeating-linear-gradient(to right, rgba(15, 23, 42, 0.011) 0 1px, transparent 1px 112px),
     repeating-linear-gradient(to bottom, rgba(15, 23, 42, 0.009) 0 1px, transparent 1px 112px);
 }
 
-[data-theme="light"] .atm-contour {
+[data-theme="light"] .atm-contour:not(:where([data-theme="dark"] *)) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1400 700'%3E%3Cg fill='none' stroke='%230f172a' stroke-width='1.1'%3E%3Cpath d='M-50,120 C150,60 300,180 480,120 C660,60 800,190 980,130 C1160,70 1300,150 1450,110' opacity='0.55'/%3E%3Cpath d='M-50,220 C180,160 320,270 520,215 C700,165 860,280 1040,225 C1200,180 1330,240 1450,210' opacity='0.8'/%3E%3Cpath d='M-50,330 C160,290 340,380 540,325 C740,270 880,390 1080,335 C1240,295 1350,350 1450,320' opacity='0.4'/%3E%3Cpath d='M-50,430 C190,390 360,470 560,420 C760,370 900,480 1100,430 C1250,395 1360,445 1450,420' opacity='0.65'/%3E%3Cpath d='M-50,540 C200,500 380,570 580,525 C780,480 920,580 1120,535 C1260,505 1370,545 1450,525' opacity='0.3'/%3E%3C/g%3E%3C/svg%3E");
   opacity: 0.02;
 }
 
-[data-theme="light"] .atm-mesh {
+[data-theme="light"] .atm-mesh:not(:where([data-theme="dark"] *)) {
   color: #2f5fc4;
 }
 
-[data-theme="light"] .atm-mesh-edges {
+[data-theme="light"] .atm-mesh-edges:not(:where([data-theme="dark"] *)) {
   opacity: 0.06;
 }
 
-[data-theme="light"] .atm-flow {
+[data-theme="light"] .atm-flow:not(:where([data-theme="dark"] *)) {
   background-image:
     radial-gradient(ellipse 900px 700px at 22% 30%, rgba(37, 99, 235, 0.03), transparent 65%),
     radial-gradient(ellipse 1100px 800px at 78% 72%, rgba(15, 23, 42, 0.02), transparent 65%);
@@ -867,13 +870,13 @@ body {
   background-color: rgba(255, 255, 255, 0.25);
 }
 
-[data-theme="light"] .themed-scrollbar {
+[data-theme="light"] .themed-scrollbar:not(:where([data-theme="dark"] *)) {
   scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
 }
-[data-theme="light"] .themed-scrollbar::-webkit-scrollbar-thumb {
+[data-theme="light"] .themed-scrollbar:not(:where([data-theme="dark"] *))::-webkit-scrollbar-thumb {
   background-color: rgba(0, 0, 0, 0.18);
 }
-[data-theme="light"] .themed-scrollbar::-webkit-scrollbar-thumb:hover {
+[data-theme="light"] .themed-scrollbar:not(:where([data-theme="dark"] *))::-webkit-scrollbar-thumb:hover {
   background-color: rgba(0, 0, 0, 0.3);
 }
 
@@ -1137,6 +1140,40 @@ body {
   background: rgba(10, 14, 26, 0.4);
   z-index: -1;
   pointer-events: none;
+}
+
+/* G45-C featured-lab cards (LabsShowcase.tsx). A translucent ink surface, a hairline top edge that brightens on hover/focus, and an icon tile.
+   The lift is a 2px translate applied only under motion-safe (Tailwind class on the card); the edge/border change is a colour transition, which
+   reduced-motion users also get without movement. */
+.mkt-lab-card {
+  background: rgba(18, 24, 41, 0.78);
+  border-color: rgba(138, 147, 171, 0.22);
+  outline-color: var(--cyan);
+}
+.mkt-lab-card:hover,
+.mkt-lab-card:focus-visible {
+  border-color: rgba(34, 211, 238, 0.45);
+  box-shadow: 0 10px 30px -18px rgba(34, 211, 238, 0.45);
+}
+.mkt-lab-edge {
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.35), rgba(79, 70, 229, 0.35), transparent);
+  opacity: 0.5;
+  transition: opacity 200ms ease-out;
+}
+.mkt-lab-card:hover .mkt-lab-edge,
+.mkt-lab-card:focus-visible .mkt-lab-edge {
+  opacity: 1;
+}
+.mkt-lab-icon {
+  background: rgba(79, 70, 229, 0.18);
+  color: var(--cyan);
+  box-shadow: inset 0 0 0 1px rgba(79, 70, 229, 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mkt-lab-card,
+  .mkt-lab-edge {
+    transition: none;
+  }
 }
 
 /* City-glow ambient pulse (desktop only, top 4 cities) — opacity only,
@@ -1414,4 +1451,79 @@ body {
   --pe-heat-mom-p2-ink: #0F1B2D;
   --pe-heat-mom-p3: #FFA566;
   --pe-heat-mom-p3-ink: #0F1B2D;
+}
+
+/* ── G45: Debt Tracker counter board (LiveCounter.tsx) ─────────────────────
+   The board was a fixed navy "terminal" in both themes, which sat as a dark slab on the light page. It now takes its colours from these tokens:
+   in the dark theme they are EXACTLY the previous hex values (the board looks as before); in the light theme it is a light board in the same
+   structure. Text tokens were checked for WCAG AA (4.5:1) on --pe-board-bg in each theme; the dots and rings are non-text marks. */
+:root,
+[data-theme="light"] {
+  --pe-board-bg: #F4F7FB;
+  --pe-board-glow: #E3ECF8;
+  --pe-board-grid: rgba(31, 79, 163, 0.07);
+  --pe-board-border: #D3DCE8;
+  --pe-board-inset: #FFFFFF;
+  --pe-board-fg: #0F1B2D;          /* 16.1:1 */
+  --pe-board-digits: #0B1F3A;      /* 15.4:1 */
+  --pe-board-text-2: #3A4A60;      /*  8.4:1 */
+  --pe-board-muted: #4F5F76;       /*  6.0:1 */
+  --pe-board-subtle: #5B6A80;      /*  5.1:1 */
+  --pe-board-value: #1C2B40;       /* 13.3:1 */
+  --pe-board-control-bg: #FFFFFF;
+  --pe-board-control-border: #C5D1E0;
+  --pe-board-control-on-bg: #0B1F3A;
+  --pe-board-control-on-text: #FFFFFF;
+  --pe-board-focus: #1F4FA3;
+  --pe-board-dot-ok: #0E9F6E;
+  --pe-board-dot-warn: #D18D00;
+  --pe-board-dot-info: #2F6BD0;
+  --pe-board-ok-text: #0B6B45;     /*  6.4:1 on white */
+  --pe-board-ok-ring: #A9D9C4;
+  --pe-board-warn-text: #8A5A00;   /*  5.9:1 on white */
+  --pe-board-warn-ring: #E8C98A;
+  --pe-board-info-text: #1F4FA3;   /*  7.8:1 on white */
+  --pe-board-info-ring: #B9CCEB;
+  --pe-board-chip-live-bg: #FEF3DC;
+  --pe-board-chip-live-text: #7A4F00;
+  --pe-board-chip-official-bg: #E6EEFA;
+  --pe-board-chip-official-text: #1F4FA3;
+  --pe-board-change: #0B6B45;
+  --pe-board-panel: rgba(255, 255, 255, 0.75);
+  --pe-board-link: #1F4FA3;
+}
+
+[data-theme="dark"] {
+  --pe-board-bg: #06101E;
+  --pe-board-glow: #0D2140;
+  --pe-board-grid: rgba(120, 160, 220, 0.055);
+  --pe-board-border: #1C2E4A;
+  --pe-board-inset: #22385B;
+  --pe-board-fg: #E6EEF9;
+  --pe-board-digits: #F2F7FF;
+  --pe-board-text-2: #A9BAD3;
+  --pe-board-muted: #8EA3C2;
+  --pe-board-subtle: #6F86A8;
+  --pe-board-value: #D3DEEE;
+  --pe-board-control-bg: #0B1A2E;
+  --pe-board-control-border: #24385A;
+  --pe-board-control-on-bg: #DCE8FA;
+  --pe-board-control-on-text: #071222;
+  --pe-board-focus: #8DB8FF;
+  --pe-board-dot-ok: #34D399;
+  --pe-board-dot-warn: #F5C451;
+  --pe-board-dot-info: #8DB8FF;
+  --pe-board-ok-text: #BFEFD9;
+  --pe-board-ok-ring: #1E4A3A;
+  --pe-board-warn-text: #F8DC94;
+  --pe-board-warn-ring: #6B4E0E;
+  --pe-board-info-text: #C9DBF7;
+  --pe-board-info-ring: #1F4A80;
+  --pe-board-chip-live-bg: #3A2A06;
+  --pe-board-chip-live-text: #F5C451;
+  --pe-board-chip-official-bg: #0E2A4D;
+  --pe-board-chip-official-text: #8DB8FF;
+  --pe-board-change: #7EE2B8;
+  --pe-board-panel: rgba(8, 21, 39, 0.7);
+  --pe-board-link: #8DB8FF;
 }

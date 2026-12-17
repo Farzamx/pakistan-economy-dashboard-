@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   APP_NAV,
+  FEATURED_LABS,
   INDICATOR_GROUPS,
   INDICATOR_HUB_SLUGS,
   OVERVIEW_SECTIONS,
@@ -22,6 +23,7 @@ import {
 import { SEO_PAGES } from "./seoConfig";
 import { PUBLIC_CONTENT_PATHS } from "./accessPolicy";
 import { isProtectedPath } from "./protectedSections";
+import { COMPARISON_GROUPS } from "./comparisons/comparisonRegistry";
 
 const SRC = path.resolve(__dirname, "..");
 const APP = path.join(SRC, "app");
@@ -44,6 +46,9 @@ function collectDomIds(): Set<string> {
   };
   walk(path.join(SRC, "app"));
   walk(path.join(SRC, "components"));
+  // G45: the comparisons workspace renders one section per group with a templated id (`comparisons-${group.id}`); the External Sector lab links to one.
+  const workspace = fs.readFileSync(path.join(SRC, "components", "comparisons", "ComparisonWorkspace.tsx"), "utf8");
+  if (workspace.includes("id={`comparisons-${group.id}`}")) for (const g of COMPARISON_GROUPS) ids.add(`comparisons-${g.id}`);
   return ids;
 }
 
@@ -71,7 +76,9 @@ describe("registry integrity — no placeholder links", () => {
 
   it("link ids and hrefs are unique, so active-state resolution is unambiguous", () => {
     const ids = links.map((l) => l.id);
-    const hrefs = links.map((l) => l.href);
+    // G45: a featured-lab card may repeat a destination that also has a regular entry (resolveActiveNav prefers the regular one), so hrefs are unique
+    // among the regular links only.
+    const hrefs = links.filter((l) => !FEATURED_LABS.includes(l)).map((l) => l.href);
     expect(new Set(ids).size).toBe(ids.length);
     expect(new Set(hrefs).size).toBe(hrefs.length);
     const topIds = APP_NAV.map((e) => e.id);
@@ -260,5 +267,45 @@ describe("resolveActiveNav", () => {
     expect(ariaCurrentFor(resolveActiveNav("/academy"), "academy")).toBe("page");
     expect(ariaCurrentFor(resolveActiveNav("/academy/glossary"), "academy")).toBe("true");
     expect(ariaCurrentFor(resolveActiveNav("/academy"), "workshop")).toBeUndefined();
+  });
+});
+
+// G45: the featured labs at the top of the Indicators menu.
+describe("featured PEIC labs (G45)", () => {
+  it("are six real destinations, each with an icon and a one-sentence description", () => {
+    expect(FEATURED_LABS.map((l) => l.label)).toEqual([
+      "Inflation Intelligence",
+      "Forex Intelligence",
+      "Budget Tracker",
+      "Public Debt Tracker",
+      "Monetary & Rates Intelligence",
+      "External Sector Intelligence",
+    ]);
+    for (const l of FEATURED_LABS) {
+      expect(pageExists(hrefPath(l.href)), l.href).toBe(true);
+      expect(l.icon, l.id).toBeTruthy();
+      expect(l.description?.length ?? 0, l.id).toBeGreaterThan(20);
+    }
+  });
+
+  it("only Forex Intelligence is open to everyone; the other labs need a free account", () => {
+    expect(FEATURED_LABS.filter((l) => !isProtectedPath(hrefPath(l.href))).map((l) => l.href)).toEqual(["/forex"]);
+  });
+
+  it("the Indicators menu carries them, and the four single-pair shortcuts are gone in favour of one Forex entry", () => {
+    const menu = APP_NAV.find((e) => e.id === "indicators");
+    expect(menu?.kind === "menu" && menu.featured?.items).toEqual(FEATURED_LABS);
+    const external = INDICATOR_GROUPS.find((g) => g.id === "external")!;
+    const hrefs = external.items.flatMap((i) => (i.kind === "link" ? [i.href] : []));
+    expect(hrefs.filter((h) => h === "/forex")).toHaveLength(1);
+    for (const old of ["/usd-pkr-exchange-rate", "/eur-to-pkr-exchange-rate", "/gbp-to-pkr-exchange-rate", "/sar-to-pkr-exchange-rate"]) {
+      expect(allNavLinks().some((l) => hrefPath(l.href) === old), old).toBe(false);
+    }
+  });
+
+  it("a page reached from a featured card still highlights its regular menu entry", () => {
+    expect(resolveActiveNav("/budget")).toMatchObject({ topId: "research", linkId: "budget" });
+    expect(resolveActiveNav("/forex")).toMatchObject({ topId: "indicators", linkId: "ind-forex" });
+    expect(resolveActiveNav("/debt-tracker")).toMatchObject({ topId: "indicators", linkId: "debt-tracker" });
   });
 });

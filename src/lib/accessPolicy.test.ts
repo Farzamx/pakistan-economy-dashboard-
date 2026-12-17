@@ -87,17 +87,23 @@ const NOT_FOUND: AccessDecision = { action: "not-found" };
 // Typed out here on purpose: adding a page to the policy without adding it here fails the "exactly the documented pages are open" test below.
 // G.24 (13 Dec 2026): the 37 indicator/market pages that SEO Stage 2 had opened, and the trust pages (/about, /contact, /methodology, /site-map), are members-only now.
 // G.41 (17 Dec 2026): exactly three information pages are public again, by exact name: the government debt page and the Methodology and About pages.
-const EXPECTED_PUBLIC_CONTENT = ["/privacy", "/terms", "/pakistan-government-debt", "/methodology", "/about"].sort();
+// G45 (18 Dec 2026, owner decision "Forex access: Public"): the Forex Intelligence page /forex is public as well.
+const EXPECTED_PUBLIC_CONTENT = ["/privacy", "/terms", "/pakistan-government-debt", "/methodology", "/about", "/forex"].sort();
 /** Pages that were open before G.24 and must now answer a guest with the sign-in redirect. */
 const FORMERLY_PUBLIC = [
-  "/brent-crude-oil-price", "/current-account-deficit-pakistan", "/eur-to-pkr-exchange-rate", "/fdi-in-pakistan", "/fed-funds-rate", "/foreign-exchange-reserves-pakistan",
-  "/gbp-to-pkr-exchange-rate", "/gdp-growth-pakistan", "/gold-price-pakistan", "/inflation-rate-pakistan", "/natural-gas-price", "/pakistan-bank-reserves", "/pakistan-bond-yields",
+  "/brent-crude-oil-price", "/current-account-deficit-pakistan", "/fdi-in-pakistan", "/fed-funds-rate", "/foreign-exchange-reserves-pakistan",
+  "/gdp-growth-pakistan", "/gold-price-pakistan", "/inflation-rate-pakistan", "/natural-gas-price", "/pakistan-bank-reserves", "/pakistan-bond-yields",
   "/pakistan-core-inflation", "/pakistan-exports", "/pakistan-external-debt", "/pakistan-fiscal-deficit", "/pakistan-food-inflation", "/pakistan-imports",
   "/pakistan-interest-rate", "/pakistan-kibor-rates", "/pakistan-lsm-growth", "/pakistan-money-supply", "/pakistan-private-credit-growth", "/pakistan-real-effective-exchange-rate",
-  "/pakistan-remittances", "/pakistan-t-bill-rates", "/pakistan-trade-deficit", "/pakistan-wholesale-inflation", "/sar-to-pkr-exchange-rate",
-  "/silver-price-pakistan", "/site-map", "/us-10-year-treasury-yield", "/us-dollar-index", "/usd-pkr-exchange-rate", "/weekly-inflation-pakistan", "/wti-crude-oil-price",
+  "/pakistan-remittances", "/pakistan-t-bill-rates", "/pakistan-trade-deficit", "/pakistan-wholesale-inflation",
+  "/silver-price-pakistan", "/site-map", "/us-10-year-treasury-yield", "/us-dollar-index", "/weekly-inflation-pakistan", "/wti-crude-oil-price",
   "/contact",
 ].sort();
+/**
+ * G45: the four single-pair exchange-rate pages (formerly public, then members-only) no longer exist. next.config.ts answers them with a 308 to /forex?pair=…
+ * BEFORE the proxy runs (Next.js order: headers, redirects, proxy), so the proxy never sees them; were one to reach it, it is an unknown path (404).
+ */
+const FOREX_REDIRECTED = ["/usd-pkr-exchange-rate", "/eur-to-pkr-exchange-rate", "/gbp-to-pkr-exchange-rate", "/sar-to-pkr-exchange-rate"];
 const EXPECTED_OPEN_PAGES = ["/", "/forgot-password", "/login", "/overview", "/reset-password", "/signup", ...EXPECTED_PUBLIC_CONTENT].sort();
 /** "/home" is neither open nor members-only: the policy redirects it permanently (308) to the landing page "/" (G.44; G.25 to G.43 sent "/" and "/home" to the Overview). */
 const ROOT_REDIRECTS = ["/home"];
@@ -442,6 +448,8 @@ describe("links and the sitemap follow the same policy", () => {
     expect(isPublicUrl("https://www.pakeconintel.com/home")).toBe(false); // a redirect, not a page
     expect(isPublicUrl("https://www.pakeconintel.com/budget/psdp")).toBe(false);
     for (const p of FORMERLY_PUBLIC) expect(isPublicUrl(`https://www.pakeconintel.com${p}`), p).toBe(false);
+    for (const p of FOREX_REDIRECTED) expect(isPublicUrl(`https://www.pakeconintel.com${p}`), p).toBe(false); // redirects, not pages (G45)
+    expect(isPublicUrl("https://www.pakeconintel.com/forex")).toBe(true); // G45, owner-approved
     expect(isPublicUrl("https://www.pakeconintel.com/privacy")).toBe(true);
     expect(isPublicUrl("https://www.pakeconintel.com/terms")).toBe(true);
     expect(isPublicUrl("https://www.pakeconintel.com/decision-support-lab/loan-emi")).toBe(false);
@@ -534,6 +542,18 @@ describe("proxy() behaviour", () => {
         expect(loc.searchParams.get("next"), p).toBe(p);
         expect(await r.text(), p).toBe("");
       }
+    });
+
+    it("G45: the old single-pair exchange-rate URLs are permanent redirects to /forex in next.config (before the proxy), and are no longer routes", async () => {
+      const nextConfig = (await import("../../next.config")).default;
+      const all = await nextConfig.redirects!();
+      for (const p of FOREX_REDIRECTED) {
+        const r = all.find((x) => x.source === p);
+        expect(r, p).toMatchObject({ statusCode: 308 });
+        expect(r!.destination, p).toMatch(/^\/forex\?pair=[a-z]{3}-pkr$/);
+        expect(decideAccess(p).action, p).toBe("not-found");
+      }
+      expect(decideAccess("/forex")).toMatchObject({ action: "allow", kind: "public-page" });
     });
 
     it("keeps the legal pages and the Overview open, and a protected page never redirects to itself or to a sign-in page", async () => {
@@ -735,11 +755,12 @@ describe("proxy() behaviour", () => {
 describe("the reviewed route inventory", () => {
   // 106 since the stock-market page (/pakistan-stock-market) was removed (docs/stock-market-feature-removal-report.md); 108 with /privacy and /terms;
   // 109 pages / 24 handlers with the members-only Public Debt Tracker (/debt-tracker, /api/debt/overview, /api/debt/history).
-  it("is 109 pages and 24 route handlers; a new route needs a session by default and shows up here", () => {
+  // 106 pages (G45): the four single-pair exchange-rate pages were replaced by the one public /forex page.
+  it("is 106 pages and 24 route handlers; a new route needs a session by default and shows up here", () => {
     // If this fails you added or removed a route: confirm it is protected (or deliberately open) in accessPolicy.ts, then update these numbers.
-    expect(PAGES.length).toBe(109);
+    expect(PAGES.length).toBe(106);
     expect(HANDLERS.length).toBe(24);
-    expect(ROUTES.length).toBe(133);
+    expect(ROUTES.length).toBe(130);
   });
 });
 
