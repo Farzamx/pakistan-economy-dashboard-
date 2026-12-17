@@ -259,3 +259,20 @@ describe("G44-E: the government debt page labels its members-only links", () => 
     expect(src).toMatch(/sr-only/);
   });
 });
+
+describe("G44.1: the app logo and the 404 page lead only to public pages", () => {
+  it("the app header's wordmark links straight to the homepage /, with its accessible name", () => {
+    const header = read("components/shell/AppHeader.tsx");
+    expect(header).toMatch(/<Link\s+href="\/"\s+aria-label="PEIC — Pakistan Economic Intelligence Center, home"/);
+    expect(header).not.toMatch(/<Link\s+href="\/overview"\s+aria-label="PEIC/);
+  });
+
+  it("the 404 page links only to existing pages open to everyone, never to /site-map, and echoes nothing", async () => {
+    const { NOT_FOUND_HTML } = await import("./notFoundPage");
+    const hrefs = [...NOT_FOUND_HTML.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+    expect(hrefs).toEqual(["/", "/overview", "/pakistan-government-debt", "/methodology", "/about"]);
+    for (const h of hrefs) expect(decideAccess(h).action, h).toBe("allow");
+    expect(NOT_FOUND_HTML).not.toMatch(/site-map|\/contact|<script/);
+    expect(NOT_FOUND_HTML).toMatch(/<nav aria-label="Public pages">/);
+  });
+});

@@ -189,6 +189,18 @@ const metaTarget = async (q, name = "next") => { const r = await get(`/login?${n
   console.log(`G44 link check: ${pagesChecked} pages, ${seen.size} distinct internal destinations, unlabeled members-only links: ${JSON.stringify(unlabeled)}`);
   for (const u of unlabeled) check(false, `G44 unlabeled members-only link: ${u}`);
 }
+// 5b3. G44.1: the 404 page (guest, member, forged) is a real 404, links only to public pages (no /site-map), and each link answers 200 for a guest.
+{
+  let n = 0;
+  for (const [who, cookie] of [["guest", null], ["member", GOOD], ["forged", FORGED]]) {
+    const r = await get("/no-such-page-g441", cookie ? { headers: { cookie } } : {}); const t = await r.text();
+    const hrefs = [...t.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+    const ok = r.status === 404 && JSON.stringify(hrefs) === JSON.stringify(["/", "/overview", "/pakistan-government-debt", "/methodology", "/about"]) && !/site-map/.test(t);
+    check(ok, `G44.1 404 for ${who}: ${r.status} links=${JSON.stringify(hrefs)}`); if (ok) n++;
+  }
+  for (const h of ["/", "/overview", "/pakistan-government-debt", "/methodology", "/about"]) { const r = await get(h); await r.text(); check(r.status === 200, `G44.1 404 link ${h} -> ${r.status}`); }
+  console.log(`G44.1 404 page (guest, member, forged): ${n}/3`);
+}
 // 5c. image-extension probes: the proxy matcher skips files ending in svg/png/jpg/jpeg/gif/webp/ico, so a guest must not be able to reach a members-only page or handler by
 // appending one (dynamic routes accept any segment text). Every such request must be a 404 or a refusal, never a 200 with content.
 {

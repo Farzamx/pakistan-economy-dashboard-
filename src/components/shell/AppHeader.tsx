@@ -113,9 +113,11 @@ export default function AppHeader() {
             </svg>
           </button>
 
+          {/* G.44.1: the wordmark goes to the canonical homepage "/" (public), like the marketing header's. The dashboard home stays one click away
+              as "Overview" in the menu. */}
           <Link
-            href="/overview"
-            aria-label="PEIC — Pakistan Economic Intelligence Center"
+            href="/"
+            aria-label="PEIC — Pakistan Economic Intelligence Center, home"
             className="flex h-9 shrink-0 items-center gap-2 rounded-[var(--pe-radius)] px-1.5"
           >
             {/* Wordmark only. The two-line "Pakistan Economic Intelligence
