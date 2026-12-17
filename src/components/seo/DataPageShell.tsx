@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { FaqAccordion } from "@/components/shell/Disclosure";
 import { requiresLogin } from "@/lib/accessPolicy";
 import { SITE_NAME, SITE_URL } from "@/lib/seoConfig";
-import { serializeJsonLd } from "@/lib/seoStructuredData";
+import { BREADCRUMB_HOME_ITEM, serializeJsonLd } from "@/lib/seoStructuredData";
 
 export interface ShellTile {
   label: string;
@@ -59,10 +59,7 @@ export function DataPageShell({
     { "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })) },
     {
       "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Pakistan Economic Intelligence", item: SITE_URL },
-        { "@type": "ListItem", position: 2, name: title, item: url },
-      ],
+      itemListElement: [BREADCRUMB_HOME_ITEM, { "@type": "ListItem", position: 2, name: title, item: url }],
     },
   ];
   if (dataset) {

@@ -22,7 +22,7 @@ function collect(dir = APP, parts = []) {
 }
 const ROUTES = collect();
 const ROOT_REDIRECTS = new Set(["/", "/home"]); // G.25: redirect to /overview
-const OPEN_PAGES = new Set(["/overview", "/login", "/signup", "/forgot-password", "/reset-password", "/privacy", "/terms"]);
+const OPEN_PAGES = new Set(["/overview", "/login", "/signup", "/forgot-password", "/reset-password", "/privacy", "/terms", "/pakistan-government-debt", "/methodology", "/about"]); // G.41: the last three
 const OPEN_HANDLERS = new Set(["/api/admin/diagnostics", "/api/admin/global-markets-freshness", "/api/admin/health", "/api/admin/sbp-freshness", "/api/assistant", "/api/assistant/translate", "/api/cron/global-markets-freshness", "/api/cron/macro-intelligence-snapshot", "/api/cron/process-notification-jobs", "/api/cron/sbp-ingestion-watchdog", "/api/cron/sync-economic-calendar", "/api/cron/weekly-intelligence", "/api/revalidate-fx", "/api/subscribers/unsubscribe", "/api/subscribers/verify", "/api/webhooks/resend", "/auth/callback"]);
 
 let ok = 0; const bad = [];
@@ -85,18 +85,41 @@ for (const p of ["/api/datasets/sbp-policy-rate", "/api/comparisons/series?a=x&b
 console.log(`member pages opened (200): ${memberOk}/${memberPages.length}`);
 // A members-only response that is served must be private and uncacheable (the proxy sets it), whatever the page or route sets for itself; open pages keep theirs.
 {
-  let privOk = 0; const checked = [...memberPages, "/inflation-rate-pakistan", "/about", "/api/datasets/sbp-policy-rate", "/economic-calendar/feed.ics"];
+  let privOk = 0; const checked = [...memberPages, "/inflation-rate-pakistan", "/contact", "/api/datasets/sbp-policy-rate", "/economic-calendar/feed.ics"];
   for (const p of checked) { const r = await get(p, { headers: { cookie: GOOD } }); await r.text(); const cc = r.headers.get("cache-control") || ""; const ok = /private/.test(cc) && /no-store/.test(cc); check(ok, `member ${p}: cache-control "${cc}"`); if (ok) privOk++; }
   console.log(`member responses private + no-store: ${privOk}/${checked.length}`);
-  for (const p of ["/overview", "/privacy"]) { const r = await get(p, { headers: { cookie: GOOD } }); await r.text(); check(!/no-store/.test(r.headers.get("cache-control") || ""), `open page ${p} for a member is not forced to no-store ("${r.headers.get("cache-control")}")`); }
+  for (const p of ["/overview", "/privacy", "/pakistan-government-debt", "/methodology", "/about"]) { const r = await get(p, { headers: { cookie: GOOD } }); await r.text(); check(!/no-store/.test(r.headers.get("cache-control") || ""), `open page ${p} for a member is not forced to no-store ("${r.headers.get("cache-control")}")`); }
 }
 // The former public pages (indicators, markets, trust pages, site map) are members-only now: a guest is sent to sign in and a member opens them.
 {
-  let n = 0; for (const p of ["/inflation-rate-pakistan", "/pakistan-kibor-rates", "/usd-pkr-exchange-rate", "/about", "/methodology", "/contact", "/site-map"]) {
+  let n = 0; for (const p of ["/inflation-rate-pakistan", "/pakistan-kibor-rates", "/usd-pkr-exchange-rate", "/pakistan-external-debt", "/contact", "/site-map", "/debt-tracker"]) {
     const g = await get(p); const l = loc(g); const m = await get(p, { headers: { cookie: GOOD } }); await m.text();
     const ok = g.status === 307 && l?.pathname === "/login" && l.searchParams.get("next") === p && m.status === 200; check(ok, `former public page ${p}: guest ${g.status} ${l?.pathname}${l?.search}, member ${m.status}`); if (ok) n++;
   }
   console.log(`former public pages now members-only: ${n}/7`);
+}
+// G.41: the three restored information pages, as a guest, a forged session and a member. Each is real server-rendered content with its own canonical, no
+// noindex, a shareable (not private) cache policy, and nothing from the members-only Debt Tracker. The tracker and its APIs stay closed, also to a forged session.
+{
+  let n = 0;
+  for (const p of ["/pakistan-government-debt", "/methodology", "/about"]) {
+    for (const [who, headers] of [["guest", {}], ["forged", { cookie: FORGED }]]) {
+      const r = await get(p, { headers }); const t = await r.text(); const cc = r.headers.get("cache-control") || "";
+      const canon = (t.match(/<link rel="canonical" href="([^"]+)"/) || [])[1];
+      const robotsMeta = (t.match(/<meta name="robots" content="([^"]+)"/) || [])[1] || "";
+      const h1 = /<h1[^>]*>/.test(t);
+      const good = r.status === 200 && canon === `https://www.pakeconintel.com${p}` && !/noindex/.test(robotsMeta) && !/noindex/.test(r.headers.get("x-robots-tag") || "") && h1 && !/private/.test(cc)
+        && !/pdt-trend|estimatedNow|ratePerSecond|Estimated current public debt/.test(t) && !/name="password"/.test(t);
+      check(good, `G41 ${who} ${p}: ${r.status} canonical=${canon} robots="${robotsMeta}" cache="${cc}" h1=${h1}`); if (good) n++;
+    }
+  }
+  console.log(`G41 restored public pages (guest + forged session): ${n}/6`);
+  for (const [who, headers] of [["guest", {}], ["forged", { cookie: FORGED }]]) {
+    const r = await get("/debt-tracker", { headers }); const l = loc(r); await r.text();
+    check(r.status === 307 && l?.pathname === "/login" && l.searchParams.get("next") === "/debt-tracker" && r.headers.get("cache-control") === "no-store", `G41 ${who} /debt-tracker -> ${r.status} ${l?.pathname}${l?.search}`);
+    for (const api of ["/api/debt/overview", "/api/debt/history"]) { const a = await get(api, { headers }); const at = await a.text(); check(a.status === 401 && at.includes("login_required") && !/grossPublic|estimate/i.test(at), `G41 ${who} ${api} -> ${a.status}`); }
+  }
+  console.log("G41 debt tracker and both debt APIs: closed to guests and forged sessions");
 }
 const metaTarget = async (q, name = "next") => { const r = await get(`/login?${name}=` + q, { headers: { cookie: GOOD } }); const t = await r.text(); return { form: /name="password"/.test(t), to: r.headers.get("location") ?? (t.match(/http-equiv="refresh" content="[0-9]+;url=([^"]+)"/) || [])[1] }; }; // a 307 (redirect before streaming) or the streamed meta refresh
 { const m = await metaTarget("%2Fbudget"); check(!m.form && m.to === "/budget", `signed-in member visiting /login?next=/budget is sent on to /budget, no form (${m.to})`); }
@@ -142,7 +165,7 @@ for (const p of ["/api/cron/weekly-intelligence", "/api/cron/sync-economic-calen
 // 7. sitemap, robots
 const sm = await (await get("/sitemap.xml")).text(); const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 const SITE = "https://www.pakeconintel.com";
-check(JSON.stringify([...locs].sort()) === JSON.stringify([`${SITE}/overview`, `${SITE}/privacy`, `${SITE}/terms`].sort()), `sitemap lists exactly the open pages ${JSON.stringify(locs)}`);
+check(JSON.stringify([...locs].sort()) === JSON.stringify([`${SITE}/overview`, `${SITE}/privacy`, `${SITE}/terms`, `${SITE}/pakistan-government-debt`, `${SITE}/methodology`, `${SITE}/about`].sort()) && new Set(locs).size === locs.length && !locs.some((u) => /debt-tracker|\/api\//.test(u)), `sitemap lists exactly the open pages ${JSON.stringify(locs)}`);
 console.log("sitemap:", JSON.stringify(locs));
 
 // 8. session lifecycle (refresh) and the administrator check

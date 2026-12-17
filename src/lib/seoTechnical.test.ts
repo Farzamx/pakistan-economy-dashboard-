@@ -102,13 +102,15 @@ describe("consolidation redirects", () => {
 });
 
 describe("navigation", () => {
-  it("every item in the Indicators menu needs a sign-in (G.24), so a guest who clicks one is shown the sign-in dialog and never a half-open page", () => {
+  it("every item in the Indicators menu needs a sign-in (G.24), except the government debt page that G.41 re-opened, so a guest never meets a half-open page", () => {
+    const open: string[] = [];
     for (const g of INDICATOR_GROUPS) {
       for (const item of g.items) {
         if (item.kind !== "link") continue;
-        expect(requiresLogin(item.href), item.href).toBe(true);
+        if (!requiresLogin(item.href)) open.push(item.href);
       }
     }
+    expect(open).toEqual(["/pakistan-government-debt"]);
   });
 });
 
