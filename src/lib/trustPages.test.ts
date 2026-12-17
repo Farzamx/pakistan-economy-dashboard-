@@ -1,6 +1,7 @@
 // The trust pages (Methodology, About, Contact) were public from the pre-deployment fixes (30 Nov 2026) until G.24 (13 Dec 2026), which made every page except
-// the Overview, the landing page, the sign-in pages and the legal pages members-only. These tests keep them members-only (and out of the sitemap), free of any
-// session code (they render the same for a member), and honest about what the platform does.
+// the Overview, the landing page, the sign-in pages and the legal pages members-only. G.41 (17 Dec 2026, owner-approved) re-opened Methodology and About by
+// exact name; Contact stays members-only. These tests keep that split (and the sitemap in line with it), keep all three free of any session code (they render
+// the same for everyone), and keep them honest about what the platform does.
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -9,19 +10,34 @@ import sitemap from "@/app/sitemap";
 import { SITE_URL } from "./seoConfig";
 
 const TRUST = ["/methodology", "/about", "/contact"] as const;
+const PUBLIC_TRUST = ["/methodology", "/about"] as const; // G.41
+const MEMBERS_TRUST = ["/contact"] as const;
 const src = (p: string) => fs.readFileSync(path.resolve(__dirname, "..", "app", p.slice(1), "page.tsx"), "utf8");
 
 describe("trust pages", () => {
-  it("need a sign-in (G.24), by name and not by a prefix rule: a guest is sent to /login?next=<page>", () => {
-    for (const p of TRUST) {
+  it("Methodology and About are open to everyone by exact name (G.41); nothing below them is opened by a prefix", () => {
+    for (const p of PUBLIC_TRUST) {
+      expect(PUBLIC_CONTENT_PATHS, p).toContain(p);
+      expect(decideAccess(p), p).toEqual({ action: "allow", kind: "public-page", session: "refresh" });
+      expect(decideAccess(`${p}/x`).action, `${p}/x`).not.toBe("allow");
+    }
+  });
+
+  it("Contact still needs a sign-in (G.24): a guest is sent to /login?next=/contact", () => {
+    for (const p of MEMBERS_TRUST) {
       expect(PUBLIC_CONTENT_PATHS, p).not.toContain(p);
       expect(decideAccess(p), p).toEqual({ action: "members", surface: "page" });
     }
   });
 
-  it("are not in the published sitemap (a crawler would only reach the sign-in page)", async () => {
+  it("the published sitemap lists Methodology and About exactly once each, and not Contact", async () => {
     const urls = (await sitemap()).map((e) => e.url);
-    for (const p of TRUST) expect(urls, p).not.toContain(`${SITE_URL}${p}`);
+    for (const p of PUBLIC_TRUST) expect(urls.filter((u) => u === `${SITE_URL}${p}`), p).toHaveLength(1);
+    for (const p of MEMBERS_TRUST) expect(urls, p).not.toContain(`${SITE_URL}${p}`);
+  });
+
+  it("the public trust pages link only to the contact address, not to the members-only Contact page", () => {
+    for (const p of PUBLIC_TRUST) expect(src(p), p).not.toMatch(/href="\/contact"/);
   });
 
   it("render the same for every member: no auth, cookie or Supabase code of their own", () => {

@@ -13,24 +13,31 @@ export interface FaqEntry {
   answer: string;
 }
 
+/** Where the visible breadcrumb and back link of every page lead: the Overview. The site root is not a page (G.25: it redirects to the Overview), so
+ *  breadcrumb structured data must not name it (G.41). */
+export const BREADCRUMB_HOME_PATH = "/overview";
+
+/** The first breadcrumb item every page's structured data uses: the Overview, under the site's name (the label the visible back link shows). */
+export const BREADCRUMB_HOME_ITEM = { "@type": "ListItem", position: 1, name: "Pakistan Economic Intelligence", item: `${SITE_URL}${BREADCRUMB_HOME_PATH}` } as const;
+
 export function indicatorJsonLd(args: { title: string; canonicalPath: string; faq: readonly FaqEntry[] }) {
+  const faqPage = {
+    "@type": "FAQPage",
+    mainEntity: args.faq.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  };
+  // The Overview is itself the breadcrumb's first item; a trail from the Overview to the Overview would say nothing, so it gets no BreadcrumbList.
+  if (args.canonicalPath === BREADCRUMB_HOME_PATH) return { "@context": "https://schema.org", "@graph": [faqPage] };
   return {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "FAQPage",
-        mainEntity: args.faq.map((item) => ({
-          "@type": "Question",
-          name: item.question,
-          acceptedAnswer: { "@type": "Answer", text: item.answer },
-        })),
-      },
+      faqPage,
       {
         "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Pakistan Economic Intelligence", item: SITE_URL },
-          { "@type": "ListItem", position: 2, name: args.title, item: `${SITE_URL}${args.canonicalPath}` },
-        ],
+        itemListElement: [BREADCRUMB_HOME_ITEM, { "@type": "ListItem", position: 2, name: args.title, item: `${SITE_URL}${args.canonicalPath}` }],
       },
     ],
   };

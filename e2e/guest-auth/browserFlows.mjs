@@ -309,7 +309,12 @@ const resultLink = (page, href) => page.locator(`[role="listbox"] a[href="${href
   check(land.status() === 200 && pathOf(page) === "/overview", "guest: / redirects to the Overview (G.25), which opens (200)");
   { const home = await page.goto(`${BASE}/home?utm_source=x&token=secret`, { waitUntil: "domcontentloaded", timeout: 240000 }); check(home.status() === 200 && pathOf(page) === "/overview" && !page.url().includes("token") && !page.url().includes("utm_source"), "guest: /home?utm_source&token redirects to /overview and the query string is not forwarded"); }
   const sm = await (await page.request.get(BASE + "/sitemap.xml")).text();
-  check([...sm.matchAll(/<loc>/g)].length === 3 && /\/privacy</.test(sm) && /\/terms</.test(sm) && /\/overview</.test(sm), "the sitemap lists only the open pages (Overview, Privacy, Terms)");
+  check([...sm.matchAll(/<loc>/g)].length === 6 && ["overview", "privacy", "terms", "pakistan-government-debt", "methodology", "about"].every((p) => sm.includes(`/${p}</loc>`)) && !/debt-tracker/.test(sm),
+    "the sitemap lists only the open pages (Overview, Privacy, Terms and, since G.41, Government Debt, Methodology, About)");
+  for (const p of ["/pakistan-government-debt", "/methodology", "/about"]) { // G.41: open to a guest, no sign-in redirect, real content
+    const r = await page.goto(BASE + p, { waitUntil: "domcontentloaded" });
+    check(r.status() === 200 && pathOf(page) === p && (await page.locator("h1").count()) === 1, `guest: ${p} opens without signing in (G.41)`);
+  }
   await page.goto(BASE + "/overview", { waitUntil: "domcontentloaded" }); await page.locator("h1").first().waitFor({ timeout: 120000 });
   const kb = await page.evaluate(async () => { const r = await fetch("/api/assistant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: "What is inflation?", context: {}, history: [] }) }); const j = await r.json(); return [r.status, j.modelUsed]; });
   check(kb[0] === 200 && kb[1] === "knowledge-base", `the assistant still answers a guest on the Overview through its guard (${kb.join(" ")})`);

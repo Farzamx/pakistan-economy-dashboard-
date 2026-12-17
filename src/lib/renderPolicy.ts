@@ -22,9 +22,10 @@ export const MEMBER_SPECIFIC_ROOTS: readonly string[] = ["/admin", "/decision-su
  * Protected pages whose HTML is the same for every member, so a shared (static / ISR) copy is acceptable. Reviewed one by one against their data dependencies
  * (no cookies()/headers(), no server-side session client, no per-user table or saved-profile/snapshot module). "/academy/[category]/[lesson]" is listed on
  * purpose: its client component only decides between the lesson and the sign-in prompt and never reads or writes per-user data.
+ * G.41: /about, /methodology and /pakistan-government-debt left this list because they are public again (accessPolicy.ts PUBLIC_CONTENT_PATHS); they
+ * were already shared pages and still render the same for everyone.
  */
 export const SHARED_CACHEABLE_PAGES: readonly string[] = [
-  "/about",
   "/academy",
   "/academy/[category]",
   "/academy/[category]/[lesson]",
@@ -57,7 +58,6 @@ export const SHARED_CACHEABLE_PAGES: readonly string[] = [
   "/gold-price-pakistan",
   "/inflation-rate-pakistan",
   "/macro-intelligence",
-  "/methodology",
   "/natural-gas-price",
   "/pakistan-bank-reserves",
   "/pakistan-bond-yields",
@@ -66,7 +66,6 @@ export const SHARED_CACHEABLE_PAGES: readonly string[] = [
   "/pakistan-external-debt",
   "/pakistan-fiscal-deficit",
   "/pakistan-food-inflation",
-  "/pakistan-government-debt",
   "/pakistan-imports",
   "/pakistan-interest-rate",
   "/pakistan-kibor-rates",

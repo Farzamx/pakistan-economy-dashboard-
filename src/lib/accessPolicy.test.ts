@@ -84,16 +84,17 @@ const NOT_FOUND: AccessDecision = { action: "not-found" };
 /** Pages a guest may open: the Overview, the sign-in pages and the two legal pages. "/" and "/home" redirect to the Overview. Everything else needs a session. */
 // Typed out here on purpose: adding a page to the policy without adding it here fails the "exactly the documented pages are open" test below.
 // G.24 (13 Dec 2026): the 37 indicator/market pages that SEO Stage 2 had opened, and the trust pages (/about, /contact, /methodology, /site-map), are members-only now.
-const EXPECTED_PUBLIC_CONTENT = ["/privacy", "/terms"].sort();
+// G.41 (17 Dec 2026): exactly three information pages are public again, by exact name: the government debt page and the Methodology and About pages.
+const EXPECTED_PUBLIC_CONTENT = ["/privacy", "/terms", "/pakistan-government-debt", "/methodology", "/about"].sort();
 /** Pages that were open before G.24 and must now answer a guest with the sign-in redirect. */
 const FORMERLY_PUBLIC = [
   "/brent-crude-oil-price", "/current-account-deficit-pakistan", "/eur-to-pkr-exchange-rate", "/fdi-in-pakistan", "/fed-funds-rate", "/foreign-exchange-reserves-pakistan",
   "/gbp-to-pkr-exchange-rate", "/gdp-growth-pakistan", "/gold-price-pakistan", "/inflation-rate-pakistan", "/natural-gas-price", "/pakistan-bank-reserves", "/pakistan-bond-yields",
-  "/pakistan-core-inflation", "/pakistan-exports", "/pakistan-external-debt", "/pakistan-fiscal-deficit", "/pakistan-food-inflation", "/pakistan-government-debt", "/pakistan-imports",
+  "/pakistan-core-inflation", "/pakistan-exports", "/pakistan-external-debt", "/pakistan-fiscal-deficit", "/pakistan-food-inflation", "/pakistan-imports",
   "/pakistan-interest-rate", "/pakistan-kibor-rates", "/pakistan-lsm-growth", "/pakistan-money-supply", "/pakistan-private-credit-growth", "/pakistan-real-effective-exchange-rate",
   "/pakistan-remittances", "/pakistan-t-bill-rates", "/pakistan-trade-deficit", "/pakistan-wholesale-inflation", "/sar-to-pkr-exchange-rate",
   "/silver-price-pakistan", "/site-map", "/us-10-year-treasury-yield", "/us-dollar-index", "/usd-pkr-exchange-rate", "/weekly-inflation-pakistan", "/wti-crude-oil-price",
-  "/about", "/contact", "/methodology",
+  "/contact",
 ].sort();
 const EXPECTED_OPEN_PAGES = ["/forgot-password", "/login", "/overview", "/reset-password", "/signup", ...EXPECTED_PUBLIC_CONTENT].sort();
 /** "/" and "/home" are neither open nor members-only: the policy redirects them to the Overview (G.25). */

@@ -11,7 +11,7 @@ import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 // those changes, change the sentence here too.
 const TITLE = "Methodology: Sources, Dates and Calculations | PEIC";
 const DESCRIPTION =
-  "Where PEIC's figures come from, how often they update, what the dates mean, how revisions and missing data are handled, and how the calculators work.";
+  "Where PEIC's figures come from, what their dates mean, how revisions and gaps are handled, and which figures are official, derived or modelled.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -243,6 +243,14 @@ export default function MethodologyPage() {
                 Refreshed by hand when the publisher releases new data, so these pages can trail the publisher until
                 the next refresh. Each page shows the date its data runs to.
               </Field>
+              <Field label="Example">
+                The{" "}
+                <Link href="/pakistan-government-debt" style={link}>
+                  Pakistan government debt page
+                </Link>{" "}
+                is built this way from SBP&apos;s quarterly debt statistics and the Finance Division&apos;s Annual Debt Review, with each
+                figure&apos;s date and source beside it.
+              </Field>
             </SourceCard>
 
             <SourceCard name="IMF — International Monetary Fund">
@@ -283,9 +291,7 @@ export default function MethodologyPage() {
           <Prose>
             Every indicator has an expected update rhythm (daily, weekly, monthly, quarterly or annual). When the newest
             stored figure is older than that rhythm allows — because the publisher is late, or because PEIC&apos;s
-            collection job missed a run — the indicator is marked as stale rather than shown as current. The landing
-            page&apos;s indicator strip does the same: an out-of-date figure carries a &quot;stale&quot; label, and a
-            figure that could not be loaded is left out rather than shown as zero.
+            collection job missed a run — the indicator is marked as stale rather than shown as current.
           </Prose>
         </div>
 
@@ -298,6 +304,10 @@ export default function MethodologyPage() {
             the source publishes. When a revised value is collected it replaces the earlier one, so a chart can change
             slightly between visits. PEIC does not keep a public archive of each published vintage; for the first-release
             value, consult the source&apos;s original publication.
+          </Prose>
+          <Prose>
+            Historical series are shown as far back as the source publishes them, and a gap in the source stays a gap: SBP&apos;s quarterly debt
+            statistics, for example, skip the three quarters after June 2009, and the government debt page says so instead of filling them in.
           </Prose>
         </div>
 
@@ -313,6 +323,14 @@ export default function MethodologyPage() {
                 <strong style={{ color: paper }}>Derived figures</strong>{" "}are calculated by PEIC from official inputs: year-on-year growth from an
                 index (LSM), real interest rates (policy rate minus CPI inflation), PKR conversions of international prices, spreads and cumulative
                 changes. The page explains the calculation wherever one is shown.
+              </>,
+              <>
+                <strong style={{ color: paper }}>Modelled estimates</strong>{" "}appear in one place: the members-only Public Debt Tracker&apos;s running
+                estimate of today&apos;s public debt, labelled &quot;Nowcast · not official&quot;. Pakistan publishes its debt once a quarter, so the
+                estimate starts from the latest official SBP figure and adds the change implied by the pace of the last official year (domestic debt in
+                rupees, external debt in US dollars at the official exchange rate). It is not an official figure and not a forecast: it is never calculated
+                for a future date, it stops if no new official figure arrives within about six months, and it is replaced by SBP&apos;s number when the
+                next quarter is published.
               </>,
               <>
                 <strong style={{ color: paper }}>Projections and scenarios</strong>{" "}exist only in the Decision Support Lab, and only from numbers you
@@ -407,10 +425,10 @@ export default function MethodologyPage() {
             ]}
           />
           <Prose>
-            Found a figure that doesn&apos;t match its source? Please{" "}
-            <Link href="/contact" style={link}>
-              tell us
-            </Link>{" "}
+            Found a figure that doesn&apos;t match its source? Please e-mail{" "}
+            <a href="mailto:feedback.peic@gmail.com" style={link}>
+              feedback.peic@gmail.com
+            </a>{" "}
             with the page and the source you compared it against.
           </Prose>
         </div>

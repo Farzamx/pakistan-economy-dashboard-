@@ -129,6 +129,47 @@ export default function GovernmentDebtPage() {
         </div>
       </ShellSection>
 
+      <ShellSection id="official-derived-modelled" title="Official, derived and modelled figures" description="How to read the numbers on this page.">
+        <ul className="flex max-w-3xl list-disc flex-col gap-1.5 pl-5 text-[15px] leading-relaxed text-pe-text-2">
+          <li>
+            <strong className="font-semibold text-pe-text">Official observations</strong>: the debt stocks and ratios published by the State Bank of Pakistan
+            and the Ministry of Finance, shown with the date they refer to and, where SBP marks them, as provisional or revised.
+          </li>
+          <li>
+            <strong className="font-semibold text-pe-text">Derived figures</strong>: shares and changes PEIC calculates from those observations, such as the
+            domestic share and the change over a year. Each is labelled with the period it uses.
+          </li>
+          <li>
+            <strong className="font-semibold text-pe-text">Modelled estimates</strong>: none on this page. Pakistan publishes its debt once a quarter, so
+            there is no official figure for today.
+          </li>
+        </ul>
+        <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-pe-text-2">
+          Sources, dates and revisions across PEIC are explained in the{" "}
+          <Link href="/methodology" className="text-pe-accent hover:underline">methodology</Link>.
+        </p>
+      </ShellSection>
+
+      <ShellSection id="debt-tracker" title="Interactive Public Debt Tracker" description="For members: a free account is required.">
+        <div className="flex max-w-3xl flex-col gap-2 text-[15px] leading-relaxed text-pe-text-2">
+          <p>
+            PEIC&rsquo;s Pakistan Public Debt Tracker builds on the same official State Bank and Ministry of Finance figures, with interactive charts of the
+            debt by type and over time and the Ministry&rsquo;s breakdowns from its Annual Debt Review.
+          </p>
+          <p>
+            It also shows a running estimate of the debt today. That estimate is a model, labelled &ldquo;Nowcast · not official&rdquo; on the tracker: the
+            latest official figure plus the change implied by the pace of the last official year. It is not a figure published by the government or the
+            State Bank, and it is replaced by the official number when SBP publishes the next quarter.
+          </p>
+          <p>
+            <Link href="/debt-tracker" rel="nofollow" className="font-medium text-pe-accent hover:underline">
+              Open the Public Debt Tracker
+            </Link>{" "}
+            (sign in required; accounts are free).
+          </p>
+        </div>
+      </ShellSection>
+
       <ShellSection id="stock" title="The debt stock" description="Quarter-end stocks since June 2009.">
         <DebtStockChart data={{ quarterly: q, ratios, mof, retrievedOn }} />
       </ShellSection>

@@ -24,7 +24,7 @@ export const OVERVIEW_FAQ = [
   {
     question: "Is the dashboard free?",
     answer:
-      "Yes. This overview and the indicator pages are open to everyone. Interactive tools such as the Decision Support Lab, dataset downloads and the research workshops need a free account.",
+      "Yes, and accounts are free. This overview, the Pakistan government debt page, the methodology and the about page are open to everyone without signing in. The individual indicator pages, the interactive Public Debt Tracker, the Decision Support Lab, dataset downloads and the research workshops need a free account.",
   },
 ] as const;
 
@@ -40,7 +40,13 @@ export function OverviewAbout() {
         <Link href="/inflation-rate-pakistan" className="text-pe-accent hover:underline">inflation</Link>,{" "}
         <Link href="/pakistan-interest-rate" className="text-pe-accent hover:underline">the policy rate</Link>,{" "}
         <Link href="/pakistan-government-debt" className="text-pe-accent hover:underline">government debt</Link> and{" "}
-        <Link href="/foreign-exchange-reserves-pakistan" className="text-pe-accent hover:underline">foreign exchange reserves</Link>.
+        <Link href="/foreign-exchange-reserves-pakistan" className="text-pe-accent hover:underline">foreign exchange reserves</Link>. Most of those pages
+        need a free account; the government debt page is open to everyone.
+      </p>
+      <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-pe-text-2">
+        How each figure is sourced, dated and calculated is explained in the{" "}
+        <Link href="/methodology" className="text-pe-accent hover:underline">methodology</Link>, and who runs PEIC is on the{" "}
+        <Link href="/about" className="text-pe-accent hover:underline">about page</Link>.
       </p>
       <div className="mt-3">
         <FaqAccordion items={[...OVERVIEW_FAQ]} />

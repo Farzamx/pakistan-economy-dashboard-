@@ -5,6 +5,8 @@
 //   - Open to guests (G.25, owner decision 13 Dec 2026): the Overview is the ONLY public content page. "/" and "/home" (the old marketing landing page) are not
 //     pages any more: the policy answers them with a redirect to /overview. Also open: the sign-in pages themselves and the two legal pages (/privacy, /terms:
 //     linked from every footer and required by Google's OAuth consent screen). NOTHING ELSE: no indicator, market, rate, price, debt, trade, calendar, news, research, dataset, tool, workshop, trust or site-map page.
+//   - G.41 (owner decision, 17 Dec 2026) re-opens exactly three information pages by name: /pakistan-government-debt, /methodology and /about (see
+//     PUBLIC_CONTENT_PATHS). Everything else above is unchanged; the interactive Debt Tracker and its two APIs stay members-only.
 //   - EVERY other page, workshop, indicator, tool and dataset needs a signed-in account. A guest who asks for one (a click or a typed URL) gets the sign-in
 //     experience, and after signing in is returned to the page they asked for (`/login?next=<that page>`).
 //   - Being signed in is the only entitlement the product has. There is no paid tier, plan or role in the database or the code (admin pages
@@ -46,11 +48,16 @@ export const ROOT_REDIRECT_PATHS: readonly string[] = ["/", "/home"];
 export const ROOT_REDIRECT_TARGET: string = PRIMARY_PUBLIC_PATH;
 
 /**
- * The legal pages: the only pages besides the Overview and the landing page that a guest may open (G.24; before it this list also held 37 indicator and market
- * pages, /site-map and the trust pages from SEO Stage 2, which now need a sign-in). An EXPLICIT allow-list of exact paths. Googlebot and any signed-out visitor are treated identically
- * (there is no crawler-specific rule anywhere in this file). The name is kept for the tests and the sitemap that already import it.
+ * The public content pages besides the Overview. An EXPLICIT allow-list of exact paths (no prefix: "/about/x" or "/pakistan-government-debt/export" are not
+ * opened by these entries). Googlebot and any signed-out visitor are treated identically (there is no crawler-specific rule anywhere in this file).
+ *   - the legal pages (G.24);
+ *   - G.41 (owner-approved, 17 Dec 2026; SEO audit G40 items P1-5 and P1-7): the Pakistan Government Debt information page (official SBP and Ministry of Finance
+ *     observations from a fixed, fingerprinted dataset; no member data, no tracker estimate) and the two trust pages, Methodology and About. These three were
+ *     public from SEO Stage 2 / the pre-deployment fixes until G.24. NOT reopened: every indicator page, /contact, /site-map and the interactive Debt Tracker
+ *     (/debt-tracker and /api/debt/*), which stay members-only.
+ * The name is kept for the tests and the sitemap that already import it.
  */
-export const PUBLIC_CONTENT_PATHS: readonly string[] = ["/privacy", "/terms"];
+export const PUBLIC_CONTENT_PATHS: readonly string[] = ["/privacy", "/terms", "/pakistan-government-debt", "/methodology", "/about"];
 
 /**
  * Public pages that were deliberately removed. They answer 404 to everyone (no sign-in redirect, no redirect to another page), so search engines see

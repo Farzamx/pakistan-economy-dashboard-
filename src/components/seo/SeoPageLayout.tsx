@@ -6,6 +6,7 @@ import { Disclosure, FaqAccordion, splitLead } from "@/components/shell/Disclosu
 import type { Kpi, Trend } from "@/data/kpiData";
 import { requiresLogin } from "@/lib/accessPolicy";
 import { SITE_NAME, SITE_URL } from "@/lib/seoConfig";
+import { BREADCRUMB_HOME_ITEM } from "@/lib/seoStructuredData";
 
 export interface FaqItem {
   question: string;
@@ -144,10 +145,7 @@ export default function SeoPageLayout({
       },
       {
         "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Pakistan Economic Intelligence", item: SITE_URL },
-          { "@type": "ListItem", position: 2, name: title, item: `${SITE_URL}${canonicalPath}` },
-        ],
+        itemListElement: [BREADCRUMB_HOME_ITEM, { "@type": "ListItem", position: 2, name: title, item: `${SITE_URL}${canonicalPath}` }],
       },
     ],
   };

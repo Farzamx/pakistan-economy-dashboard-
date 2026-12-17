@@ -6,7 +6,8 @@ import { marketingFontVariables } from "@/lib/marketingFonts";
 import { SITE_URL, SITE_NAME, SOCIAL_IMAGES } from "@/lib/seoConfig";
 
 const TITLE = `About | ${SITE_NAME}`;
-const DESCRIPTION = "What PEIC is, why it exists, who it's for, and who's behind it.";
+const DESCRIPTION =
+  "What PEIC is, why it exists, which pages are open to everyone and which need a free account, how it sources and labels its data, and who's behind it.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -75,6 +76,44 @@ export default function AboutPage() {
               Anyone trying to make a decision that depends on Pakistan&apos;s economy — a household weighing a big
               purchase against inflation, a professional negotiating a raise, a small business owner pricing in the
               exchange rate, a student or journalist who needs a real number instead of a guess.
+            </p>
+          </section>
+
+          <section className="flex flex-col gap-3">
+            <h2 className="text-[14px] font-medium uppercase tracking-[0.1em]" style={{ fontFamily: "var(--font-marketing-data)", color: "var(--muted)" }}>
+              What&apos;s open to everyone
+            </h2>
+            <p>
+              Anyone can open the{" "}
+              <Link href="/overview" className="underline decoration-dotted underline-offset-4" style={{ color: "var(--paper)" }}>
+                Overview
+              </Link>{" "}
+              (the main indicators in one place, each with its source and date), the{" "}
+              <Link href="/pakistan-government-debt" className="underline decoration-dotted underline-offset-4" style={{ color: "var(--paper)" }}>
+                Pakistan government debt
+              </Link>{" "}
+              page, the{" "}
+              <Link href="/methodology" className="underline decoration-dotted underline-offset-4" style={{ color: "var(--paper)" }}>
+                methodology
+              </Link>{" "}
+              and this page, without signing in.
+            </p>
+            <p>
+              Everything else needs a free account: the individual indicator pages, the interactive Public Debt Tracker, the Decision Support Lab, the
+              research workshops and the dataset downloads. There is no paid tier.
+            </p>
+          </section>
+
+          <section className="flex flex-col gap-3">
+            <h2 className="text-[14px] font-medium uppercase tracking-[0.1em]" style={{ fontFamily: "var(--font-marketing-data)", color: "var(--muted)" }}>
+              How the data is handled
+            </h2>
+            <p>
+              Every figure names its source and the period it refers to, so an older reading is never presented as today&apos;s. Figures are labelled as
+              official (published by the source), derived (calculated by PEIC from official figures, with the calculation explained) or modelled (the
+              Public Debt Tracker&apos;s estimate of today&apos;s debt, marked as not official). The fixed source files behind the debt, interest-rate and
+              bond-yield pages are kept with their download date and a checksum. The methodology sets out each source, its schedule, and how revisions
+              and gaps are handled.
             </p>
           </section>
 
