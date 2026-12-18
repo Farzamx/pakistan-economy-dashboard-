@@ -458,7 +458,7 @@ async function getIngestionHealthFor(job: IngestionMonitorJob): Promise<Ingestio
   return {
     job,
     health: evaluateIngestionHealth(ingestionRuns, watchdogRuns, now, job),
-    diagnosis: diagnoseSafely(job, ingestionRuns, now),
+    diagnosis: diagnoseSafely(job, ingestionRuns, now, undefined, job.runFilter ? allIngestionRuns : undefined),
     recentRuns,
   };
 }

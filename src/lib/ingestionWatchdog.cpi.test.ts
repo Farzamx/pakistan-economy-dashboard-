@@ -63,7 +63,8 @@ describe("how the CPI job is registered", () => {
   it("the watchdog module still has no dependency on the freshness engine/registry or on the ingestion module, and calls no provider", () => {
     const src = readFileSync(join(__dirname, "ingestionWatchdog.ts"), "utf-8");
     const imports = [...src.matchAll(/^import .* from "([^"]+)"/gm)].map((m) => m[1]);
-    expect(imports.sort()).toEqual(["@/lib/cpiIngestionMonitor", "@/lib/cronLogging", "@/lib/email/resend"].sort());
+    // sbpRunCompleteness (18 Dec 2026) is a pure parser of cron_run_log detail text: no I/O, no provider.
+    expect(imports.sort()).toEqual(["@/lib/cpiIngestionMonitor", "@/lib/cronLogging", "@/lib/email/resend", "@/lib/sourcePublication/sbpRunCompleteness"].sort());
     expect(src).not.toMatch(/fetch\(|createClient|pbs\.gov\.pk/);
   });
 });
