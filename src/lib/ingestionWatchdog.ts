@@ -59,6 +59,7 @@ import {
   GITHUB_RUNNER_STALE_AFTER_HOURS,
   type GithubRunEvidence,
 } from "@/lib/sourcePublication/githubRunnerMonitor";
+import { describeIncompleteRuns, isCompleteSbpRun } from "@/lib/sourcePublication/sbpRunCompleteness";
 
 /**
  * One monitored ingestion job. `jobName` (ingestionJobName/watchdogJobName)
@@ -87,7 +88,7 @@ export interface IngestionMonitorJob {
    * the episode and reminder logic, and the alert text of every existing job are untouched). It cannot change the state or
    * whether an alert is sent; it only adds explanation, and a failure inside it is swallowed.
    */
-  diagnose?: (ctx: { ingestionRuns: CronRunRecord[]; now: Date; external?: unknown }) => IngestionDiagnosis;
+  diagnose?: (ctx: { ingestionRuns: CronRunRecord[]; now: Date; external?: unknown; allRuns?: CronRunRecord[] }) => IngestionDiagnosis;
   /**
    * Optional (Phase 6, G2). Only ingestion rows this returns true for count — for a job_name written by more than one host
    * (sbp-publication-check: the GitHub runner, and any Task Scheduler host), so one host is monitored on its OWN runs. Absent:
@@ -324,8 +325,43 @@ export const SBP_GITHUB_RUNNER_MONITOR_JOB: IngestionMonitorJob = {
   },
 };
 
-/** Exactly the jobs currently operational (Phase 8.3/8.4/8.10B/8.10C/8.14/8.18) plus the PBS CPI job (Phase F.2f, defined but its scheduled task is not yet registered) and the GitHub SBP runner (Phase 6, inert until activated). Do not add a future provider speculatively — extend this array only when a real ingestion job exists for it. */
-export const MONITORED_INGESTION_JOBS: IngestionMonitorJob[] = [SBP_MONITOR_JOB, WORLD_BANK_MONITOR_JOB, NET_LIQUID_RESERVES_MONITOR_JOB, FRED_MONITOR_JOB, YAHOO_GOLD_MONITOR_JOB, PBS_CPI_GROUPS_MONITOR_JOB, SBP_GITHUB_RUNNER_MONITOR_JOB];
+/**
+ * 18 Dec 2026 (post-rotation audit, finding B4): the SBP runners log 'success' when only SOME series failed, so the two jobs
+ * above can stay healthy while a few series fail in every run. These two jobs watch the age of the last COMPLETE run
+ * (isCompleteSbpRun: a success with no failed series) with the same generic dead-man's switch, each with its own watchdog
+ * ledger, so a persistent partial failure alerts once (then every 72 h) and resolves on the first complete run.
+ *
+ * Thresholds: the laptop sweep runs daily, so 48 h = two consecutive daily runs both incomplete (one transient failure never
+ * alerts). The GitHub runner ticks every 6 h, so 30 h = about five consecutive incomplete runs, the same tolerance as its
+ * stale threshold; an occasional SBP edge refusal (source-unavailable for the rest of one run) does not alert.
+ * If a host stops running altogether, its ordinary stale alert fires first and this one later; the diagnosis says so.
+ */
+export const SBP_COMPLETE_SWEEP_MONITOR_JOB: IngestionMonitorJob = {
+  ingestionJobName: "sbp-local-ingestion",
+  watchdogJobName: "sbp-ingestion-completeness-watchdog",
+  label: "SBP ingestion (runs with every series succeeding)",
+  expectedIntervalHours: 24,
+  staleAfterHours: 48,
+  commandHint: "npm run ingest:sbp",
+  runFilter: isCompleteSbpRun,
+  // allRuns: every row of the job, including the incomplete ones the filter excludes (that is what the diagnosis describes).
+  diagnose: ({ ingestionRuns, allRuns }) => describeIncompleteRuns(allRuns ?? ingestionRuns),
+};
+
+export const SBP_COMPLETE_GITHUB_MONITOR_JOB: IngestionMonitorJob = {
+  ingestionJobName: "sbp-publication-check",
+  watchdogJobName: "sbp-github-runner-completeness-watchdog",
+  label: "SBP GitHub runner (runs with every check succeeding)",
+  expectedIntervalHours: GITHUB_RUNNER_EXPECTED_INTERVAL_HOURS,
+  staleAfterHours: GITHUB_RUNNER_STALE_AFTER_HOURS,
+  commandHint: "the 'SBP Production Publication Check' GitHub workflow (Actions tab)",
+  runFilter: (run) => isGithubRunnerRow(run) && isCompleteSbpRun(run),
+  activation: (now) => githubRunnerActivation(process.env, now),
+  diagnose: ({ ingestionRuns, allRuns }) => describeIncompleteRuns((allRuns ?? ingestionRuns).filter(isGithubRunnerRow)),
+};
+
+/** Exactly the jobs currently operational (Phase 8.3/8.4/8.10B/8.10C/8.14/8.18) plus the PBS CPI job (Phase F.2f, defined but its scheduled task is not yet registered), the GitHub SBP runner (Phase 6, inert until activated) and the two SBP completeness monitors (18 Dec 2026). Do not add a future provider speculatively — extend this array only when a real ingestion job exists for it. */
+export const MONITORED_INGESTION_JOBS: IngestionMonitorJob[] = [SBP_MONITOR_JOB, WORLD_BANK_MONITOR_JOB, NET_LIQUID_RESERVES_MONITOR_JOB, FRED_MONITOR_JOB, YAHOO_GOLD_MONITOR_JOB, PBS_CPI_GROUPS_MONITOR_JOB, SBP_GITHUB_RUNNER_MONITOR_JOB, SBP_COMPLETE_SWEEP_MONITOR_JOB, SBP_COMPLETE_GITHUB_MONITOR_JOB];
 
 /** The ingestion rows that count for `job` (all of them unless it has a runFilter). Used by the watchdog and System Health alike. */
 export function selectIngestionRuns(job: IngestionMonitorJob, runs: CronRunRecord[]): CronRunRecord[] {
@@ -644,10 +680,11 @@ export interface WatchdogResult {
  * Runs a job's optional diagnosis. It can only ADD explanation: any failure inside it is swallowed (the watchdog must not
  * break because an explanation could not be computed), and its output is stripped of URLs before it can reach an email or a log row.
  */
-export function diagnoseSafely(job: IngestionMonitorJob, ingestionRuns: CronRunRecord[], now: Date, external?: unknown): IngestionDiagnosis | null {
+export function diagnoseSafely(job: IngestionMonitorJob, ingestionRuns: CronRunRecord[], now: Date, external?: unknown, allRuns?: CronRunRecord[]): IngestionDiagnosis | null {
   if (!job.diagnose) return null;
   try {
-    const d = job.diagnose(external === undefined ? { ingestionRuns, now } : { ingestionRuns, now, external });
+    const base = external === undefined ? { ingestionRuns, now } : { ingestionRuns, now, external };
+    const d = job.diagnose(allRuns === undefined ? base : { ...base, allRuns });
     const clean = (s: string) => s.replace(/https?:\/\/\S+/gi, "[url]");
     return { summary: clean(d.summary).replace(/[|\s]+/g, "-").slice(0, 80), lines: d.lines.map(clean) };
   } catch (err) {
@@ -704,7 +741,7 @@ export async function runIngestionWatchdog(job: IngestionMonitorJob, now: Date =
       external = null; // the hook must not throw; if it does, the diagnosis simply has no external evidence
     }
   }
-  const diagnosis = diagnoseSafely(job, ingestionRuns, now, external);
+  const diagnosis = diagnoseSafely(job, ingestionRuns, now, external, job.runFilter ? allIngestionRuns : undefined);
 
   let alertSent = false;
   let reason: string;

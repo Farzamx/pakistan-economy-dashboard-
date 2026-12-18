@@ -86,7 +86,10 @@ describe("getIngestionHealthList — run diagnosis and latest runs for the admin
     const cpi = list.find((e) => e.job.ingestionJobName === "pbs-cpi-groups-ingestion");
     expect(cpi?.diagnosis?.summary).toMatch(/^failing/);
     expect(cpi?.diagnosis?.lines.join(" ")).toMatch(/Last run that reached PBS/);
-    for (const e of list.filter((x) => !WITH_HOOK.includes(x.job.ingestionJobName))) expect(e.diagnosis).toBeNull();
+    // The two SBP completeness monitors (18 Dec 2026) also carry a diagnosis; they share job names with SBP jobs.
+    const COMPLETENESS = ["sbp-ingestion-completeness-watchdog", "sbp-github-runner-completeness-watchdog"];
+    for (const e of list.filter((x) => !WITH_HOOK.includes(x.job.ingestionJobName) && !COMPLETENESS.includes(x.job.watchdogJobName))) expect(e.diagnosis).toBeNull();
+    for (const e of list.filter((x) => COMPLETENESS.includes(x.job.watchdogJobName))) expect(e.diagnosis?.summary).toBe("no-runs");
   });
 
   it("Phase 6: the GitHub runner entry counts only runner=github-hosted-production rows (laptop/Staging rows on the same job name never make it healthy)", async () => {

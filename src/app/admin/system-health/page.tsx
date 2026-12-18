@@ -186,10 +186,20 @@ const INGESTION_JOB_COPY: Record<string, { title: string; description: string }>
     title: "SBP GitHub Runner Watchdog",
     description: "Dead-man's-switch for the GitHub-hosted SBP publication check (Phase 6), monitored separately from the laptop sweep above: only runs recorded by the GitHub runner count. Four checks a day; alerts after 30h without a successful one. Shows \"not-activated\" until the runner is switched on in this environment. When unhealthy, the diagnosis says whether the schedule stopped, runs fail before they can log (for example a wrong worker secret), or SBP refuses the key or the requests.",
   },
+  // Keyed by watchdogJobName: these two jobs share an ingestionJobName with the cards above (18 Dec 2026).
+  "sbp-ingestion-completeness-watchdog": {
+    title: "SBP Sweep — Complete Runs",
+    description: "Age of the last laptop sweep in which EVERY series succeeded. A sweep where only some series fail is still logged as a success, so the card above stays healthy; this one alerts when no complete sweep has run for 48h (two daily runs). Runs listed here are complete ones; the diagnosis names the series that keep failing.",
+  },
+  "sbp-github-runner-completeness-watchdog": {
+    title: "SBP GitHub Runner — Complete Runs",
+    description: "Age of the last GitHub publication check in which EVERY selected check succeeded. Alerts after 30h (about five runs) without one, so an occasional SBP refusal does not alert but a persistent one does. Runs listed here are complete ones; the diagnosis names the series that keep failing.",
+  },
 };
 
 function ingestionJobCopy(job: IngestionMonitorJob): { title: string; description: string } {
   return (
+    INGESTION_JOB_COPY[job.watchdogJobName] ??
     INGESTION_JOB_COPY[job.ingestionJobName] ?? {
       title: `${job.label} Watchdog`,
       description: `Dead-man's-switch for ${job.label} — runs roughly every ${job.expectedIntervalHours}h; alerts if no successful run in ${job.staleAfterHours}h. Reflects ingestion completion only, not data freshness.`,
@@ -360,7 +370,7 @@ export default async function SystemHealthPage() {
         {/* ── Ingestion Watchdogs (dead-man's switch, one card per monitored job — Phase 8.10E) ── */}
         {snapshot.ingestionHealth.map(({ job, health, diagnosis, recentRuns }) => {
           const copy = ingestionJobCopy(job);
-          return <IngestionHealthCard key={job.ingestionJobName} title={copy.title} description={copy.description} health={health} diagnosis={diagnosis} recentRuns={recentRuns} />;
+          return <IngestionHealthCard key={job.watchdogJobName} title={copy.title} description={copy.description} health={health} diagnosis={diagnosis} recentRuns={recentRuns} />;
         })}
 
         {/* ── Data Freshness (Phase 5: same engine as the public badges, plus the operator detail) ──── */}

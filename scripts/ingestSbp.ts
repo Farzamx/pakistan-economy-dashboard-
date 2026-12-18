@@ -64,6 +64,7 @@ import {
   selectTargetedChecks,
   type RunnerSeries,
 } from "@/lib/sourcePublication/sbpRunPlan";
+import { partialFailureField } from "@/lib/sourcePublication/sbpRunCompleteness";
 import { fetchSbpMetaRaw } from "@/lib/sourcePublication/sbpMetaFetch";
 import { getPublicationRecords, recordSourceCheck } from "@/lib/sourcePublication/registryStore";
 import { targetForRef, verifyRunnerTarget } from "@/lib/sourcePublication/runnerTarget";
@@ -358,9 +359,13 @@ async function processWithConcurrency<T, R>(items: T[], limit: number, fn: (item
 //   --targeted   PUBLICATION CHECK — one /meta request for each series that can have news (selectTargetedChecks), spaced
 //                TARGETED_REQUEST_SPACING_MS apart; then /data ingestion only for series SBP has published beyond the
 //                ledger (recovery). Logged as sbp-publication-check, so it can never keep the sweep's watchdog quiet.
-// Both modes share one lock file per host, so a sweep and a check never overlap on the same machine; across hosts (the
-// always-on runner and the laptop fallback during migration) the ledger's diff-first writes and its partial unique index
-// make a concurrent run harmless (no duplicate rows; at worst one run logs a failed series).
+// Both modes share one lock file per host, so a sweep and a check never overlap on the same machine. ACROSS hosts (the GitHub
+// runner and the laptop) nothing serialises them (audited 18 Dec 2026): the canonical ledger is protected by its partial
+// unique index (a concurrent second writer of the same new period gets a unique violation, logged as one failed series), but
+// raw_observations has no unique constraint, so two hosts ingesting the same NEW period in the same few seconds could each
+// append an identical raw audit row. A cross-host lock or a raw-row unique constraint needs a database change (proposed, not
+// applied: see the 18 Dec post-rotation evidence). The window is small: the GitHub runner writes only when SBP is ahead of
+// the ledger, and both writers are diff-first.
 
 export type RunMode = "sweep" | "targeted";
 export const PUBLICATION_CHECK_JOB_NAME = "sbp-publication-check";
@@ -479,6 +484,10 @@ async function runSweep(supabase: SupabaseClient, internalSecret: string, runId:
   const lines = ingestionSummary(outcomes);
   lines.push(registryNote ? `Publication evidence: not recorded (${registryNote})` : `Publication evidence: ${recorded} recorded (data endpoint)`);
   if (gate.blocked) lines.push(`SBP edge refused requests; remaining series were not requested (${gate.blocked})`);
+  // Machine-readable partial failure (sbpRunCompleteness.ts): the status stays "success" for a partly failed run, and this
+  // field lets the completeness watchdog see it.
+  const partial = partialFailureField(outcomes.filter((o) => o.status === "failed").map((o) => o.label), outcomes.length);
+  if (partial) lines.push(partial);
   return { status: outcomes.length > 0 && failed === outcomes.length ? "failure" : "success", lines };
 }
 
@@ -552,6 +561,12 @@ async function runTargeted(supabase: SupabaseClient, internalSecret: string, run
   // A check run "fails" only when it could not learn anything at all from SBP, or a recovery it attempted failed.
   const nothingLearned = checks.length > 0 && ok.length === 0;
   const recoveryFailed = outcomes.some((o) => o.status === "failed");
+  // Machine-readable partial failure (sbpRunCompleteness.ts): checks that did not succeed, plus failed recoveries.
+  if (!nothingLearned && !recoveryFailed) {
+    const failedLabels = [...new Set(checks.filter((c) => c.check.outcome !== "ok").map((c) => c.series.label))];
+    const partial = partialFailureField(failedLabels, checks.length);
+    if (partial) lines.push(partial);
+  }
   return { status: nothingLearned || recoveryFailed ? "failure" : "success", lines };
 }
 

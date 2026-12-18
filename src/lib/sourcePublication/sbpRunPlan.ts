@@ -84,6 +84,11 @@ export interface RunnerSeries {
 export interface CheckTarget extends RunnerSeries {
   reason: string;
   engineState: FreshnessState | null;
+  /**
+   * When the registry last recorded a check of this series (any outcome), or null when it never has. This is the persistent
+   * rotation state: it lives in source_publication_status, so it survives across runs and hosts with no extra storage.
+   */
+  lastCheckedAt?: string | null;
 }
 
 function hoursSince(iso: string | null | undefined, now: Date): number {
@@ -96,6 +101,16 @@ export function ledgerEngineState(indicatorKey: string, ledgerLatest: string | n
   const def = getSeriesDefinition(indicatorKey);
   if (!def || !ledgerLatest) return null;
   return evaluateFreshness({ observationPeriod: ledgerLatest, value: null, releaseDate: null, sourceUpdatedAt: null, fetchedAt: null, vintage: null }, def, { now }).state;
+}
+
+/**
+ * The rotation key for a recorded check time: the value itself when it is a parseable instant not in the future, otherwise
+ * null (= "never checked", the oldest possible). A missing, malformed or future timestamp therefore makes a series MORE likely
+ * to be checked this run, never starves it; the check then records a sane database-clock time that heals the record.
+ */
+function usableCheckTime(iso: string | null | undefined, now: Date): string | null {
+  const ms = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(ms) && ms <= now.getTime() ? iso! : null;
 }
 
 /** Series worth one /meta request in a targeted run, with the reason. Everything else costs nothing this run. */
@@ -118,7 +133,7 @@ export function selectTargetedChecks(
     else if (engineState && engineState !== "current" && engineState !== "market-closed") reason = `in its publication window (${engineState})`;
     else if (!record.lastSuccessfulCheckAt) reason = "never checked successfully";
     else if (hoursSince(record.lastSuccessfulCheckAt, now) >= CHECK_REFRESH_HOURS) reason = `not checked successfully for ${CHECK_REFRESH_HOURS}+ h`;
-    if (reason) out.push({ ...s, reason, engineState });
+    if (reason) out.push({ ...s, reason, engineState, lastCheckedAt: usableCheckTime(record?.lastCheckedAt, now) });
   }
   return out;
 }
@@ -139,12 +154,54 @@ function targetPriority(t: CheckTarget): number {
 }
 
 /**
- * Splits the targets into this run's checks (highest priority first, at most `max`) and the deferred rest. Deferred series
- * are NOT requested and NOT recorded — nothing is said about them — and are picked up by the next run.
+ * Of the MAX_TARGETED_CHECKS_PER_RUN slots, this many are reserved for ROTATION: the series whose last recorded check is
+ * oldest (never checked = oldest), whatever their reason. Before 18 Dec 2026 the cap was filled strictly by priority, and
+ * the six series that are permanently "in their publication window" or "as-needed" took every slot of every run: a
+ * simulation on Production's registry (and runs #22/#23) showed 16 of 22 series were never re-checked. With 3 rotation
+ * slots every eligible series is checked at least once every ceil(22 / 3) = 8 runs (two days at four runs a day), while
+ * known-missing data and series in their window keep the other slots.
  */
-export function capTargets(targets: CheckTarget[], max = MAX_TARGETED_CHECKS_PER_RUN): { selected: CheckTarget[]; deferred: CheckTarget[] } {
-  const ordered = targets.map((t, i) => ({ t, i })).sort((a, b) => targetPriority(a.t) - targetPriority(b.t) || a.i - b.i).map((x) => x.t);
-  return { selected: ordered.slice(0, max), deferred: ordered.slice(max) };
+export const ROTATION_SLOTS_PER_RUN = 3;
+
+/** Milliseconds since epoch of the last recorded check; -Infinity for never (or unparseable), so it sorts as the oldest. */
+function lastCheckedMs(t: CheckTarget): number {
+  const ms = t.lastCheckedAt ? Date.parse(t.lastCheckedAt) : NaN;
+  return Number.isFinite(ms) ? ms : -Infinity;
+}
+
+/**
+ * Splits the targets into this run's checks (at most `max`) and the deferred rest. Deferred series are NOT requested and NOT
+ * recorded — nothing is said about them — and are picked up by a later run. Order of filling:
+ *   1. every "published period not yet in the ledger" target (known missing data, needs recovery), oldest check first;
+ *   2. "publication window" / "as-needed" targets up to `max - rotationSlots` selections, by priority then oldest check;
+ *   3. the remaining slots to the OLDEST-checked targets of any reason (rotation), so no eligible series can be starved.
+ * Ties keep the series order, so the selection is deterministic.
+ */
+export function capTargets(
+  targets: CheckTarget[],
+  max = MAX_TARGETED_CHECKS_PER_RUN,
+  rotationSlots = ROTATION_SLOTS_PER_RUN,
+): { selected: CheckTarget[]; deferred: CheckTarget[] } {
+  const indexed = targets.map((t, i) => ({ t, i, p: targetPriority(t), age: lastCheckedMs(t) }));
+  type Item = (typeof indexed)[number];
+  const byPriorityThenAge = (a: Item, b: Item) => a.p - b.p || a.age - b.age || a.i - b.i;
+  const byAgeThenPriority = (a: Item, b: Item) => a.age - b.age || a.p - b.p || a.i - b.i;
+
+  const chosen = new Set<Item>();
+  const take = (items: Item[], limit: number) => {
+    for (const x of items) {
+      if (chosen.size >= limit) break;
+      chosen.add(x);
+    }
+  };
+  take(indexed.filter((x) => x.p === 0).sort(byPriorityThenAge), max);
+  const priorityLimit = Math.max(chosen.size, max - Math.max(0, rotationSlots));
+  take(indexed.filter((x) => !chosen.has(x) && (x.p === 1 || x.p === 2)).sort(byPriorityThenAge), priorityLimit);
+  take(indexed.filter((x) => !chosen.has(x)).sort(byAgeThenPriority), max);
+
+  const selected = indexed.filter((x) => chosen.has(x)).sort(byPriorityThenAge).map((x) => x.t);
+  const deferred = indexed.filter((x) => !chosen.has(x)).sort(byPriorityThenAge).map((x) => x.t);
+  return { selected, deferred };
 }
 
 export interface PublicationCheckResult {

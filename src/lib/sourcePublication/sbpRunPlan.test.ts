@@ -8,6 +8,7 @@ import type { SourceCheckRecordInput } from "@/lib/sourcePublication/registrySto
 import {
   capTargets,
   MAX_TARGETED_CHECKS_PER_RUN,
+  ROTATION_SLOTS_PER_RUN,
   isEdgeRefusal,
   recoveryTargets,
   runPublicationChecks,
@@ -175,5 +176,85 @@ describe("capTargets — a per-run request budget", () => {
   it("changes nothing when under the cap", () => {
     const few = [t("a", "never checked"), t("b", "never checked")];
     expect(capTargets(few)).toEqual({ selected: few, deferred: [] });
+  });
+
+  const at = (label: string, reason: string, lastCheckedAt: string | null) => ({ ...t(label, reason), lastCheckedAt });
+
+  it("reserves rotation slots for the oldest-checked series, so permanent window/as-needed series cannot take every slot", () => {
+    expect(ROTATION_SLOTS_PER_RUN).toBe(3);
+    const recent = "2026-12-18T16:31:00Z";
+    const targets = [
+      at("foreignReserves", "in its publication window (awaiting-release)", recent),
+      at("netBankReserves", "in its publication window (awaiting-release)", recent),
+      at("moneySupplyM2", "in its publication window (awaiting-release)", recent),
+      at("policyRate", "as-needed series (can publish on any day)", recent),
+      at("tbillYield3m", "as-needed series (can publish on any day)", recent),
+      at("pibYield3y", "as-needed series (can publish on any day)", recent),
+      at("usdPkr", "not checked successfully for 20+ h", "2026-12-13T11:18:01Z"),
+      at("exports", "never checked", null),
+      at("cpiInflation", "not checked successfully for 20+ h", "2026-12-13T11:18:05Z"),
+    ];
+    const { selected, deferred } = capTargets(targets);
+    expect(selected).toHaveLength(6);
+    // Three priority slots, three rotation slots (never checked first, then the oldest checks).
+    expect(selected.map((x) => x.label)).toEqual(["foreignReserves", "netBankReserves", "moneySupplyM2", "exports", "usdPkr", "cpiInflation"]);
+    expect(deferred.map((x) => x.label)).toEqual(["policyRate", "tbillYield3m", "pibYield3y"]);
+  });
+
+  it("known missing data always comes first, even beyond the priority share", () => {
+    const targets = [
+      ...Array.from({ length: 5 }, (_, i) => at(`gap${i}`, "published period not yet in the ledger", "2026-12-18T10:00:00Z")),
+      at("old", "never checked", null),
+      at("older", "not checked successfully for 20+ h", "2026-12-01T00:00:00Z"),
+    ];
+    const { selected } = capTargets(targets);
+    expect(selected.map((x) => x.label)).toEqual(["gap0", "gap1", "gap2", "gap3", "gap4", "old"]);
+  });
+
+  it("within one priority the least recently checked goes first (rotation inside the window/as-needed group too)", () => {
+    const targets = [
+      at("w1", "in its publication window (awaiting-release)", "2026-12-18T16:00:00Z"),
+      at("w2", "in its publication window (awaiting-release)", "2026-12-18T10:00:00Z"),
+      at("w3", "in its publication window (awaiting-release)", "2026-12-18T12:00:00Z"),
+    ];
+    expect(capTargets(targets, 2, 0).selected.map((x) => x.label)).toEqual(["w2", "w3"]);
+  });
+
+  it("rotation state: a missing, malformed or future last-check time counts as never checked (checked sooner, never starved)", () => {
+    const rec = (label: string, lastCheckedAt: string) =>
+      ({ indicatorKey: `sbp:${label}`, publishedPeriod: "2026-11-30", lastCheckedAt, lastSuccessfulCheckAt: "2026-12-01T00:00:00Z", consecutiveCheckFailures: 0 }) as PublicationRecord;
+    const series = ["ok", "bad", "future"].map((l) => S(l));
+    const records = new Map<string, PublicationRecord>([
+      ["sbp:ok", rec("ok", "2026-12-11T00:00:00Z")],
+      ["sbp:bad", rec("bad", "not-a-time")],
+      ["sbp:future", rec("future", "2027-06-01T00:00:00Z")],
+    ]);
+    const ledger = new Map<string, string | null>(series.map((s) => [s.indicatorKey, "2026-11-30"]));
+    const targets = selectTargetedChecks(series, ledger, records, NOW);
+    expect(Object.fromEntries(targets.map((t) => [t.label, t.lastCheckedAt]))).toEqual({ ok: "2026-12-11T00:00:00Z", bad: null, future: null });
+    // Two slots, both rotation: the unusable timestamps sort as oldest and go first.
+    expect(capTargets(targets, 2, 2).selected.map((t) => t.label).sort()).toEqual(["bad", "future"]);
+  });
+
+  it("every one of 22 series is checked within ceil(22/3) = 8 consecutive runs, however the priorities fall", () => {
+    // Worst case: 6 series permanently in their window, 16 routine. Each simulated run records its checks.
+    const last = new Map<string, string | null>();
+    const labels = Array.from({ length: 22 }, (_, i) => `s${i}`);
+    for (const l of labels) last.set(l, null);
+    const checkedAt = new Map<string, number[]>(labels.map((l) => [l, []]));
+    for (let run = 0; run < 16; run++) {
+      const now = new Date(Date.UTC(2026, 11, 19, 5 + run * 6)).toISOString();
+      const targets = labels.map((l, i) => at(l, i < 3 ? "in its publication window (awaiting-release)" : i < 6 ? "as-needed series (can publish on any day)" : "not checked successfully for 20+ h", last.get(l)!));
+      for (const s of capTargets(targets).selected) {
+        last.set(s.label, now);
+        checkedAt.get(s.label)!.push(run);
+      }
+    }
+    for (const l of labels) {
+      const runs = checkedAt.get(l)!;
+      expect(runs.length, `${l} checked`).toBeGreaterThan(0);
+      expect(runs[0], `${l} first check`).toBeLessThan(8);
+      for (let k = 1; k < runs.length; k++) expect(runs[k] - runs[k - 1], `${l} gap`).toBeLessThanOrEqual(8);
+    }
   });
 });

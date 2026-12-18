@@ -29,6 +29,8 @@ const {
   YAHOO_GOLD_MONITOR_JOB,
   PBS_CPI_GROUPS_MONITOR_JOB,
   SBP_GITHUB_RUNNER_MONITOR_JOB,
+  SBP_COMPLETE_SWEEP_MONITOR_JOB,
+  SBP_COMPLETE_GITHUB_MONITOR_JOB,
   MONITORED_INGESTION_JOBS,
   REMINDER_INTERVAL_HOURS,
 } = await import("@/lib/ingestionWatchdog");
@@ -80,17 +82,18 @@ function resetAll() {
 }
 
 describe("A. registry", () => {
-  it("contains exactly seven monitored jobs: SBP, World Bank, Net Liquid FX Reserves, FRED, Yahoo Gold, (Phase F.2f) PBS CPI groups and (Phase 6) the SBP GitHub runner", () => {
-    expect(MONITORED_INGESTION_JOBS).toHaveLength(7);
-    expect(MONITORED_INGESTION_JOBS).toEqual([SBP_MONITOR_JOB, WORLD_BANK_MONITOR_JOB, NET_LIQUID_RESERVES_MONITOR_JOB, FRED_MONITOR_JOB, YAHOO_GOLD_MONITOR_JOB, PBS_CPI_GROUPS_MONITOR_JOB, SBP_GITHUB_RUNNER_MONITOR_JOB]);
+  it("contains exactly nine monitored jobs: SBP, World Bank, Net Liquid FX Reserves, FRED, Yahoo Gold, (Phase F.2f) PBS CPI groups, (Phase 6) the SBP GitHub runner and (18 Dec 2026) the two SBP completeness monitors", () => {
+    expect(MONITORED_INGESTION_JOBS).toHaveLength(9);
+    expect(MONITORED_INGESTION_JOBS).toEqual([SBP_MONITOR_JOB, WORLD_BANK_MONITOR_JOB, NET_LIQUID_RESERVES_MONITOR_JOB, FRED_MONITOR_JOB, YAHOO_GOLD_MONITOR_JOB, PBS_CPI_GROUPS_MONITOR_JOB, SBP_GITHUB_RUNNER_MONITOR_JOB, SBP_COMPLETE_SWEEP_MONITOR_JOB, SBP_COMPLETE_GITHUB_MONITOR_JOB]);
   });
 
-  it("only the PBS CPI job and the GitHub runner job have a diagnosis hook: every other job is wired exactly as before", () => {
-    expect(MONITORED_INGESTION_JOBS.filter((j) => j.diagnose).map((j) => j.ingestionJobName)).toEqual(["pbs-cpi-groups-ingestion", "sbp-publication-check"]);
+  it("only the PBS CPI job, the GitHub runner job and the completeness monitors have a diagnosis hook: every other job is wired exactly as before", () => {
+    expect(MONITORED_INGESTION_JOBS.filter((j) => j.diagnose).map((j) => j.watchdogJobName)).toEqual(["pbs-cpi-groups-ingestion-watchdog", "sbp-github-runner-watchdog", "sbp-ingestion-completeness-watchdog", "sbp-github-runner-completeness-watchdog"]);
   });
 
-  it("Phase 6: only the GitHub runner job uses the new hooks (runFilter, activation, externalEvidence, recordRecovery); the six earlier jobs have none", () => {
-    for (const job of MONITORED_INGESTION_JOBS.filter((j) => j !== SBP_GITHUB_RUNNER_MONITOR_JOB)) {
+  it("Phase 6: only the GitHub runner job and the completeness monitors use the new hooks; the six earlier jobs have none", () => {
+    const hooked = new Set([SBP_GITHUB_RUNNER_MONITOR_JOB, SBP_COMPLETE_SWEEP_MONITOR_JOB, SBP_COMPLETE_GITHUB_MONITOR_JOB]);
+    for (const job of MONITORED_INGESTION_JOBS.filter((j) => !hooked.has(j))) {
       expect(job.runFilter, job.label).toBeUndefined();
       expect(job.activation, job.label).toBeUndefined();
       expect(job.externalEvidence, job.label).toBeUndefined();
@@ -98,9 +101,14 @@ describe("A. registry", () => {
     }
   });
 
-  it("every job has a unique ingestionJobName", () => {
-    const names = MONITORED_INGESTION_JOBS.map((j) => j.ingestionJobName);
+  it("every job has a unique ingestionJobName, except the completeness monitors, which re-read an SBP job's rows through a runFilter", () => {
+    const primary = MONITORED_INGESTION_JOBS.filter((j) => j !== SBP_COMPLETE_SWEEP_MONITOR_JOB && j !== SBP_COMPLETE_GITHUB_MONITOR_JOB);
+    const names = primary.map((j) => j.ingestionJobName);
     expect(new Set(names).size).toBe(names.length);
+    expect(SBP_COMPLETE_SWEEP_MONITOR_JOB.ingestionJobName).toBe(SBP_MONITOR_JOB.ingestionJobName);
+    expect(SBP_COMPLETE_GITHUB_MONITOR_JOB.ingestionJobName).toBe(SBP_GITHUB_RUNNER_MONITOR_JOB.ingestionJobName);
+    expect(SBP_COMPLETE_SWEEP_MONITOR_JOB.runFilter).toBeDefined();
+    expect(SBP_COMPLETE_GITHUB_MONITOR_JOB.runFilter).toBeDefined();
   });
 
   it("every job has a unique watchdogJobName, distinct from every ingestionJobName", () => {
