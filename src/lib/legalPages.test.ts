@@ -34,7 +34,7 @@ describe("legal pages: access and discovery", () => {
 
   it("render in the marketing shell, without the app's providers", () => {
     const chrome = read("src/components/ConditionalAppChrome.tsx");
-    for (const p of LEGAL) expect(chrome, p).toContain(`"${p}"`);
+    for (const p of LEGAL) expect(chrome, p).toContain(`"${p.slice(1)}"`); // G45: route segments ("privacy"), not pathnames
   });
 
   it("render without a session: no auth, cookie or Supabase code", () => {
@@ -200,7 +200,7 @@ describe("Privacy Policy matches the implementation", () => {
     expect(s).toMatch(/platform&apos;s pages \(not this page or the other informational pages\) use Google Analytics/);
     const informational = ["src/app/page.tsx", "src/app/home/page.tsx", "src/app/about/page.tsx", "src/app/contact/page.tsx", "src/app/methodology/page.tsx", "src/app/privacy/page.tsx", "src/app/terms/page.tsx", "src/components/marketing/LegalDocument.tsx", "src/components/marketing/MarketingNav.tsx", "src/components/marketing/MarketingFooter.tsx"];
     for (const f of informational.filter((x) => fs.existsSync(path.join(root, x)))) expect(read(f), f).not.toMatch(/PrivacyGoogleAnalytics|AnalyticsListener|gtag|googletagmanager|@\/lib\/analytics\/events/);
-    expect(read("src/components/ConditionalAppChrome.tsx")).toMatch(/if \(MARKETING_PATHS\.has\(pathname\)\)[\s\S]{0,400}return <MotionProvider>/);
+    expect(read("src/components/ConditionalAppChrome.tsx")).toMatch(/if \(isMarketingRoute\(segments\)\)[\s\S]{0,400}return <MotionProvider>/);
     for (const f of ["src/lib/analytics/pageLocation.ts", "src/lib/analytics/events.ts", "src/components/PrivacyGoogleAnalytics.tsx"]) expect(read(f), f).not.toMatch(/user_id|userId|email/);
     expect(s).toMatch(/We do not send your account, name or email address to Google Analytics/);
   });
