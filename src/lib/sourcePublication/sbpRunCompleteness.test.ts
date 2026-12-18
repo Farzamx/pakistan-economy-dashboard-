@@ -8,7 +8,7 @@ vi.mock("@/lib/cronLogging", () => ({ getCronRunHistory: getCronRunHistoryMock, 
 vi.mock("@/lib/email/resend", () => ({ sendEmail: sendEmailMock }));
 vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network disabled in tests")));
 
-const { describeIncompleteRuns, failedSeriesOf, isCompleteSbpRun, partialFailureField } = await import("@/lib/sourcePublication/sbpRunCompleteness");
+const { describeIncompleteRuns, failedSeriesOf, isCompleteSbpRun, isSubsetRun, partialFailureField } = await import("@/lib/sourcePublication/sbpRunCompleteness");
 const { runIngestionWatchdog, SBP_COMPLETE_SWEEP_MONITOR_JOB, SBP_COMPLETE_GITHUB_MONITOR_JOB, SBP_MONITOR_JOB } = await import("@/lib/ingestionWatchdog");
 
 const NOW = new Date("2026-12-20T09:15:00Z");
@@ -20,6 +20,40 @@ const PARTIAL_SWEEP_OLD = "Fetched 22 indicators | 18 unchanged | 2 updated | 2 
 const PARTIAL_SWEEP_NEW = `${PARTIAL_SWEEP_OLD} | partial-failure=2/22:exports,imports`;
 const CLEAN_GITHUB = "Checked 6 of 22 series | 6 confirmed | 1 newly published | 0 source unavailable | 0 metadata unusable | 0 recovery ingestion(s) | Newly published: currentAccount=2026-11-30 | 6 SBP request(s) | Finished in 15.9s | runner=github-hosted-production";
 const PARTIAL_GITHUB = "Checked 6 of 22 series | 2 confirmed | 0 newly published | 4 source unavailable | 0 metadata unusable | 0 recovery ingestion(s) | Unavailable: lsm (SBP returned 403); reer (not requested); exports (not requested); imports (not requested) | partial-failure=4/6:lsm,reer,exports,imports | 2 SBP request(s) | runner=github-hosted-production";
+
+// Explicit subset runs, exactly as scripts/ingestSbp.ts writes them (the Staging row of 12 Dec 2026; a manual GitHub dispatch
+// with the optional series list, which runs `ingestSbp.ts --targeted --only=<labels>`).
+const SUBSET_SWEEP_CLEAN = "Fetched 2 indicators | 1 unchanged | 1 updated | 0 failed | Updated: cpiInflation | Publication evidence: 2 recorded (data endpoint) | only=remittances,cpiInflation | 2 SBP request(s) | Finished in 51.8s | runner=staging-test-laptop";
+const SUBSET_GITHUB_CLEAN = "Checked 1 of 1 series | 1 confirmed | 0 newly published | 0 source unavailable | 0 metadata unusable | 0 recovery ingestion(s) | only=policyRate | 1 SBP request(s) | Finished in 3.1s | runner=github-hosted-production";
+
+describe("explicit subset runs (--only) are never complete (18 Dec 2026)", () => {
+  it("a clean FULL laptop run counts as complete; a clean SUBSET laptop run (only=) does not", () => {
+    expect(isCompleteSbpRun(row("sbp-local-ingestion", "2026-12-18T03:00:00Z", CLEAN_SWEEP))).toBe(true);
+    expect(isSubsetRun(row("sbp-local-ingestion", "2026-12-12T12:45:42Z", SUBSET_SWEEP_CLEAN))).toBe(true);
+    expect(isCompleteSbpRun(row("sbp-local-ingestion", "2026-12-12T12:45:42Z", SUBSET_SWEEP_CLEAN))).toBe(false);
+  });
+
+  it("a scheduled GitHub six-series run keeps its completeness (judged by its outcome, never by its series count); a manual dispatch with a series list does not count", () => {
+    expect(isSubsetRun(row("sbp-publication-check", "2026-12-18T16:31:37Z", CLEAN_GITHUB))).toBe(false); // "Checked 6 of 22", no only=
+    expect(isCompleteSbpRun(row("sbp-publication-check", "2026-12-18T16:31:37Z", CLEAN_GITHUB))).toBe(true);
+    expect(isCompleteSbpRun(row("sbp-publication-check", "2026-12-18T16:31:37Z", PARTIAL_GITHUB))).toBe(false);
+    expect(isCompleteSbpRun(row("sbp-publication-check", "2026-12-18T18:00:00Z", SUBSET_GITHUB_CLEAN))).toBe(false);
+  });
+
+  it("partial failures stay distinct, and legacy laptop rows (c233325, no only= or partial-failure field) still parse", () => {
+    expect(isCompleteSbpRun(row("sbp-local-ingestion", "2026-12-18T03:00:00Z", PARTIAL_SWEEP_OLD))).toBe(false);
+    expect(failedSeriesOf(row("sbp-local-ingestion", "2026-12-18T03:00:00Z", PARTIAL_SWEEP_OLD))).toEqual(["exports", "imports"]);
+    // Real Production legacy rows (18 Dec 06:19Z, 17 Dec 08:14Z) are full, clean and complete.
+    expect(isCompleteSbpRun(row("sbp-local-ingestion", "2026-12-18T06:19:09Z", "Fetched 22 indicators | 16 unchanged | 6 updated | 0 failed | Finished in 6.7s | Updated: currentAccount, tradeBalance, exports, imports, fdiInflows, reer"))).toBe(true);
+    expect(isCompleteSbpRun(row("sbp-local-ingestion", "2026-12-17T08:14:59Z", "Fetched 22 indicators | 22 unchanged | 0 updated | 0 failed | Finished in 7.7s"))).toBe(true);
+  });
+
+  it("only a whole `only=<labels>` field marks a subset: the word inside error text or another field does not", () => {
+    expect(isSubsetRun(row("x", "2026-12-18T03:00:00Z", "Fetched 22 indicators | 21 unchanged | 0 updated | 1 failed | Failed: lsm (only=1 page returned)"))).toBe(false);
+    expect(isSubsetRun(row("x", "2026-12-18T03:00:00Z", "Fetched 22 indicators | 22 unchanged | 0 updated | 0 failed | note: only=x"))).toBe(false);
+    expect(isSubsetRun(row("x", "2026-12-18T03:00:00Z", "Fetched 22 indicators | only= | 0 failed"))).toBe(false);
+  });
+});
 
 describe("partialFailureField", () => {
   it("names the failed series only when some, not all, failed", () => {
@@ -84,6 +118,23 @@ describe("completeness watchdogs (generic dead-man's switch on the last COMPLETE
     const text = sendEmailMock.mock.calls[0][0].text as string;
     expect(text).toContain("exports, imports");
     expect(logCronRunMock.mock.calls.at(-1)![0]).toBe("sbp-ingestion-completeness-watchdog");
+  });
+
+  it("a clean manual subset run cannot reset either completeness watchdog (the legacy SBP job is unchanged and still counts it)", async () => {
+    const sweeps = [row("sbp-local-ingestion", "2026-12-17T03:00:10Z", CLEAN_SWEEP), row("sbp-local-ingestion", "2026-12-20T08:00:00Z", SUBSET_SWEEP_CLEAN)];
+    const gh = [row("sbp-publication-check", "2026-12-18T16:31:37Z", CLEAN_GITHUB), row("sbp-publication-check", "2026-12-20T08:30:00Z", SUBSET_GITHUB_CLEAN)];
+    getCronRunHistoryMock.mockImplementation(async (job: string) => (job === "sbp-local-ingestion" ? sweeps : job === "sbp-publication-check" ? gh : []));
+    const sweep = await runIngestionWatchdog(SBP_COMPLETE_SWEEP_MONITOR_JOB, NOW);
+    expect(sweep.health.lastSuccessAt).toBe("2026-12-17T03:00:10Z"); // not the 20 Dec subset run
+    expect(sweep.health.state).toBe("stale");
+    expect(sweep.diagnosis?.lines.join(" ")).toMatch(/only manual subset runs have/);
+    const ghr = await runIngestionWatchdog(SBP_COMPLETE_GITHUB_MONITOR_JOB, NOW);
+    expect(ghr.health.lastSuccessAt).toBe("2026-12-18T16:31:37Z"); // not the 20 Dec dispatch with only=policyRate
+    expect(ghr.health.state).toBe("stale");
+    // Legacy behaviour deliberately unchanged: the ordinary SBP job counts any success, including the subset run.
+    const legacy = await runIngestionWatchdog(SBP_MONITOR_JOB, NOW);
+    expect(legacy.health.lastSuccessAt).toBe("2026-12-20T08:00:00Z");
+    expect(legacy.health.state).toBe("healthy");
   });
 
   it("one incomplete sweep between complete ones does not alert (48 h tolerance)", async () => {
@@ -154,6 +205,19 @@ describe("describeIncompleteRuns — wording relative to the LAST COMPLETE run (
     const d = describeIncompleteRuns([sweep("2026-12-10T03:00:10Z", PARTIAL_SWEEP_NEW), sweep("2026-12-12T03:00:10Z", CLEAN_SWEEP)], opts);
     expect(d.summary).toBe("stale-complete");
     expect(d.lines.join(" ")).not.toMatch(/exports/);
+  });
+
+  it("a subset-only history reads as never-complete and says only manual subset runs have finished (the Staging data)", () => {
+    const d = describeIncompleteRuns([sweep("2026-12-12T12:45:42Z", SUBSET_SWEEP_CLEAN)], opts);
+    expect(d.summary).toBe("never-complete");
+    expect(d.lines).toEqual(["No run in the recorded history completed with every series succeeding.", "In the recorded history, no run covering every series has finished; only manual subset runs have."]);
+  });
+
+  it("subset runs after a complete run are noted, never listed as partial failures", () => {
+    const d = describeIncompleteRuns([sweep("2026-12-17T03:00:10Z", CLEAN_SWEEP), sweep("2026-12-19T12:00:00Z", SUBSET_SWEEP_CLEAN), sweep("2026-12-20T03:00:10Z", "x", "failure")], opts);
+    expect(d.summary).toBe("stale-complete");
+    expect(d.lines[1]).toMatch(/^Since then, 1 run\(s\) failed outright/);
+    expect(d.lines[2]).toMatch(/^1 manual subset run\(s\) \(restricted with --only\)/);
   });
 
   it("the threshold and alert decision are unchanged: 48 h sweep, 30 h GitHub", () => {

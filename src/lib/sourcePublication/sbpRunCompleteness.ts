@@ -68,11 +68,27 @@ export function failedSeriesOf(run: CronRunRecord): string[] {
 }
 
 /**
- * True for a run that completed with NO failed series: status 'success', no partial-failure field, and every failure
- * counter the row carries at zero. A 'failure' or 'skipped' row is never complete.
+ * The exact `only=<labels>` field scripts/ingestSbp.ts writes when, and only when, a run was explicitly restricted with
+ * `--only=` (a manual laptop run, or a manual GitHub dispatch given a series list; the workflow validates those labels as
+ * [A-Za-z0-9]+, comma-separated). Scheduled runs never carry it: the laptop task passes no arguments, and the scheduled GitHub
+ * run uses the normal targeted selection. Matched as a whole field, never as a substring of free text.
+ */
+const SUBSET_RUN_FIELD = /^only=[A-Za-z0-9]+(,[A-Za-z0-9]+)*$/;
+
+/** True for a run explicitly restricted to a subset of series with `--only=`. NOT inferred from how many series a run covered. */
+export function isSubsetRun(run: CronRunRecord): boolean {
+  return fields(run.detail).some((p) => SUBSET_RUN_FIELD.test(p));
+}
+
+/**
+ * True for a run that completed with NO failed series over its FULL intended scope: status 'success', not an explicit
+ * `--only` subset run, no partial-failure field, and every failure counter the row carries at zero. A 'failure' or 'skipped'
+ * row is never complete. A clean subset run is not complete (18 Dec 2026): it says nothing about the series it skipped, so it
+ * must not reset a completeness watchdog. A scheduled GitHub run checking its usual <= 6 series IS its full intended scope.
  */
 export function isCompleteSbpRun(run: CronRunRecord): boolean {
   if (run.status !== "success") return false;
+  if (isSubsetRun(run)) return false;
   const parts = fields(run.detail);
   if (parts.some((p) => p.startsWith(PARTIAL_FAILURE_FIELD))) return false;
   for (const suffix of ["failed", "source unavailable", "metadata unusable"]) {
@@ -112,8 +128,12 @@ export function describeIncompleteRuns(
   }
   const lastComplete = recent.find(isCompleteSbpRun) ?? null;
   const since = lastComplete ? recent.filter((r) => Date.parse(r.finishedAt) > Date.parse(lastComplete.finishedAt)) : recent;
-  const partialSince = since.filter((r) => r.status === "success" && !isCompleteSbpRun(r));
-  const otherSince = since.length - partialSince.length; // failed outright or skipped
+  const subsetSince = since.filter(isSubsetRun); // manual --only runs: neither complete nor a failure of the full scope
+  const partialSince = since.filter((r) => r.status === "success" && !isSubsetRun(r) && !isCompleteSbpRun(r));
+  const otherSince = since.length - partialSince.length - subsetSince.length; // full-scope runs that failed outright or were skipped
+  const subsetNote = subsetSince.length > 0
+    ? [`${subsetSince.length} manual subset run(s) (restricted with --only) since then are not counted as complete: they do not cover every series.`]
+    : [];
   const threshold = `${opts.staleAfterHours}h`;
   const completeLine = lastComplete
     ? `The last complete run (every series succeeded) finished ${lastComplete.finishedAt}, ${age(opts.now.getTime() - Date.parse(lastComplete.finishedAt))} ago.`
@@ -125,6 +145,7 @@ export function describeIncompleteRuns(
       lines: [
         `${completeLine} That is within the ${threshold} threshold.`,
         ...(partialSince.length > 0 ? [`${partialSince.length} later run(s) completed with some series failing: ${[...new Set(partialSince.flatMap(failedSeriesOf))].join(", ") || "(not named in the log)"}.`] : []),
+        ...subsetNote,
       ],
     };
   }
@@ -138,14 +159,19 @@ export function describeIncompleteRuns(
         `Runs since then are completing, but some series fail in every run:`,
         ...shown.map((r) => `  ${r.finishedAt}: ${failedSeriesOf(r).join(", ") || "(failed series not named in the log)"}`),
         "The other series are ingested normally; the failing ones keep serving their last ingested values.",
+        ...subsetNote,
       ],
     };
   }
+  const ref = lastComplete ? "Since then" : "In the recorded history";
   const tail =
     otherSince > 0
-      ? `Since then, ${otherSince} run(s) failed outright or were skipped, and none completed. See the ordinary 'stale' alert for this job.`
-      : "No run has finished since then: the host is probably not running. See the ordinary 'stale' alert for this job.";
+      ? `${ref}, ${otherSince} run(s) failed outright or were skipped, and none completed. See the ordinary 'stale' alert for this job.`
+      : subsetSince.length > 0
+        ? `${ref}, no run covering every series has finished; only manual subset runs have.`
+        : "No run has finished since then: the host is probably not running. See the ordinary 'stale' alert for this job.";
+  const extra = otherSince > 0 ? subsetNote : []; // otherwise the tail already says only subset runs have finished
   return lastComplete
-    ? { summary: "stale-complete", lines: [`${completeLine} That is older than the ${threshold} threshold.`, tail] }
-    : { summary: "never-complete", lines: [completeLine, tail] };
+    ? { summary: "stale-complete", lines: [`${completeLine} That is older than the ${threshold} threshold.`, tail, ...extra] }
+    : { summary: "never-complete", lines: [completeLine, tail, ...extra] };
 }
