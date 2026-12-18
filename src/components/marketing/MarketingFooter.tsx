@@ -1,20 +1,10 @@
 import Link from "next/link";
+import { CONTACT_EMAIL, MARKETING_FOOTER_LINKS } from "@/lib/marketingSite";
 
-const NAV_LINKS = [
-  { label: "Platform", href: "/overview" },
-  // ?section= is read by proxy.ts to exempt this link from the returning-
-  // visitor redirect on "/" — see its comment for why the "#data-sources"
-  // fragment alone can't do that job (fragments never reach the server).
-  { label: "Data", href: "/?section=data-sources#data-sources" },
-  { label: "Methodology", href: "/methodology" },
-  { label: "About", href: "/about" },
-  { label: "Contact", href: "/contact" },
-  { label: "Site map", href: "/site-map" },
-  { label: "Privacy Policy", href: "/privacy" },
-  { label: "Terms of Service", href: "/terms" },
-];
+// G.44 (F2): public destinations only, each linked directly (src/lib/marketingSite.ts). "Contact" (/contact) and "Site map" (/site-map) were removed: both are
+// members-only pages, so a guest following them from a public page landed on the sign-in page. The public contact method is the feedback address below.
+const NAV_LINKS = MARKETING_FOOTER_LINKS;
 
-const CONTACT_EMAIL = "feedback.peic@gmail.com";
 const LINKEDIN_URL = "https://www.linkedin.com/in/farzam-arif";
 
 export default function MarketingFooter() {
@@ -44,6 +34,9 @@ export default function MarketingFooter() {
         </nav>
 
         <div className="flex flex-col gap-3">
+          <span className="text-[12px] uppercase tracking-[0.14em]" style={{ fontFamily: "var(--font-marketing-data)", color: "var(--muted)" }}>
+            Contact
+          </span>
           <a
             href={`mailto:${CONTACT_EMAIL}`}
             className="min-h-[44px] py-2 text-[15px] min-[480px]:min-h-0 min-[480px]:py-0"

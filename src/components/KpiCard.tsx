@@ -54,7 +54,9 @@ function Sparkline({ data, trend }: { data: number[]; trend: Kpi["trend"] }) {
   );
 }
 
-export default function KpiCard({ title, value, unit, change, trend, source, latestDate, frequency, marketType, sourceStatus, snapshotDate, sparkline, freshness: kpiFreshness }: Kpi) {
+// G.44: `showLearnMore={false}` drops the card's "Learn more" link. Used by the public homepage's read-only product preview, where the link would point a
+// guest at a members-only indicator page from a card they cannot interact with. Every other caller keeps the link (the default).
+export default function KpiCard({ title, value, unit, change, trend, source, latestDate, frequency, marketType, sourceStatus, snapshotDate, sparkline, freshness: kpiFreshness, showLearnMore = true }: Kpi & { showLearnMore?: boolean }) {
   const { t } = useLanguage();
 
   const trendColor = TREND_TEXT_COLOR[trend];
@@ -152,7 +154,7 @@ export default function KpiCard({ title, value, unit, change, trend, source, lat
           neither, which silently hid this link on every phone. Always
           visible below min-[800px]; desktop keeps the original hover
           behavior unchanged. */}
-      {seoSlug && (
+      {seoSlug && showLearnMore && (
         <Link
           href={`/${seoSlug}`}
           className="mt-auto text-[12px] font-medium text-neon-blue underline-offset-2 transition-opacity duration-150 hover:underline min-[800px]:opacity-0 min-[800px]:group-hover:opacity-100 min-[800px]:group-focus-within:opacity-100"

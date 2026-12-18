@@ -42,7 +42,7 @@ const NO_STORE = { "cache-control": "no-store" };
  * copy by this app's own CDN; this header closes the remaining gaps: a shared cache between the visitor and the app (an office or school proxy, a CDN in front of
  * the app) must not keep a members-only page or file, and the browser must not show it again from its cache or the back/forward cache after the member signs
  * out. (A `Vary: Cookie` header is NOT added: Next.js replaces `vary` with its own value, verified in the isolated build, so it would be a promise the response does
- * not keep; `private, no-store` is what protects.) Public pages (the Overview and the legal pages) keep their normal caching; "/" and "/home" are no-store redirects (G.25).
+ * not keep; `private, no-store` is what protects.) Public pages (the landing page "/", the Overview, the information and legal pages) keep their normal caching; "/home" is a no-store permanent redirect to "/" (G.44).
  */
 function markPrivate(response: NextResponse): NextResponse {
   response.headers.set("cache-control", "private, no-store, max-age=0");

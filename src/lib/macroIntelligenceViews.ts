@@ -373,7 +373,7 @@ const SERIES_SEO_SLUG: Record<string, string> = {
   "sbp:cpiInflation": "inflation-rate-pakistan",
   "sbp:coreInflation": "pakistan-core-inflation",
   "sbp:policyRate": "pakistan-interest-rate",
-  "sbp:usdPkr": "usd-pkr-exchange-rate",
+  "sbp:usdPkr": "forex",
   "sbp:currentAccount": "current-account-deficit-pakistan",
   "sbp:tradeBalance": "pakistan-trade-deficit",
   "sbp:exports": "pakistan-exports",

@@ -76,7 +76,7 @@ function Digits({ text, animate }: { text: string; animate: boolean }) {
 
 function TerminalToggle<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full border border-[#24385A] bg-[#0B1A2E] p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full border border-[var(--pe-board-control-border)] bg-[var(--pe-board-control-bg)] p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -84,8 +84,8 @@ function TerminalToggle<T extends string>({ label, value, options, onChange }: {
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`rounded-full px-3 py-1 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8DB8FF] ${
-            value === o.value ? "bg-[#DCE8FA] text-[#071222]" : "text-[#A9BAD3] hover:text-[#E6EEF9]"
+          className={`rounded-full px-3 py-1 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pe-board-focus)] ${
+            value === o.value ? "bg-[var(--pe-board-control-on-bg)] text-[var(--pe-board-control-on-text)]" : "text-[var(--pe-board-text-2)] hover:text-[var(--pe-board-fg)]"
           }`}
         >
           {o.label}
@@ -96,9 +96,9 @@ function TerminalToggle<T extends string>({ label, value, options, onChange }: {
 }
 
 const TONE: Record<Tone, { dot: string; text: string; ring: string }> = {
-  ok: { dot: "bg-[#34D399]", text: "text-[#BFEFD9]", ring: "ring-[#1E4A3A]" },
-  warn: { dot: "bg-[#F5C451]", text: "text-[#F8DC94]", ring: "ring-[#6B4E0E]" },
-  info: { dot: "bg-[#8DB8FF]", text: "text-[#C9DBF7]", ring: "ring-[#1F4A80]" },
+  ok: { dot: "bg-[var(--pe-board-dot-ok)]", text: "text-[var(--pe-board-ok-text)]", ring: "ring-[var(--pe-board-ok-ring)]" },
+  warn: { dot: "bg-[var(--pe-board-dot-warn)]", text: "text-[var(--pe-board-warn-text)]", ring: "ring-[var(--pe-board-warn-ring)]" },
+  info: { dot: "bg-[var(--pe-board-dot-info)]", text: "text-[var(--pe-board-info-text)]", ring: "ring-[var(--pe-board-info-ring)]" },
 };
 
 export function LiveCounter({
@@ -194,17 +194,17 @@ export function LiveCounter({
       aria-labelledby="debt-counter-title"
       data-testid="debt-counter-panel"
       data-model-state={model.state}
-      className="relative overflow-hidden rounded-[calc(var(--pe-radius)+4px)] border border-[#1C2E4A] bg-[#06101E] px-4 pb-5 pt-4 text-[#E6EEF9] shadow-[0_1px_0_#22385B_inset] sm:px-7 sm:pb-7"
+      className="relative overflow-hidden rounded-[calc(var(--pe-radius)+4px)] border border-[var(--pe-board-border)] bg-[var(--pe-board-bg)] px-4 pb-5 pt-4 text-[var(--pe-board-fg)] shadow-[0_1px_0_var(--pe-board-inset)_inset] sm:px-7 sm:pb-7"
       style={{
         backgroundImage:
-          "linear-gradient(rgba(120,160,220,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(120,160,220,0.055) 1px, transparent 1px), radial-gradient(120% 90% at 50% 0%, #0D2140 0%, #06101E 62%)",
+          "linear-gradient(var(--pe-board-grid) 1px, transparent 1px), linear-gradient(90deg, var(--pe-board-grid) 1px, transparent 1px), radial-gradient(120% 90% at 50% 0%, var(--pe-board-glow) 0%, var(--pe-board-bg) 62%)",
         backgroundSize: "28px 28px, 28px 28px, 100% 100%",
       }}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div data-testid="debt-counter-status" className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#8EA3C2]">
+        <div data-testid="debt-counter-status" className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--pe-board-muted)]">
           <span
-            className={`inline-block h-2 w-2 rounded-full ${live && model.state === "stopped" ? "bg-[#F5C451]" : "bg-[#34D399]"}`}
+            className={`inline-block h-2 w-2 rounded-full ${live && model.state === "stopped" ? "bg-[var(--pe-board-dot-warn)]" : "bg-[var(--pe-board-dot-ok)]"}`}
             aria-hidden="true"
             style={running && !reduced ? { animation: "pe-debt-pulse 2s ease-in-out infinite" } : undefined}
           />
@@ -217,9 +217,9 @@ export function LiveCounter({
       </div>
 
       <div className="mt-5 text-center">
-        <h2 id="debt-counter-title" className="text-[13px] font-semibold uppercase tracking-[0.2em] text-[#A9BAD3] sm:text-[14px]">
+        <h2 id="debt-counter-title" className="text-[13px] font-semibold uppercase tracking-[0.2em] text-[var(--pe-board-text-2)] sm:text-[14px]">
           {head.title}{" "}
-          <span className={`ml-1 inline-block rounded-full px-2 py-0.5 align-middle text-[11px] tracking-[0.08em] ${live ? "bg-[#3A2A06] text-[#F5C451] ring-1 ring-[#6B4E0E]" : "bg-[#0E2A4D] text-[#8DB8FF] ring-1 ring-[#1F4A80]"}`}>
+          <span className={`ml-1 inline-block rounded-full px-2 py-0.5 align-middle text-[11px] tracking-[0.08em] ${live ? "bg-[var(--pe-board-chip-live-bg)] text-[var(--pe-board-chip-live-text)] ring-1 ring-[var(--pe-board-warn-ring)]" : "bg-[var(--pe-board-chip-official-bg)] text-[var(--pe-board-chip-official-text)] ring-1 ring-[var(--pe-board-info-ring)]"}`}>
             {head.chip}
           </span>
         </h2>
@@ -228,10 +228,10 @@ export function LiveCounter({
           data-testid="debt-counter"
           data-mode={live ? "live" : "official"}
           data-value={live ? Math.trunc(liveValue) : Math.round(officialBn * 1e9)}
-          className="mt-3 font-semibold leading-none tracking-[-0.02em] text-[#F2F7FF] [font-variant-numeric:tabular-nums] text-[clamp(30px,7.4vw,84px)]"
+          className="mt-3 font-semibold leading-none tracking-[-0.02em] text-[var(--pe-board-digits)] [font-variant-numeric:tabular-nums] text-[clamp(30px,7.4vw,84px)]"
         >
-          <span className="mr-[0.25em] align-baseline text-[0.42em] font-medium tracking-[0.04em] text-[#8EA3C2]">{prefix}</span>
-          {live ? <Digits text={fullDigits(liveValue)} animate={running && !reduced} /> : <span>{billions(officialBn, 1)}<span className="ml-[0.2em] text-[0.42em] font-medium text-[#8EA3C2]">billion</span></span>}
+          <span className="mr-[0.25em] align-baseline text-[0.42em] font-medium tracking-[0.04em] text-[var(--pe-board-muted)]">{prefix}</span>
+          {live ? <Digits text={fullDigits(liveValue)} animate={running && !reduced} /> : <span>{billions(officialBn, 1)}<span className="ml-[0.2em] text-[0.42em] font-medium text-[var(--pe-board-muted)]">billion</span></span>}
         </p>
         <p className="sr-only" aria-live="polite">
           {live
@@ -239,42 +239,42 @@ export function LiveCounter({
             : `Official gross public debt: ${prefix} ${billions(officialBn, 1)} billion at ${dayLabel(baseline.date)}.`}
         </p>
 
-        <p data-testid="debt-counter-explanation" className="mx-auto mt-3 max-w-2xl text-[13px] leading-relaxed text-[#A9BAD3] sm:text-[14px]">
+        <p data-testid="debt-counter-explanation" className="mx-auto mt-3 max-w-2xl text-[13px] leading-relaxed text-[var(--pe-board-text-2)] sm:text-[14px]">
           {explanation(mode, model, freshness, usdNote)}
         </p>
         {live && freshness.hasTrend && snap.status !== "baseline-only" && (
-          <p className="mt-2 text-[14px] font-medium text-[#7EE2B8] [font-variant-numeric:tabular-nums]">
+          <p className="mt-2 text-[14px] font-medium text-[var(--pe-board-change)] [font-variant-numeric:tabular-nums]">
             {since >= 0 ? "+" : "−"} {prefix} {billions(Math.abs(since), 1)} billion ({since >= 0 ? "+" : "−"}
             {Math.abs(sincePct).toFixed(2)}%){" "}
-            <span className="font-normal text-[#A9BAD3]">modelled change since the official {dayLabel(baseline.date)} figure · not reported borrowing</span>
+            <span className="font-normal text-[var(--pe-board-text-2)]">modelled change since the official {dayLabel(baseline.date)} figure · not reported borrowing</span>
           </p>
         )}
       </div>
 
       <ul aria-label="Data status" data-testid="debt-counter-states" className="mt-4 flex flex-wrap justify-center gap-1.5">
         {statePills({ ...states, model }).map((p) => (
-          <li key={p.key} data-state={p.key} data-tone={p.tone} className={`inline-flex items-center gap-1.5 rounded-full bg-[#0B1A2E] px-2.5 py-1 text-[12px] ring-1 ${TONE[p.tone].ring} ${TONE[p.tone].text}`}>
+          <li key={p.key} data-state={p.key} data-tone={p.tone} className={`inline-flex items-center gap-1.5 rounded-full bg-[var(--pe-board-control-bg)] px-2.5 py-1 text-[12px] ring-1 ${TONE[p.tone].ring} ${TONE[p.tone].text}`}>
             <span className={`inline-block h-1.5 w-1.5 rounded-full ${TONE[p.tone].dot}`} aria-hidden="true" />
             {p.text}
           </li>
         ))}
       </ul>
 
-      <dl data-testid="debt-counter-timestamps" className="mt-4 grid grid-cols-1 gap-x-4 gap-y-2 border-t border-[#1C2E4A] pt-3 text-[12px] min-[480px]:grid-cols-2 lg:grid-cols-3">
+      <dl data-testid="debt-counter-timestamps" className="mt-4 grid grid-cols-1 gap-x-4 gap-y-2 border-t border-[var(--pe-board-border)] pt-3 text-[12px] min-[480px]:grid-cols-2 lg:grid-cols-3">
         {rows.map(([k, v]) => (
           <div key={k} className="min-w-0">
-            <dt className="uppercase tracking-[0.08em] text-[#6F86A8]">{k}</dt>
-            <dd className={`[font-variant-numeric:tabular-nums] ${k === "Last server refresh" && !refresh.ok ? "text-[#F8DC94]" : "text-[#D3DEEE]"}`}>{v}</dd>
+            <dt className="uppercase tracking-[0.08em] text-[var(--pe-board-subtle)]">{k}</dt>
+            <dd className={`[font-variant-numeric:tabular-nums] ${k === "Last server refresh" && !refresh.ok ? "text-[var(--pe-board-warn-text)]" : "text-[var(--pe-board-value)]"}`}>{v}</dd>
           </div>
         ))}
       </dl>
 
-      <details data-testid="debt-counter-how" className="group mt-3 rounded-lg border border-[#1C2E4A] bg-[#081527]/70 px-3 text-[13px]">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-2 font-medium text-[#C9DBF7] focus-visible:outline-2 focus-visible:outline-[#8DB8FF]">
+      <details data-testid="debt-counter-how" className="group mt-3 rounded-lg border border-[var(--pe-board-border)] bg-[var(--pe-board-panel)] px-3 text-[13px]">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-2 font-medium text-[var(--pe-board-info-text)] focus-visible:outline-2 focus-visible:outline-[var(--pe-board-focus)]">
           How the counter moves
-          <span aria-hidden="true" className="text-[#6F86A8] transition-transform group-open:rotate-90">›</span>
+          <span aria-hidden="true" className="text-[var(--pe-board-subtle)] transition-transform group-open:rotate-90">›</span>
         </summary>
-        <ol className="list-decimal space-y-1.5 pb-3 pl-5 leading-relaxed text-[#A9BAD3]">
+        <ol className="list-decimal space-y-1.5 pb-3 pl-5 leading-relaxed text-[var(--pe-board-text-2)]">
           {steps.map((s) => (
             <li key={s}>{s}</li>
           ))}
@@ -282,8 +282,8 @@ export function LiveCounter({
       </details>
 
       <div className="mt-3 flex flex-wrap justify-center gap-3 text-[13px]">
-        <a href="#methodology" className="rounded text-[#8DB8FF] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-[#8DB8FF]">How the estimate is made</a>
-        <a href="#sources" className="rounded text-[#8DB8FF] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-[#8DB8FF]">Official sources</a>
+        <a href="#methodology" className="rounded text-[var(--pe-board-link)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-[var(--pe-board-focus)]">How the estimate is made</a>
+        <a href="#sources" className="rounded text-[var(--pe-board-link)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-[var(--pe-board-focus)]">Official sources</a>
       </div>
       <style>{`@keyframes pe-debt-pulse{0%,100%{opacity:1}50%{opacity:.35}}`}</style>
     </section>

@@ -94,7 +94,7 @@ export default function MethodologyPage() {
   const link = { color: "var(--paper)", textDecoration: "underline", textUnderlineOffset: "3px" } as const;
 
   return (
-    <div className={`${marketingFontVariables} marketing-theme min-h-screen w-full`}>
+    <div data-theme="dark" className={`${marketingFontVariables} marketing-theme min-h-screen w-full`}>
       <MarketingNav />
 
       <main className="mx-auto w-full max-w-[820px] px-5 pb-24 pt-32 min-[1024px]:px-10 min-[1024px]:pt-40">

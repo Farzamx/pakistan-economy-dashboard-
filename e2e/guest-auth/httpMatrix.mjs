@@ -21,8 +21,8 @@ function collect(dir = APP, parts = []) {
   return out;
 }
 const ROUTES = collect();
-const ROOT_REDIRECTS = new Set(["/", "/home"]); // G.25: redirect to /overview
-const OPEN_PAGES = new Set(["/overview", "/login", "/signup", "/forgot-password", "/reset-password", "/privacy", "/terms", "/pakistan-government-debt", "/methodology", "/about"]); // G.41: the last three
+const ROOT_REDIRECTS = new Set(["/home"]); // G.44: a permanent (308) redirect to "/" (G.25 to G.43: "/" and "/home" both went to /overview)
+const OPEN_PAGES = new Set(["/", "/overview", "/login", "/signup", "/forgot-password", "/reset-password", "/privacy", "/terms", "/pakistan-government-debt", "/methodology", "/about", "/forex"]); // G.41: Government Debt, Methodology, About; G45: Forex
 const OPEN_HANDLERS = new Set(["/api/admin/diagnostics", "/api/admin/global-markets-freshness", "/api/admin/health", "/api/admin/sbp-freshness", "/api/assistant", "/api/assistant/translate", "/api/cron/global-markets-freshness", "/api/cron/macro-intelligence-snapshot", "/api/cron/process-notification-jobs", "/api/cron/sbp-ingestion-watchdog", "/api/cron/sync-economic-calendar", "/api/cron/weekly-intelligence", "/api/revalidate-fx", "/api/subscribers/unsubscribe", "/api/subscribers/verify", "/api/webhooks/resend", "/auth/callback"]);
 
 let ok = 0; const bad = [];
@@ -41,7 +41,7 @@ const pages = ROUTES.filter((r) => r.kind === "page");
 let guestRedirects = 0, guestOpen = 0, leaks = 0, guestRoot = 0;
 for (const p of pages) {
   const r = await get(p.url); const text = await r.text();
-  if (ROOT_REDIRECTS.has(p.url)) { const l0 = loc(r); check(r.status === 307 && l0?.pathname === "/overview" && l0.search === "" && text === "/overview", `guest ${p.url} -> ${r.status} ${l0?.pathname}${l0?.search} (wanted 307 /overview)`); guestRoot++; continue; }
+  if (ROOT_REDIRECTS.has(p.url)) { const l0 = loc(r); check(r.status === 308 && l0?.pathname === "/" && l0.search === "" && (text === "/" || text === "") && r.headers.get("cache-control") === "no-store", `guest ${p.url} -> ${r.status} ${l0?.pathname}${l0?.search} (wanted 308 /)`); guestRoot++; continue; }
   if (OPEN_PAGES.has(p.url)) { check(r.status === 200, `guest open page ${p.url} -> ${r.status}`); guestOpen++; continue; }
   const l = loc(r);
   const good = r.status === 307 && l?.pathname === "/login" && l.searchParams.get("next") === p.url && !l.searchParams.has("redirect");
@@ -50,7 +50,7 @@ for (const p of pages) {
   // Next writes the redirect target as the body of a 307; that is the ONLY thing allowed in it (no page content), and the response must not be cacheable.
   if (text !== (l ? l.pathname + l.search : "") || r.headers.get("cache-control") !== "no-store") { leaks++; check(false, `guest ${p.url}: body is not just the redirect target, or the response is cacheable`); }
 }
-console.log(`pages: ${pages.length} | open (200): ${guestOpen} | root redirects to /overview: ${guestRoot} | guest redirected to /login?next=<page>: ${guestRedirects} | bodies/caching problems: ${leaks}`);
+console.log(`pages: ${pages.length} | open (200): ${guestOpen} | /home redirects to /: ${guestRoot} | guest redirected to /login?next=<page>: ${guestRedirects} | bodies/caching problems: ${leaks}`);
 
 // 2. GUEST, every route handler
 const handlers = ROUTES.filter((r) => r.kind === "handler");
@@ -88,11 +88,11 @@ console.log(`member pages opened (200): ${memberOk}/${memberPages.length}`);
   let privOk = 0; const checked = [...memberPages, "/inflation-rate-pakistan", "/contact", "/api/datasets/sbp-policy-rate", "/economic-calendar/feed.ics"];
   for (const p of checked) { const r = await get(p, { headers: { cookie: GOOD } }); await r.text(); const cc = r.headers.get("cache-control") || ""; const ok = /private/.test(cc) && /no-store/.test(cc); check(ok, `member ${p}: cache-control "${cc}"`); if (ok) privOk++; }
   console.log(`member responses private + no-store: ${privOk}/${checked.length}`);
-  for (const p of ["/overview", "/privacy", "/pakistan-government-debt", "/methodology", "/about"]) { const r = await get(p, { headers: { cookie: GOOD } }); await r.text(); check(!/no-store/.test(r.headers.get("cache-control") || ""), `open page ${p} for a member is not forced to no-store ("${r.headers.get("cache-control")}")`); }
+  for (const p of ["/", "/overview", "/privacy", "/pakistan-government-debt", "/methodology", "/about", "/forex"]) { const r = await get(p, { headers: { cookie: GOOD } }); await r.text(); check(!/no-store/.test(r.headers.get("cache-control") || ""), `open page ${p} for a member is not forced to no-store ("${r.headers.get("cache-control")}")`); }
 }
 // The former public pages (indicators, markets, trust pages, site map) are members-only now: a guest is sent to sign in and a member opens them.
 {
-  let n = 0; for (const p of ["/inflation-rate-pakistan", "/pakistan-kibor-rates", "/usd-pkr-exchange-rate", "/pakistan-external-debt", "/contact", "/site-map", "/debt-tracker"]) {
+  let n = 0; for (const p of ["/inflation-rate-pakistan", "/pakistan-kibor-rates", "/foreign-exchange-reserves-pakistan", "/pakistan-external-debt", "/contact", "/site-map", "/debt-tracker"]) {
     const g = await get(p); const l = loc(g); const m = await get(p, { headers: { cookie: GOOD } }); await m.text();
     const ok = g.status === 307 && l?.pathname === "/login" && l.searchParams.get("next") === p && m.status === 200; check(ok, `former public page ${p}: guest ${g.status} ${l?.pathname}${l?.search}, member ${m.status}`); if (ok) n++;
   }
@@ -121,24 +121,109 @@ console.log(`member pages opened (200): ${memberOk}/${memberPages.length}`);
   }
   console.log("G41 debt tracker and both debt APIs: closed to guests and forged sessions");
 }
+// G45: /forex is public (owner decision); the four former per-currency pages answer a permanent 308 to /forex?pair=<pair> for everyone (next.config, before
+// the proxy), and /forex itself is real server-rendered content with one canonical (query dropped), shareable caching and nothing from a session.
+{
+  let n = 0;
+  for (const [old, pair] of [["/usd-pkr-exchange-rate", "usd-pkr"], ["/eur-to-pkr-exchange-rate", "eur-pkr"], ["/gbp-to-pkr-exchange-rate", "gbp-pkr"], ["/sar-to-pkr-exchange-rate", "sar-pkr"]]) {
+    for (const [who, headers] of [["guest", {}], ["member", { cookie: GOOD }], ["forged", { cookie: FORGED }]]) {
+      const r = await get(old, { headers }); const l = loc(r); await r.text();
+      const ok = r.status === 308 && l?.pathname === "/forex" && l.searchParams.get("pair") === pair && [...l.searchParams.keys()].length === 1;
+      check(ok, `G45 ${who} ${old} -> ${r.status} ${l?.pathname}${l?.search}`); if (ok) n++;
+    }
+  }
+  console.log(`G45 former currency pages -> 308 /forex?pair=… (guest, member, forged): ${n}/12`);
+  let m = 0;
+  for (const [who, p, headers] of [["guest", "/forex", {}], ["guest", "/forex?pair=eur-pkr", {}], ["forged", "/forex", { cookie: FORGED }], ["member", "/forex", { cookie: GOOD }]]) {
+    const r = await get(p, { headers }); const t = await r.text(); const cc = r.headers.get("cache-control") || "";
+    const canon = [...t.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map((x) => x[1]);
+    const robotsMeta = (t.match(/<meta name="robots" content="([^"]+)"/) || [])[1] || "";
+    const ok = r.status === 200 && canon.length === 1 && canon[0] === "https://www.pakeconintel.com/forex" && !/noindex/.test(robotsMeta) && /<h1[^>]*>/.test(t) && !/private/.test(cc)
+      && /id="converter"/.test(t) && !/member@peic\.test|11111111-1111-4111-8111-111111111111|access_token|refresh_token/.test(t);
+    check(ok, `G45 ${who} ${p}: ${r.status} canonical=${JSON.stringify(canon)} robots="${robotsMeta}" cache="${cc}"`); if (ok) m++;
+  }
+  console.log(`G45 /forex public page (guest, query, forged, member): ${m}/4`);
+}
 const metaTarget = async (q, name = "next") => { const r = await get(`/login?${name}=` + q, { headers: { cookie: GOOD } }); const t = await r.text(); return { form: /name="password"/.test(t), to: r.headers.get("location") ?? (t.match(/http-equiv="refresh" content="[0-9]+;url=([^"]+)"/) || [])[1] }; }; // a 307 (redirect before streaming) or the streamed meta refresh
 { const m = await metaTarget("%2Fbudget"); check(!m.form && m.to === "/budget", `signed-in member visiting /login?next=/budget is sent on to /budget, no form (${m.to})`); }
 { const m = await metaTarget("%2Fbudget", "redirect"); check(!m.form && m.to === "/budget", `the legacy /login?redirect=/budget (old e-mails, bookmarks) still works (${m.to})`); }
 { const m = await metaTarget("https%3A%2F%2Fevil.example"); check(!m.form && m.to === "/overview", `member + external redirect value is sent to /overview, not off-site (${m.to})`); }
 
-// 5b. the site root (G.25): "/" and "/home" redirect to /overview for guests AND members, never forward the query string, never render the landing page
+// 5b. the site root (G.44): "/" is the public landing page (200, one canonical, the same HTML for a guest, a member and a forged session, nothing private);
+// "/home" is a permanent redirect (308) to "/" for everyone, never forwards the query string, and "/" itself is never redirected (no loop, no chain).
+{
+  const HOME_URL = "https://www.pakeconintel.com"; // the root's canonical as Next.js renders it (bare origin); the sitemap lists the same string
+  const strip = (t) => t.replace(/nonce="[^"]*"/g, "");
+  let n = 0; const bodies = [];
+  for (const [p, cookie, who] of [["/", null, "guest"], ["/?utm_source=x", null, "guest+utm"], ["/?code=abc&error=x", null, "guest+code"], ["/", GOOD, "member"], ["/", FORGED, "forged"]]) {
+    const r = await get(p, cookie ? { headers: { cookie } } : {}); const t = await r.text(); const cc = r.headers.get("cache-control") || "";
+    const canon = [...t.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map((m) => m[1]);
+    const title = (t.match(/<title>([^<]*)<\/title>/) || [])[1] || "";
+    const ld = [...t.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]).join("\n");
+    const ok = r.status === 200 && !r.headers.get("location") && canon.length === 1 && canon[0] === HOME_URL && /^PEIC — Pakistan(&#x27;|'|&#39;)s Economy, In Numbers You Can Act On$/.test(title)
+      && !/private/.test(cc) && !/noindex/.test((t.match(/<meta name="robots" content="([^"]+)"/) || [])[1] || "") && /id="access"/.test(t) && /data-testid="access-open"/.test(t)
+      && /Not affiliated with, or endorsed by/.test(ld) && !/GovernmentOrganization/.test(ld)
+      && !/member@peic\.test|11111111-1111-4111-8111-111111111111|data-state="member"|access_token|refresh_token/.test(t)
+      && !/href="\/(contact|site-map|home)"|\?section=/.test(t) && !/Free to use\./.test(t);
+    check(ok, `G44 ${who} ${p}: ${r.status} canonical=${JSON.stringify(canon)} title="${title}" cache="${cc}"`); if (ok) n++;
+    if (p === "/") bodies.push([who, strip(t)]);
+  }
+  // The landing page's HTML does not depend on who asks (the signed-in header is decided in the browser).
+  const [g0] = bodies; for (const [who, b] of bodies.slice(1)) check(b === g0[1], `G44 "/" HTML for ${who} is identical to the guest's (${b.length} vs ${g0[1].length} bytes)`);
+  console.log(`G44 landing page "/" (guest, query variants, member, forged): ${n}/5; identical HTML across guest/member/forged: ${bodies.length === 3}`);
+  let m = 0;
+  for (const [p, cookie] of [["/home", null], ["/home?token=t&next=https://evil.example", null], ["/home?utm_source=x", null], ["/home/", null], ["//home", null], ["/home", GOOD], ["/home", FORGED]]) {
+    let r = await get(p, cookie ? { headers: { cookie } } : {}); let hops = 0;
+    // Next itself normalises "/home/" and "//home" with a 308 to "/home" before the proxy sees the request; follow that one hop, then the proxy answers
+    if ((p === "/home/" || p === "//home") && r.status === 308 && loc(r)?.pathname === "/home") { const nx = loc(r); await r.text(); r = await get(nx.pathname + nx.search, cookie ? { headers: { cookie } } : {}); hops++; }
+    const l = loc(r); const t = await r.text();
+    const ok = r.status === 308 && l?.origin === BASE && l.pathname === "/" && l.search === "" && l.hash === "" && r.headers.get("cache-control") === "no-store" && !/In Numbers You Can Act On/.test(t);
+    check(ok, `G44 ${p} (${cookie ? "cookie" : "guest"}) -> ${r.status} ${l?.href} (hops ${hops})`); if (ok) m++;
+    if (ok) { const f = await get("/", cookie ? { headers: { cookie } } : {}); await f.text(); check(f.status === 200, `G44 ${p}: the target "/" answers 200 (no loop)`); }
+  }
+  console.log(`G44 /home -> / (308, query dropped; guest, member, forged): ${m}/7`);
+}
+// 5b2. G44: every internal link on the five public pages answers directly: 200 (public) or, for a members-only page, the sign-in redirect. Never a redirect hop
+// (/home, /?section=), never a 404. The marketing pages link to no members-only /contact or /site-map, and every members-only link a guest can follow is labelled.
+{
+  const seen = new Map(); let pagesChecked = 0; const unlabeled = [];
+  for (const page of ["/", "/overview", "/pakistan-government-debt", "/methodology", "/about", "/privacy", "/terms", "/forex"]) {
+    const full = await (await get(page)).text(); pagesChecked++;
+    // The app pages' header carries the complete navigation, where a members-only link opens the sign-in dialog (G.20); the label rule applies to the page
+    // content, which on the government debt page starts at its breadcrumb (DataPageShell; the app shell renders no <main> landmark in the server HTML).
+    const crumb = full.indexOf('aria-label="Breadcrumb"');
+    const content = page === "/pakistan-government-debt" || page === "/forex"; // G45: /forex is a public app page like Government Debt
+    const t = content && crumb > 0 ? full.slice(crumb) : full;
+    const isMarketing = ["/", "/methodology", "/about", "/privacy", "/terms"].includes(page);
+    if (isMarketing) check(!/href="\/(contact|site-map|home)(["#?])|href="\/\?section=/.test(t), `G44 ${page}: no link to /contact, /site-map, /home or /?section=`);
+    for (const a of t.matchAll(/<a\b([^>]*)>/g)) {
+      const attrs = a[1]; const href = (attrs.match(/href="([^"]+)"/) || [])[1];
+      if (!href || !href.startsWith("/") || href.startsWith("//")) continue;
+      const path = href.split("#")[0].split("?")[0] || "/";
+      if (!seen.has(path)) { const r = await get(path); await r.text(); const l = loc(r); seen.set(path, { status: r.status, to: l ? l.pathname : null }); }
+      const res = seen.get(path);
+      const members = res.status === 307 && res.to === "/login";
+      check(res.status === 200 || members, `G44 ${page} links ${href} -> ${res.status} ${res.to ?? ""}`);
+      // A members-only link on a public content page must say so (lock + "free account required", nofollow), unless it sits in the inert product preview,
+      // or is the Lab's calculator list (labelled by its note), or is in the app header (members-only links there open the sign-in dialog).
+      if (members && content && !/data-members-only="true"/.test(attrs) && !/rel="nofollow"/.test(attrs)) unlabeled.push(`${page} ${href}`);
+      if (members && isMarketing && !/data-members-only="true"|rel="nofollow"/.test(attrs) && !/^\/(settings\/preferences)$/.test(path)) unlabeled.push(`${page} ${href}`);
+    }
+  }
+  console.log(`G44 link check: ${pagesChecked} pages, ${seen.size} distinct internal destinations, unlabeled members-only links: ${JSON.stringify(unlabeled)}`);
+  for (const u of unlabeled) check(false, `G44 unlabeled members-only link: ${u}`);
+}
+// 5b3. G44.1: the 404 page (guest, member, forged) is a real 404, links only to public pages (no /site-map), and each link answers 200 for a guest.
 {
   let n = 0;
-  for (const [p, cookie] of [["/", null], ["/home", null], ["/?code=abc&error=x", null], ["/home?token=t&next=https://evil.example", null], ["/home/", null], ["//home", null], ["/", GOOD], ["/home", GOOD], ["/", FORGED]]) {
-    let r = await get(p, cookie ? { headers: { cookie } } : {});
-    // Next itself normalises "/home/" and "//home" with a 308 to "/home" before the proxy sees the request; follow that one hop, then the proxy answers
-    if (r.status === 308) { const nx = loc(r); await r.text(); r = await get(nx.pathname + nx.search, cookie ? { headers: { cookie } } : {}); }
-    const l = loc(r); const t = await r.text();
-    const ok = r.status === 307 && l?.origin === BASE && l.pathname === "/overview" && l.search === "" && l.hash === "" && r.headers.get("cache-control") === "no-store" && !/Pakistan's Economy, In Numbers/.test(t);
-    check(ok, `root ${p} (${cookie ? "cookie" : "guest"}) -> ${r.status} ${l?.href}`); if (ok) n++;
+  for (const [who, cookie] of [["guest", null], ["member", GOOD], ["forged", FORGED]]) {
+    const r = await get("/no-such-page-g441", cookie ? { headers: { cookie } } : {}); const t = await r.text();
+    const hrefs = [...t.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+    const ok = r.status === 404 && JSON.stringify(hrefs) === JSON.stringify(["/", "/overview", "/pakistan-government-debt", "/methodology", "/about"]) && !/site-map/.test(t);
+    check(ok, `G44.1 404 for ${who}: ${r.status} links=${JSON.stringify(hrefs)}`); if (ok) n++;
   }
-  console.log(`root redirects to /overview (guest, member, forged): ${n}/9`);
-  const o = await get("/overview"); check(o.status === 200, `/overview itself is 200 (no loop): ${o.status}`);
+  for (const h of ["/", "/overview", "/pakistan-government-debt", "/methodology", "/about"]) { const r = await get(h); await r.text(); check(r.status === 200, `G44.1 404 link ${h} -> ${r.status}`); }
+  console.log(`G44.1 404 page (guest, member, forged): ${n}/3`);
 }
 // 5c. image-extension probes: the proxy matcher skips files ending in svg/png/jpg/jpeg/gif/webp/ico, so a guest must not be able to reach a members-only page or handler by
 // appending one (dynamic routes accept any segment text). Every such request must be a 404 or a refusal, never a 200 with content.
@@ -165,7 +250,7 @@ for (const p of ["/api/cron/weekly-intelligence", "/api/cron/sync-economic-calen
 // 7. sitemap, robots
 const sm = await (await get("/sitemap.xml")).text(); const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 const SITE = "https://www.pakeconintel.com";
-check(JSON.stringify([...locs].sort()) === JSON.stringify([`${SITE}/overview`, `${SITE}/privacy`, `${SITE}/terms`, `${SITE}/pakistan-government-debt`, `${SITE}/methodology`, `${SITE}/about`].sort()) && new Set(locs).size === locs.length && !locs.some((u) => /debt-tracker|\/api\//.test(u)), `sitemap lists exactly the open pages ${JSON.stringify(locs)}`);
+check(JSON.stringify([...locs].sort()) === JSON.stringify([SITE, `${SITE}/overview`, `${SITE}/privacy`, `${SITE}/terms`, `${SITE}/pakistan-government-debt`, `${SITE}/methodology`, `${SITE}/about`, `${SITE}/forex`].sort()) && new Set(locs).size === locs.length && !locs.some((u) => /debt-tracker|\/api\//.test(u)), `sitemap lists exactly the open pages ${JSON.stringify(locs)}`);
 console.log("sitemap:", JSON.stringify(locs));
 
 // 8. session lifecycle (refresh) and the administrator check

@@ -2,11 +2,13 @@
 //
 // Owner policy (G.24, "authenticated access enforcement", 13 Dec 2026; it replaces the SEO Stage 2 list of public indicator pages that G.20 kept):
 //   - The navigation is complete for everyone. Nothing is hidden because a visitor is signed out.
-//   - Open to guests (G.25, owner decision 13 Dec 2026): the Overview is the ONLY public content page. "/" and "/home" (the old marketing landing page) are not
-//     pages any more: the policy answers them with a redirect to /overview. Also open: the sign-in pages themselves and the two legal pages (/privacy, /terms:
+//   - Open to guests (G.25, owner decision 13 Dec 2026): the Overview was the ONLY public content page and "/" and "/home" (the marketing landing page)
+//     redirected to /overview (superseded for "/" and "/home" by G.44 below). Also open: the sign-in pages themselves and the two legal pages (/privacy, /terms:
 //     linked from every footer and required by Google's OAuth consent screen). NOTHING ELSE: no indicator, market, rate, price, debt, trade, calendar, news, research, dataset, tool, workshop, trust or site-map page.
 //   - G.41 (owner decision, 17 Dec 2026) re-opens exactly three information pages by name: /pakistan-government-debt, /methodology and /about (see
 //     PUBLIC_CONTENT_PATHS). Everything else above is unchanged; the interactive Debt Tracker and its two APIs stay members-only.
+//   - G.44 (owner decision, 17 Dec 2026) restores the marketing landing page at "/" (a public page again, as before G.25). Its old alias "/home" is now a
+//     PERMANENT redirect (308) to "/". Nothing else changes: every other page still needs a session.
 //   - EVERY other page, workshop, indicator, tool and dataset needs a signed-in account. A guest who asks for one (a click or a typed URL) gets the sign-in
 //     experience, and after signing in is returned to the page they asked for (`/login?next=<that page>`).
 //   - Being signed in is the only entitlement the product has. There is no paid tier, plan or role in the database or the code (admin pages
@@ -33,19 +35,24 @@ export const PRIMARY_PUBLIC_PATH = "/overview";
 /** The sign-in page. */
 export const LOGIN_PATH = "/login";
 
-/**
- * Content pages open to guests, as exact paths: the Overview and nothing else (G.25). The legal pages are listed in PUBLIC_CONTENT_PATHS below. These are
- * also the only pages the sitemap lists.
- */
-export const PUBLIC_PAGE_PATHS: readonly string[] = [PRIMARY_PUBLIC_PATH];
+/** The site root: the public marketing landing page (G.44). */
+export const HOME_PATH = "/";
 
 /**
- * "/" and its alias "/home" used to render a marketing landing page. They are redirected (307, query string dropped) to the Overview, for guests and members
- * alike, before any page renders and before Supabase is asked anything. The query string is dropped on purpose: nothing on the Overview reads one, and a
- * stray `code=`, `token=` or `error=` that an auth provider appended to the site root must not be forwarded to another page.
+ * Content pages open to guests, as exact paths: the landing page "/" (G.44) and the Overview. The legal and information pages are listed in
+ * PUBLIC_CONTENT_PATHS below. Together they are the only pages the sitemap lists.
  */
-export const ROOT_REDIRECT_PATHS: readonly string[] = ["/", "/home"];
-export const ROOT_REDIRECT_TARGET: string = PRIMARY_PUBLIC_PATH;
+export const PUBLIC_PAGE_PATHS: readonly string[] = [HOME_PATH, PRIMARY_PUBLIC_PATH];
+
+/**
+ * "/home" was the alias of the landing page. Since G.44 it is a PERMANENT redirect (308) to "/", for guests and members alike, decided before any page
+ * renders and before Supabase is asked anything, so search engines consolidate it into the one homepage URL. The query string is dropped on purpose: nothing on
+ * the landing page reads one, and a stray `code=`, `token=` or `error=` that an auth provider appended must not be carried along.
+ * (G.25 to G.43: "/" and "/home" both answered 307 to /overview.)
+ */
+export const ROOT_REDIRECT_PATHS: readonly string[] = ["/home"];
+export const ROOT_REDIRECT_TARGET: string = HOME_PATH;
+export const ROOT_REDIRECT_STATUS = 308 as const;
 
 /**
  * The public content pages besides the Overview. An EXPLICIT allow-list of exact paths (no prefix: "/about/x" or "/pakistan-government-debt/export" are not
@@ -55,9 +62,12 @@ export const ROOT_REDIRECT_TARGET: string = PRIMARY_PUBLIC_PATH;
  *     observations from a fixed, fingerprinted dataset; no member data, no tracker estimate) and the two trust pages, Methodology and About. These three were
  *     public from SEO Stage 2 / the pre-deployment fixes until G.24. NOT reopened: every indicator page, /contact, /site-map and the interactive Debt Tracker
  *     (/debt-tracker and /api/debt/*), which stay members-only.
+ *   - G45 (owner decision, 18 Dec 2026: Forex access "Public"): the Forex Intelligence page /forex, built only from public market quotes (Yahoo Finance,
+ *     indicative) and the State Bank's published monthly-average USD/PKR. It reads no member data. This is the only access change in G45; the four old
+ *     single-pair pages it replaces are 308 redirects to it (src/lib/seoRedirects.ts), decided before the proxy runs.
  * The name is kept for the tests and the sitemap that already import it.
  */
-export const PUBLIC_CONTENT_PATHS: readonly string[] = ["/privacy", "/terms", "/pakistan-government-debt", "/methodology", "/about"];
+export const PUBLIC_CONTENT_PATHS: readonly string[] = ["/privacy", "/terms", "/pakistan-government-debt", "/methodology", "/about", "/forex"];
 
 /**
  * Public pages that were deliberately removed. They answer 404 to everyone (no sign-in redirect, no redirect to another page), so search engines see
@@ -109,8 +119,8 @@ export type AllowKind = "public-page" | "auth" | "system" | "server-to-server" |
 export type MembersSurface = "page" | "api";
 
 export type AccessDecision =
-  /** "/" and "/home" (ROOT_REDIRECT_PATHS): answered by the proxy with a redirect to `to` (always an on-site path). */
-  | { action: "redirect"; to: string }
+  /** "/home" (ROOT_REDIRECT_PATHS): answered by the proxy with a redirect to `to` (always an on-site path), with HTTP status `status`. */
+  | { action: "redirect"; to: string; status: typeof ROOT_REDIRECT_STATUS }
   /** No session is needed. `session` says whether the proxy should still refresh the visitor's session cookie (pages: yes; machine routes: no). */
   | { action: "allow"; kind: AllowKind; session: "refresh" | "skip" }
   /** A signed-in visitor is required. */
@@ -149,7 +159,7 @@ export function decideAccess(pathname: string): AccessDecision {
   if (p === null) return { action: "not-found" };
   if (REMOVED_PAGE_PATHS.includes(p)) return { action: "not-found" };
 
-  if (ROOT_REDIRECT_PATHS.includes(p)) return { action: "redirect", to: ROOT_REDIRECT_TARGET };
+  if (ROOT_REDIRECT_PATHS.includes(p)) return { action: "redirect", to: ROOT_REDIRECT_TARGET, status: ROOT_REDIRECT_STATUS };
   if (isOpenPage(p)) return { action: "allow", kind: "public-page", session: "refresh" };
   if (AUTH_PAGE_PATHS.includes(p)) return { action: "allow", kind: "auth", session: "refresh" };
   if (AUTH_ROUTE_EXACT.includes(p)) return { action: "allow", kind: "auth", session: "skip" };

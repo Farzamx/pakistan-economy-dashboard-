@@ -16,5 +16,20 @@ export const SEO_REDIRECTS: Readonly<Record<string, string>> = {
   "/spi-index-pakistan": "/weekly-inflation-pakistan",
 };
 
-/** The destination of a path after consolidation (the path itself when it was not consolidated). One hop only: destinations are never redirected. */
-export const resolveSeoRedirect = (path: string): string => SEO_REDIRECTS[path] ?? path;
+/**
+ * G45 (owner decision, 18 Dec 2026): the four single-pair exchange-rate pages are merged into the public Forex Intelligence page. Each old URL is a
+ * PERMANENT redirect (308) to /forex with that pair preselected, so bookmarks and search results land on the same currency. The pages themselves were removed.
+ * Kept apart from SEO_REDIRECTS because the status (308) and the query-carrying destinations differ.
+ */
+export const FOREX_REDIRECTS: Readonly<Record<string, string>> = {
+  "/usd-pkr-exchange-rate": "/forex?pair=usd-pkr",
+  "/eur-to-pkr-exchange-rate": "/forex?pair=eur-pkr",
+  "/gbp-to-pkr-exchange-rate": "/forex?pair=gbp-pkr",
+  "/sar-to-pkr-exchange-rate": "/forex?pair=sar-pkr",
+};
+
+/**
+ * The destination PATH of a path after consolidation (the path itself when it was not consolidated), without any query string. One hop only: destinations
+ * are never redirected.
+ */
+export const resolveSeoRedirect = (path: string): string => SEO_REDIRECTS[path] ?? FOREX_REDIRECTS[path]?.split("?")[0] ?? path;

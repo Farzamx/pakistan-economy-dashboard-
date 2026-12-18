@@ -21,6 +21,7 @@
 // src/proxy.ts's server-side enforcement.
 
 import { SEO_PAGES } from "@/lib/seoConfig";
+import type { NavIconName } from "@/lib/navIcons";
 
 export type NavLinkItem = {
   kind: "link";
@@ -32,6 +33,10 @@ export type NavLinkItem = {
   /** Fixed label — used for indicator page names, which (like GlobalSearch's
    *  results) are not translated today. */
   label?: string;
+  /** G45: a line icon (src/components/icons/PeicIcon.tsx), always shown next to the words, never instead of them. */
+  icon?: NavIconName;
+  /** G45: one plain sentence under a featured lab's name. */
+  description?: string;
 };
 
 /** A menu entry that runs an action instead of navigating (e.g. open Settings). */
@@ -47,6 +52,8 @@ export interface NavGroup {
   id: string;
   /** Group heading; omitted for single-group menus. */
   labelKey?: string;
+  /** G45: the icon shown beside the group heading. */
+  icon?: NavIconName;
   items: NavItem[];
 }
 
@@ -57,6 +64,8 @@ export type TopNavEntry =
       id: string;
       labelKey: string;
       groups: NavGroup[];
+      /** G45: a row of featured destinations rendered ABOVE the groups (the Indicators menu's "Featured PEIC Labs"). */
+      featured?: { labelKey?: string; label: string; items: NavLinkItem[] };
       /** Optional "see everything" link rendered below the groups. */
       footer?: NavLinkItem;
     };
@@ -80,10 +89,25 @@ function indicator(slug: string): NavLinkItem {
 // src/lib/seoRedirects.ts); the menu footer links to /overview. Kept as an (empty) list so the nav tests still state the rule.
 export const INDICATOR_HUB_SLUGS: readonly string[] = [];
 
+/**
+ * G45: the six interactive labs shown at the top of the Indicators menu. Every href is a real page (appNav.test.ts checks each against src/app); whether it
+ * needs a sign-in is NOT stored here but asked of accessPolicy at render time, so the "Free account" badge can never disagree with the proxy.
+ * There is no dedicated External Sector product, so that card opens the External Sector group of the comparisons workspace, which is what exists today.
+ */
+export const FEATURED_LABS: NavLinkItem[] = [
+  { kind: "link", id: "lab-inflation", href: "/inflation-rate-pakistan", label: "Inflation Intelligence", icon: "inflation", description: "CPI by group, region and contribution, month by month." },
+  { kind: "link", id: "lab-forex", href: "/forex", label: "Forex Intelligence", icon: "forex", description: "The rupee against eight currencies: history, comparison, converter." },
+  { kind: "link", id: "lab-budget", href: "/budget", label: "Budget Tracker", icon: "budget", description: "Where the federal budget's money comes from and where it goes." },
+  { kind: "link", id: "lab-debt", href: "/debt-tracker", label: "Public Debt Tracker", icon: "debt", description: "Official debt by type, with a labelled nowcast between releases." },
+  { kind: "link", id: "lab-rates", href: "/pakistan-interest-rate", label: "Monetary & Rates Intelligence", icon: "rates", description: "Policy rate decisions, real rates and the path of money-market yields." },
+  { kind: "link", id: "lab-external", href: "/comparisons#comparisons-external-sector", label: "External Sector Intelligence", icon: "external", description: "Trade, reserves and the rupee compared side by side." },
+];
+
 export const INDICATOR_GROUPS: NavGroup[] = [
   {
     id: "prices",
     labelKey: "nav.prices",
+    icon: "prices",
     items: [
       indicator("inflation-rate-pakistan"),
       indicator("pakistan-core-inflation"),
@@ -95,6 +119,7 @@ export const INDICATOR_GROUPS: NavGroup[] = [
   {
     id: "money-rates",
     labelKey: "appNav.moneyRates",
+    icon: "rates",
     items: [
       indicator("pakistan-interest-rate"),
       indicator("pakistan-kibor-rates"),
@@ -108,12 +133,11 @@ export const INDICATOR_GROUPS: NavGroup[] = [
   {
     id: "external",
     labelKey: "nav.externalSector",
+    icon: "external",
     items: [
       indicator("foreign-exchange-reserves-pakistan"),
-      indicator("usd-pkr-exchange-rate"),
-      indicator("eur-to-pkr-exchange-rate"),
-      indicator("gbp-to-pkr-exchange-rate"),
-      indicator("sar-to-pkr-exchange-rate"),
+      // G45: one Forex entry replaces the four USD/EUR/GBP/SAR-to-PKR shortcuts (their pages now redirect to /forex with the pair preselected).
+      { kind: "link", id: "ind-forex", href: "/forex", label: "Forex" },
       indicator("pakistan-real-effective-exchange-rate"),
       indicator("current-account-deficit-pakistan"),
       indicator("pakistan-trade-deficit"),
@@ -127,6 +151,7 @@ export const INDICATOR_GROUPS: NavGroup[] = [
   {
     id: "fiscal",
     labelKey: "appNav.fiscal",
+    icon: "fiscal",
     items: [
       indicator("pakistan-fiscal-deficit"),
       indicator("pakistan-government-debt"),
@@ -140,6 +165,7 @@ export const INDICATOR_GROUPS: NavGroup[] = [
   {
     id: "real-economy",
     labelKey: "nav.realEconomy",
+    icon: "production",
     items: [
       indicator("gdp-growth-pakistan"),
       indicator("pakistan-lsm-growth"),
@@ -152,6 +178,7 @@ export const INDICATOR_GROUPS: NavGroup[] = [
     // otherwise be unreachable from the menu (the old sidebar linked only Gold).
     id: "global-markets",
     labelKey: "nav.globalMarkets",
+    icon: "markets",
     items: [
       indicator("gold-price-pakistan"),
       indicator("silver-price-pakistan"),
@@ -172,6 +199,7 @@ export const APP_NAV: TopNavEntry[] = [
     id: "indicators",
     labelKey: "nav.indicators",
     groups: INDICATOR_GROUPS,
+    featured: { label: "Featured PEIC Labs", items: FEATURED_LABS },
     footer: { kind: "link", id: "all-indicators", href: "/overview#home-indicators", labelKey: "appNav.allIndicators" },
   },
   // No /markets or /news route exists yet (later phase) — these point at the
@@ -219,7 +247,8 @@ export const APP_NAV: TopNavEntry[] = [
           // An action, not a link: the Settings modal (language + theme) is
           // usable by guests, whereas /settings/preferences requires sign-in.
           { kind: "action", id: "settings", labelKey: "nav.settings" },
-          { kind: "link", id: "back-to-site", href: "/home", labelKey: "appNav.backToSite" },
+          // G.44: straight to the landing page "/" ("/home" is now only a permanent redirect to it).
+          { kind: "link", id: "back-to-site", href: "/", labelKey: "appNav.backToSite" },
         ],
       },
     ],
@@ -298,7 +327,11 @@ export function allNavLinks(nav: TopNavEntry[] = APP_NAV): NavLinkItem[] {
   return nav.flatMap((entry) =>
     entry.kind === "link"
       ? [entry]
-      : [...entry.groups.flatMap((g) => g.items.filter((i): i is NavLinkItem => i.kind === "link")), ...(entry.footer ? [entry.footer] : [])],
+      : [
+          ...(entry.featured?.items ?? []),
+          ...entry.groups.flatMap((g) => g.items.filter((i): i is NavLinkItem => i.kind === "link")),
+          ...(entry.footer ? [entry.footer] : []),
+        ],
   );
 }
 
@@ -317,9 +350,19 @@ export interface ActiveNav {
  * highlights its own Indicators entry, not Research › Budget Tracker.
  */
 export function resolveActiveNav(pathname: string | null | undefined, nav: TopNavEntry[] = APP_NAV): ActiveNav {
+  const regular = resolveAmong(pathname, nav, false);
+  return regular.linkId ? regular : resolveAmong(pathname, nav, true);
+}
+
+/** Featured-lab cards repeat destinations that also have a regular menu entry; the regular entry wins, so the header keeps highlighting the same section as before G45. */
+function isFeatured(entry: TopNavEntry, link: NavLinkItem): boolean {
+  return entry.kind === "menu" && (entry.featured?.items.includes(link) ?? false);
+}
+
+function resolveAmong(pathname: string | null | undefined, nav: TopNavEntry[], featured: boolean): ActiveNav {
   let best: { topId: string; linkId: string; match: NavMatch; len: number } | null = null;
   for (const entry of nav) {
-    const links = entry.kind === "link" ? [entry] : allNavLinks([entry]);
+    const links = (entry.kind === "link" ? [entry] : allNavLinks([entry])).filter((l) => isFeatured(entry, l) === featured);
     for (const link of links) {
       const match = matchNavHref(pathname, link.href);
       if (!match) continue;
@@ -343,5 +386,7 @@ export function ariaCurrentFor(active: ActiveNav, linkId: string): "page" | "tru
  */
 export function navLinkForPath(pathname: string): NavLinkItem | null {
   const wanted = hrefPath(pathname);
-  return allNavLinks().find((l) => hrefPath(l.href) === wanted) ?? null;
+  const featured = new Set(APP_NAV.flatMap((e) => (e.kind === "menu" ? (e.featured?.items ?? []) : [])));
+  const matches = allNavLinks().filter((l) => hrefPath(l.href) === wanted);
+  return matches.find((l) => !featured.has(l)) ?? matches[0] ?? null;
 }

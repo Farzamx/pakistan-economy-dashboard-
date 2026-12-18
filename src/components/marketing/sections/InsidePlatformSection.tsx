@@ -62,13 +62,15 @@ export default function InsidePlatformSection({ cpi, policyRate }: { cpi: SbpInd
             </span>
           </div>
 
-          <div className="pointer-events-none grid grid-cols-1 gap-4 p-5 min-[640px]:grid-cols-2">
+          {/* G.44: `inert` as well as pointer-events-none: this is a read-only preview, so nothing in it is reachable by pointer or keyboard. The KPI card
+              is rendered without its "Learn more" link, which would lead a guest to a members-only indicator page. */}
+          <div inert className="pointer-events-none grid grid-cols-1 gap-4 p-5 min-[640px]:grid-cols-2">
             <LanguageProvider>
-              <KpiCard {...cpiKpi} />
+              <KpiCard {...cpiKpi} showLearnMore={false} />
             </LanguageProvider>
 
             <div className="glass-card-raised rounded-xl p-4">
-              <p className="mb-2 text-xs font-medium text-white/40">SBP Policy Rate — Trend</p>
+              <p className="mb-2 text-xs font-medium" style={{ color: "var(--muted)" }}>SBP Policy Rate — Trend</p>
               <TrendLineChart data={policyRate.trend} color="#fbbf24" unit="%" gradientId="mkt-preview-policy-rate" />
             </div>
 

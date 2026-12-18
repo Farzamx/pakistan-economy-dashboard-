@@ -21,7 +21,7 @@ const OUT = path.join(process.env.PEIC_E2E_OUT ?? path.join(os.tmpdir(), "peic-e
 fs.mkdirSync(OUT, { recursive: true });
 const CHROME = process.env.PEIC_E2E_CHROME ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const NAV_JSON = process.env.PEIC_E2E_NAV_JSON ?? path.join(process.env.PEIC_E2E_OUT ?? path.join(os.tmpdir(), "peic-e2e"), "nav-links.json");
-const NAV = fs.existsSync(NAV_JSON) ? JSON.parse(fs.readFileSync(NAV_JSON, "utf8")).map((x) => x.split("#")[0]).filter((x) => x && x !== "/home") : [];
+const NAV = fs.existsSync(NAV_JSON) ? JSON.parse(fs.readFileSync(NAV_JSON, "utf8")).map((x) => x.split("#")[0]).filter((x) => x && x !== "/home" && x !== "/") : []; // "Back to site" (G.44: "/", formerly "/home") leaves the app; it is not a registry destination
 const MEMBER = { email: "member@peic.test", password: "correct-horse-1" };
 // The e-mail/password form's own submit button. With Google sign-in switched on there is a second submit button (in its own form), so a bare button[type="submit"] would be ambiguous.
 const PASSWORD_SUBMIT = 'form:has(input[name="password"]) button[type="submit"]';
@@ -306,12 +306,12 @@ const resultLink = (page, href) => page.locator(`[role="listbox"] a[href="${href
   await page.goto(BASE + "/admin/system-health", { waitUntil: "domcontentloaded" }); await page.waitForTimeout(800);
   check(pathOf(page) === "/login" && /next=%2Fadmin%2Fsystem-health/.test(page.url()), "guest: an admin page redirects to login (and, once signed in, ADMIN_EMAIL still decides)");
   const land = await page.goto(BASE + "/", { waitUntil: "domcontentloaded" });
-  check(land.status() === 200 && pathOf(page) === "/overview", "guest: / redirects to the Overview (G.25), which opens (200)");
-  { const home = await page.goto(`${BASE}/home?utm_source=x&token=secret`, { waitUntil: "domcontentloaded", timeout: 240000 }); check(home.status() === 200 && pathOf(page) === "/overview" && !page.url().includes("token") && !page.url().includes("utm_source"), "guest: /home?utm_source&token redirects to /overview and the query string is not forwarded"); }
+  check(land.status() === 200 && pathOf(page) === "/" && (await page.locator("h1").count()) >= 1 && (await page.locator("#access").count()) === 1, "guest: / is the public landing page (G.44): 200, stays on /, shows what is open and what needs an account");
+  { const home = await page.goto(`${BASE}/home?utm_source=x&token=secret`, { waitUntil: "domcontentloaded", timeout: 240000 }); check(home.status() === 200 && pathOf(page) === "/" && !page.url().includes("token") && !page.url().includes("utm_source"), "guest: /home?utm_source&token redirects (308) to / and the query string is not forwarded"); }
   const sm = await (await page.request.get(BASE + "/sitemap.xml")).text();
-  check([...sm.matchAll(/<loc>/g)].length === 6 && ["overview", "privacy", "terms", "pakistan-government-debt", "methodology", "about"].every((p) => sm.includes(`/${p}</loc>`)) && !/debt-tracker/.test(sm),
-    "the sitemap lists only the open pages (Overview, Privacy, Terms and, since G.41, Government Debt, Methodology, About)");
-  for (const p of ["/pakistan-government-debt", "/methodology", "/about"]) { // G.41: open to a guest, no sign-in redirect, real content
+  check([...sm.matchAll(/<loc>/g)].length === 8 && sm.includes("https://www.pakeconintel.com</loc>") && ["overview", "privacy", "terms", "pakistan-government-debt", "methodology", "about", "forex"].every((p) => sm.includes(`/${p}</loc>`)) && !/debt-tracker/.test(sm),
+    "the sitemap lists only the open pages (the landing page since G.44, Overview, Privacy, Terms, since G.41 Government Debt, Methodology, About, and since G45 Forex)");
+  for (const p of ["/pakistan-government-debt", "/methodology", "/about", "/forex"]) { // G.41 / G45: open to a guest, no sign-in redirect, real content
     const r = await page.goto(BASE + p, { waitUntil: "domcontentloaded" });
     check(r.status() === 200 && pathOf(page) === p && (await page.locator("h1").count()) === 1, `guest: ${p} opens without signing in (G.41)`);
   }

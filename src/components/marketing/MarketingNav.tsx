@@ -1,30 +1,79 @@
 "use client";
 
 // Marketing site nav — transparent over the hero, solidifies on scroll.
-// Desktop: wordmark / centered links / quiet "Sign in". Mobile: wordmark +
+// Desktop: wordmark / centered links / account controls. Mobile: wordmark +
 // hamburger opening a full-screen drawer (focus-trapped, scroll-locked,
 // Escape/backdrop-dismissible), matching the pattern the app's own
 // MobileNav.tsx already uses for the same interaction, kept independent
 // since this nav's links and styling are entirely marketing-specific.
+//
+// G.44: every link goes straight to its destination (src/lib/marketingSite.ts; no "/home", no "/?section=" redirect hops), the wordmark links to "/", and
+// the account controls follow the visitor's VERIFIED session (F1, useMarketingSession.ts): a guest sees "Sign in" and "Create free account", a member sees
+// "Open dashboard" and "Account". The server always renders the guest state, so this page's HTML is the same for everyone and stays cacheable.
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { DOWNLOAD_LINK, MARKETING_NAV_LINKS, MEMBER_LINKS } from "@/lib/marketingSite";
+import { useMarketingSession, type MarketingSessionState } from "@/components/marketing/useMarketingSession";
 
-const NAV_LINKS = [
-  { label: "Platform", href: "/overview" },
-  // ?section= is read by proxy.ts to exempt this link from the returning-
-  // visitor redirect on "/" — see its comment for why the "#data-sources"
-  // fragment alone can't do that job (fragments never reach the server).
-  { label: "Data", href: "/?section=data-sources#data-sources" },
-  { label: "Methodology", href: "/methodology" },
-  { label: "About", href: "/about" },
-];
+const NAV_LINKS = MARKETING_NAV_LINKS;
 
 const SCROLL_THRESHOLD = 80;
 
-// The same shortcut the app header carries (DownloadDatasetsButton), in this site's own tokens. A plain link to the one existing page: a signed-out
-// visitor is sent to sign-in with the page as the destination by src/proxy.ts, exactly as for any other protected link.
-const DOWNLOAD_HREF = "/download-datasets";
-const DOWNLOAD_LABEL = "Download Datasets";
+// The same shortcut the app header carries (DownloadDatasetsButton), in this site's own tokens. Members-only: a signed-out visitor is sent to sign-in with
+// the page as the destination by src/proxy.ts. For a guest the link says so ("free account") instead of looking like an open download.
+const DOWNLOAD_HREF = DOWNLOAD_LINK.href;
+const DOWNLOAD_LABEL = DOWNLOAD_LINK.label;
+const MEMBERS_NOTE = "Free account required";
+
+function LockIcon({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
+
+/**
+ * Desktop account controls. "checking" (a session cookie is present and Supabase is being asked) keeps the guest controls' space but hides them, so a member
+ * does not see "Sign in" flash before "Open dashboard"; a guest without a session cookie never enters "checking".
+ */
+function DesktopAccountControls({ session }: { session: MarketingSessionState }) {
+  if (session === "member") {
+    return (
+      // 1024-1279px is crowded (five links + Download): there the Account link is left out (it is in the dashboard's own menu) and the button reads
+      // "Dashboard"; its accessible name is the full label at every width.
+      <div data-testid="marketing-session" data-state="member" className="flex items-center gap-5">
+        <Link href={MEMBER_LINKS.account.href} className="hidden whitespace-nowrap text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--paper)] min-[1280px]:inline">
+          Account
+        </Link>
+        <Link
+          href={MEMBER_LINKS.dashboard.href}
+          aria-label={MEMBER_LINKS.dashboard.label}
+          className="inline-flex items-center whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-semibold text-[var(--paper)]"
+          style={{ background: "var(--indigo)" }}
+        >
+          <span className="min-[1280px]:hidden">Dashboard</span>
+          <span className="hidden min-[1280px]:inline">{MEMBER_LINKS.dashboard.label}</span>
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <div data-testid="marketing-session" data-state={session} className={`flex items-center gap-5${session === "checking" ? " invisible" : ""}`} aria-hidden={session === "checking" || undefined}>
+      <Link href="/login" className="text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--paper)]">
+        Sign in
+      </Link>
+      <Link
+        href="/signup"
+        className="hidden items-center rounded-lg px-3.5 py-1.5 text-sm font-semibold text-[var(--paper)] min-[1280px]:inline-flex"
+        style={{ background: "var(--indigo)" }}
+      >
+        Create free account
+      </Link>
+    </div>
+  );
+}
 
 function DownloadIcon({ size }: { size: number }) {
   return (
@@ -37,6 +86,8 @@ function DownloadIcon({ size }: { size: number }) {
 }
 
 export default function MarketingNav() {
+  const session = useMarketingSession();
+  const isMember = session === "member";
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -95,46 +146,51 @@ export default function MarketingNav() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between px-5 transition-colors duration-200 min-[1024px]:px-10 ${
+      className={`fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between gap-6 px-5 transition-colors duration-200 min-[1024px]:px-10 ${
         scrolled ? "border-b border-[var(--ink-raised)] bg-[var(--ink)]" : "border-b border-transparent bg-transparent"
       }`}
     >
-      {/* /home, not "/" — so a returning visitor (whose cookie would
-          otherwise redirect "/" straight to /overview, see src/proxy.ts)
-          can always reach the landing page from its own nav. */}
-      <Link href="/home" className="font-marketing-display text-lg font-extrabold tracking-tight text-[var(--paper)]" style={{ fontFamily: "var(--font-marketing-display)" }}>
+      {/* G.44: the wordmark goes to the one homepage URL, "/" (public since G.44). */}
+      <Link
+        href="/"
+        aria-label="PEIC — Pakistan Economic Intelligence Center, home"
+        className="font-marketing-display text-lg font-extrabold tracking-tight text-[var(--paper)]"
+        style={{ fontFamily: "var(--font-marketing-display)" }}
+      >
         PEIC
       </Link>
 
       {/* Desktop links */}
-      <nav aria-label="Primary" className="hidden items-center gap-8 min-[1024px]:flex" style={{ fontFamily: "var(--font-marketing-body)" }}>
+      <nav aria-label="Primary" className="hidden items-center gap-6 min-[1024px]:flex min-[1280px]:gap-8" style={{ fontFamily: "var(--font-marketing-body)" }}>
         {NAV_LINKS.map((link) => (
-          <Link key={link.href} href={link.href} className="text-sm font-medium text-[var(--paper)]/80 transition-colors hover:text-[var(--paper)]">
+          <Link key={link.href} href={link.href} className="whitespace-nowrap text-sm font-medium text-[var(--paper)]/80 transition-colors hover:text-[var(--paper)]">
             {link.label}
           </Link>
         ))}
       </nav>
-      <div className="hidden items-center gap-6 min-[1024px]:flex" style={{ fontFamily: "var(--font-marketing-body)" }}>
+      <div className="hidden items-center gap-5 min-[1024px]:flex" style={{ fontFamily: "var(--font-marketing-body)" }}>
         <Link
           href={DOWNLOAD_HREF}
           data-download-datasets-shortcut
-          className="inline-flex items-center gap-2 rounded-lg border border-[var(--paper)]/25 px-3 py-1.5 text-sm font-medium text-[var(--paper)]/90 transition-colors hover:border-[var(--paper)]/50 hover:text-[var(--paper)]"
+          data-members-only={isMember ? undefined : "true"}
+          title={isMember ? undefined : `${DOWNLOAD_LABEL}: ${MEMBERS_NOTE.toLowerCase()}`}
+          className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--paper)]/25 px-3 py-1.5 text-sm font-medium text-[var(--paper)]/90 transition-colors hover:border-[var(--paper)]/50 hover:text-[var(--paper)]"
         >
-          <DownloadIcon size={15} />
+          {isMember ? <DownloadIcon size={15} /> : <LockIcon size={14} />}
           {DOWNLOAD_LABEL}
+          {!isMember && <span className="sr-only"> ({MEMBERS_NOTE.toLowerCase()})</span>}
         </Link>
-        <Link href="/login" className="text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--paper)]">
-          Sign in
-        </Link>
+        <DesktopAccountControls session={session} />
       </div>
 
       {/* Mobile: the download shortcut (icon, full accessible name) beside the hamburger */}
       <div className="flex items-center gap-1 min-[1024px]:hidden">
         <Link
           href={DOWNLOAD_HREF}
-          aria-label={DOWNLOAD_LABEL}
-          title={DOWNLOAD_LABEL}
+          aria-label={isMember ? DOWNLOAD_LABEL : `${DOWNLOAD_LABEL} (${MEMBERS_NOTE.toLowerCase()})`}
+          title={isMember ? DOWNLOAD_LABEL : `${DOWNLOAD_LABEL}: ${MEMBERS_NOTE.toLowerCase()}`}
           data-download-datasets-shortcut
+          data-members-only={isMember ? undefined : "true"}
           className="flex h-11 w-11 items-center justify-center rounded-lg text-[var(--paper)]"
         >
           <DownloadIcon size={20} />
@@ -197,16 +253,28 @@ export default function MarketingNav() {
               ))}
               <Link href={DOWNLOAD_HREF} onClick={closeDrawer} className="min-h-[44px] py-3 text-[20px] font-medium text-[var(--paper)]">
                 {DOWNLOAD_LABEL}
+                {!isMember && <span className="ms-2 text-[14px] text-[var(--muted)]">({MEMBERS_NOTE.toLowerCase()})</span>}
               </Link>
-              <Link href="/login" onClick={closeDrawer} className="min-h-[44px] py-3 text-[20px] font-medium text-[var(--muted)]">
-                Sign in
-              </Link>
+              {isMember ? (
+                <Link href={MEMBER_LINKS.account.href} onClick={closeDrawer} data-testid="marketing-session-mobile" data-state="member" className="min-h-[44px] py-3 text-[20px] font-medium text-[var(--muted)]">
+                  Account
+                </Link>
+              ) : (
+                <>
+                  <Link href="/login" onClick={closeDrawer} data-testid="marketing-session-mobile" data-state={session} className="min-h-[44px] py-3 text-[20px] font-medium text-[var(--muted)]">
+                    Sign in
+                  </Link>
+                  <Link href="/signup" onClick={closeDrawer} className="min-h-[44px] py-3 text-[20px] font-medium text-[var(--muted)]">
+                    Create free account
+                  </Link>
+                </>
+              )}
               <Link
                 href="/overview"
                 onClick={closeDrawer}
                 className="mt-4 flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--indigo)] px-5 py-3 text-[17px] font-semibold text-[var(--paper)]"
               >
-                Open the platform
+                {isMember ? MEMBER_LINKS.dashboard.label : "Open the Overview"}
               </Link>
             </nav>
           </div>

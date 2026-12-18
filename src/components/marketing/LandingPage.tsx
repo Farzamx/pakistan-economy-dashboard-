@@ -5,7 +5,13 @@ import WhatPeicDoes from "@/components/marketing/sections/WhatPeicDoes";
 import DecisionSupportLabSection from "@/components/marketing/sections/DecisionSupportLabSection";
 import InsidePlatformSection from "@/components/marketing/sections/InsidePlatformSection";
 import DataSourcesSection from "@/components/marketing/sections/DataSourcesSection";
+import AccessSection from "@/components/marketing/sections/AccessSection";
 import ClosingCta from "@/components/marketing/sections/ClosingCta";
+import LabsShowcase from "@/components/marketing/sections/LabsShowcase";
+import BudgetFlowSection from "@/components/marketing/sections/BudgetFlowSection";
+import DebtShowcaseSection from "@/components/marketing/sections/DebtShowcaseSection";
+import ForexShowcaseSection from "@/components/marketing/sections/ForexShowcaseSection";
+import { getForexDataset } from "@/lib/forex/data";
 import MarketingFooter from "@/components/marketing/MarketingFooter";
 import type { TapeCell } from "@/components/marketing/LiveIndicatorTape";
 import { getAllSbpIndicators } from "@/lib/data/sbpServer";
@@ -211,17 +217,15 @@ export function toRemittancesTapeCell(remittances: SbpIndicatorResult): TapeCell
 }
 
 /**
- * The marketing landing page's actual content — one component rendered by
- * both "/" (first-time visitors) and "/home" (the permanent, never-redirects
- * link back to it — see the returning-visitor routing in src/proxy.ts).
- * Keeping this as a single shared component, rather than duplicating markup
- * across the two route files, is what keeps them guaranteed identical.
+ * The marketing landing page's actual content, rendered by "/" (G.44; "/home" is now a permanent redirect to "/"). The HTML is the same for every visitor:
+ * official public data only, nothing read from the session on the server (the header's signed-in state is checked in the browser).
  */
 export default async function LandingPage() {
-  const [sbp, netLiquidReserves, fxRates] = await Promise.all([
+  const [sbp, netLiquidReserves, fxRates, forex] = await Promise.all([
     getAllSbpIndicators(),
     getNetLiquidReserves(),
     getFxRates(),
+    getForexDataset(),
   ]);
 
   // Every cell reuses the exact same fetchers the authenticated Overview
@@ -237,8 +241,10 @@ export default async function LandingPage() {
     toRemittancesTapeCell(sbp.remittances),
   ].filter((cell): cell is TapeCell => cell !== null);
 
+  // data-theme="dark" (G45-D): the marketing page is always dark, but the app's light theme is chosen on <html>; stamping dark here makes every
+  // token-driven component rendered inside (the Budget Sankey, any chart toolkit piece) resolve its dark tokens instead of painting light panels.
   return (
-    <div className={`${marketingFontVariables} marketing-theme min-h-screen w-full`}>
+    <div data-theme="dark" className={`${marketingFontVariables} marketing-theme min-h-screen w-full`}>
       {/* Rendered once here, position:fixed — every section below sits on
           this same living background as the page scrolls, not just the
           hero. See HeroBackground.tsx's header comment for why. */}
@@ -248,6 +254,11 @@ export default async function LandingPage() {
         <main>
           <Hero tapeCells={tapeCells} />
           <WhatPeicDoes />
+          <LabsShowcase />
+          <BudgetFlowSection />
+          <DebtShowcaseSection />
+          <ForexShowcaseSection data={forex} />
+          <AccessSection />
           <DecisionSupportLabSection />
           <InsidePlatformSection cpi={sbp.cpiInflation} policyRate={sbp.policyRate} />
           <DataSourcesSection />

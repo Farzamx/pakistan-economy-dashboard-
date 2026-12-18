@@ -23,6 +23,8 @@ import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { APP_NAV, OVERVIEW_PATH, OVERVIEW_SECTIONS, ariaCurrentFor, hrefPath, type ActiveNav, type NavItem } from "@/lib/appNav";
 import ThemeToggle from "./ThemeToggle";
+import PeicIcon from "@/components/icons/PeicIcon";
+import { requiresLogin } from "@/lib/accessPolicy";
 import { goToOverviewSection, useSignOutFlow } from "./shellHooks";
 
 interface Props {
@@ -264,10 +266,56 @@ export default function MobileDrawer({ open, onClose, active, gate, onAction, ov
                       </svg>
                     </button>
                     <div id={groupPanelId} hidden={!isOpen} className="pb-2 ps-2">
+                      {entry.featured && (
+                        // G45: the same featured labs as the desktop menu, as a compact list with icon and access status.
+                        <div className="mt-1">
+                          <p className="flex items-center gap-1.5 px-3 pb-0.5 pt-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-pe-text-3">
+                            <PeicIcon name="lab" className="h-3.5 w-3.5" />
+                            {entry.featured.labelKey ? t(entry.featured.labelKey) : entry.featured.label}
+                          </p>
+                          <ul className="flex flex-col">
+                            {entry.featured.items.map((item) => {
+                              const current = ariaCurrentFor(active, item.id);
+                              const members = requiresLogin(item.href);
+                              return (
+                                <li key={item.id}>
+                                  <Link
+                                    href={item.href}
+                                    aria-current={current}
+                                    onClick={(e) => handleLinkClick(e, item.href)}
+                                    data-featured-lab={item.id}
+                                    className={`flex items-center gap-2.5 rounded-[var(--pe-radius-sm)] px-3 py-2 text-[15px] hover:bg-pe-surface-2 ${current ? "font-medium text-pe-accent" : "text-pe-text"}`}
+                                  >
+                                    {item.icon && (
+                                      <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-[var(--pe-radius-sm)] bg-pe-accent/10 text-pe-accent">
+                                        <PeicIcon name={item.icon} className="h-4 w-4" />
+                                      </span>
+                                    )}
+                                    <span className="min-w-0 flex-1">{item.labelKey ? t(item.labelKey) : item.label}</span>
+                                    <span className="inline-flex shrink-0 items-center gap-1 text-[12px] text-pe-text-3">
+                                      {members ? (
+                                        <>
+                                          <PeicIcon name="lock" className="h-3 w-3" />
+                                          Free account
+                                        </>
+                                      ) : (
+                                        "Open"
+                                      )}
+                                    </span>
+                                  </Link>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      )}
                       {entry.groups.map((group) => (
                         <div key={group.id} className="mt-1">
                           {group.labelKey && (
-                            <p className="px-3 pb-0.5 pt-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-pe-text-3">{t(group.labelKey)}</p>
+                            <p className="flex items-center gap-1.5 px-3 pb-0.5 pt-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-pe-text-3">
+                              {group.icon && <PeicIcon name={group.icon} className="h-3.5 w-3.5" />}
+                              {t(group.labelKey)}
+                            </p>
                           )}
                           <ul className="flex flex-col">{group.items.map(renderItem)}</ul>
                         </div>

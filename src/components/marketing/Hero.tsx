@@ -83,7 +83,7 @@ export default function Hero({ tapeCells }: { tapeCells: TapeCell[] }) {
             className="flex min-h-[44px] items-center justify-center rounded-lg px-6 py-3 text-[16px] font-semibold"
             style={{ fontFamily: "var(--font-marketing-body)", background: "var(--indigo)", color: "var(--paper)" }}
           >
-            Open the platform
+            Open the Overview
           </Link>
           <Link
             href="/methodology"
@@ -95,7 +95,8 @@ export default function Hero({ tapeCells }: { tapeCells: TapeCell[] }) {
         </div>
 
         <p className="mkt-trust-line text-[14px]" style={{ fontFamily: "var(--font-marketing-body)", color: "var(--muted)" }}>
-          Built on data from SBP, PBS and the World Bank, with IMF references. Free to use.
+          {/* G.44: "Free to use." was accurate before G.24; today the Overview is open and the rest needs a (free) account. */}
+          Built on data from SBP, PBS, the Finance Division and the World Bank, with IMF references. The Overview is open to everyone; the full dashboard needs a free account.
         </p>
       </div>
 

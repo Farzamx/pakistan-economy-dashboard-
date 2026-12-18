@@ -31,7 +31,7 @@ const CONNECTIONS: Record<string, SeriesConnections> = {
     affected: [
       { label: "Policy Rate", href: page("pakistan-interest-rate") },
       { label: "Bond Yields", href: page("pakistan-bond-yields") },
-      { label: "USD/PKR", href: page("usd-pkr-exchange-rate") },
+      { label: "USD/PKR", href: page("forex") },
       { label: "Real Interest Rate", href: null },
     ],
   },
@@ -62,7 +62,7 @@ const CONNECTIONS: Record<string, SeriesConnections> = {
   "sbp-foreign-exchange-reserves": {
     dashboard: { label: "Reserves Dashboard", href: "/foreign-exchange-reserves-pakistan" },
     affected: [
-      { label: "USD/PKR", href: page("usd-pkr-exchange-rate") },
+      { label: "USD/PKR", href: page("forex") },
       { label: "Current Account", href: page("current-account-deficit-pakistan") },
       { label: "External Debt", href: page("pakistan-external-debt") },
     ],
@@ -70,7 +70,7 @@ const CONNECTIONS: Record<string, SeriesConnections> = {
   "trade-balance": {
     dashboard: { label: "Trade Dashboard", href: "/pakistan-trade-deficit" },
     affected: [
-      { label: "USD/PKR", href: page("usd-pkr-exchange-rate") },
+      { label: "USD/PKR", href: page("forex") },
       { label: "Current Account", href: page("current-account-deficit-pakistan") },
       { label: "FX Reserves", href: page("foreign-exchange-reserves-pakistan") },
     ],
@@ -79,7 +79,7 @@ const CONNECTIONS: Record<string, SeriesConnections> = {
     dashboard: { label: "External Sector Dashboard", href: "/current-account-deficit-pakistan" },
     affected: [
       { label: "FX Reserves", href: page("foreign-exchange-reserves-pakistan") },
-      { label: "USD/PKR", href: page("usd-pkr-exchange-rate") },
+      { label: "USD/PKR", href: page("forex") },
       { label: "External Debt", href: page("pakistan-external-debt") },
     ],
   },
@@ -88,7 +88,7 @@ const CONNECTIONS: Record<string, SeriesConnections> = {
     affected: [
       { label: "Current Account", href: page("current-account-deficit-pakistan") },
       { label: "FX Reserves", href: page("foreign-exchange-reserves-pakistan") },
-      { label: "USD/PKR", href: page("usd-pkr-exchange-rate") },
+      { label: "USD/PKR", href: page("forex") },
     ],
   },
   "gdp-growth-release": {

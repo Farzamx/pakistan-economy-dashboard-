@@ -266,7 +266,7 @@ describe("G. the rest of PEIC is still there", () => {
     const slugs = SEO_PAGES.map((p) => p.slug);
     const navHrefs = allNavLinks(APP_NAV).map((l) => l.href);
     for (const slug of ["gold-price-pakistan", "silver-price-pakistan", "us-dollar-index", "wti-crude-oil-price", "brent-crude-oil-price", "natural-gas-price",
-      "us-10-year-treasury-yield", "fed-funds-rate", "usd-pkr-exchange-rate", "eur-to-pkr-exchange-rate", "pakistan-interest-rate", "inflation-rate-pakistan",
+      "us-10-year-treasury-yield", "fed-funds-rate", "forex", "pakistan-interest-rate", "inflation-rate-pakistan",
       "gdp-growth-pakistan", "pakistan-fiscal-deficit", "current-account-deficit-pakistan", "foreign-exchange-reserves-pakistan", "pakistan-bond-yields"]) {
       expect(slugs, slug).toContain(slug);
       expect(existsSync(join(SRC, "app", slug, "page.tsx")), slug).toBe(true);

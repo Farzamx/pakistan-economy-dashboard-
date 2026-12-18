@@ -169,17 +169,13 @@ export default function TopNav() {
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
-          {/* Returning-visitor routing (Section: Returning-visitor routing) —
-              /overview redirects returning visitors away from the marketing
-              site's "/" automatically via the peic_returning cookie, so this
-              is the one way back to the marketing landing page from inside
-              the app itself. Always /home, never "/", so it works even for
-              a visitor whose cookie is still set.
+          {/* The way back to the marketing landing page from inside the app. G.44: "/" directly (the old returning-visitor cookie redirect is
+              gone, and "/home" is now only a permanent redirect to "/").
               Hidden below 1024px, same reasoning as the wordmark above:
               a secondary convenience link, not a primary nav destination,
               so it defers to where there's comfortable room for it. */}
           <Link
-            href="/home"
+            href="/"
             className="hidden whitespace-nowrap text-sm font-medium text-white/50 light:text-slate-500 transition-colors hover:text-white min-[1024px]:inline light:hover:text-slate-900"
           >
             Back to site

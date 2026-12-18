@@ -22,7 +22,7 @@ const CONTACT_EMAIL = "feedback.peic@gmail.com";
 
 export default function AboutPage() {
   return (
-    <div className={`${marketingFontVariables} marketing-theme min-h-screen w-full`}>
+    <div data-theme="dark" className={`${marketingFontVariables} marketing-theme min-h-screen w-full`}>
       <MarketingNav />
 
       <main className="mx-auto w-full max-w-[760px] px-5 pb-24 pt-32 min-[1024px]:px-10 min-[1024px]:pt-40">
