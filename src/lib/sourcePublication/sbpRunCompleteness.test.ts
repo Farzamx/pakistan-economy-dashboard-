@@ -110,6 +110,54 @@ describe("completeness watchdogs (generic dead-man's switch on the last COMPLETE
   });
 
   it("describeIncompleteRuns explains a host that is not running at all", () => {
-    expect(describeIncompleteRuns([]).summary).toBe("no-runs");
+    expect(describeIncompleteRuns([], { now: NOW, staleAfterHours: 48 }).summary).toBe("no-runs");
+  });
+});
+
+describe("describeIncompleteRuns — wording relative to the LAST COMPLETE run (18 Dec 2026 wording fix)", () => {
+  const opts = { now: NOW, staleAfterHours: 48 }; // NOW = 2026-12-20T09:15Z
+  const sweep = (at: string, detail: string, status: CronRunRecord["status"] = "success") => row("sbp-local-ingestion", at, detail, status);
+
+  it("never completed: runs exist, none complete — says so, without inventing a past success", () => {
+    const d = describeIncompleteRuns([sweep("2026-12-19T03:00:10Z", "Fetched 22 indicators | 0 unchanged | 0 updated | 22 failed", "failure")], opts);
+    expect(d.summary).toBe("never-complete");
+    expect(d.lines[0]).toBe("No run in the recorded history completed with every series succeeding.");
+    expect(d.lines[1]).toMatch(/1 run\(s\) failed outright or were skipped/);
+  });
+
+  it("stale-complete: a complete run exists but is older than 48 h and nothing has run since (the Staging case seen on 18 Dec)", () => {
+    const d = describeIncompleteRuns([sweep("2026-12-12T12:45:42Z", CLEAN_SWEEP)], opts);
+    expect(d.summary).toBe("stale-complete");
+    expect(d.lines[0]).toBe("The last complete run (every series succeeded) finished 2026-12-12T12:45:42Z, 7d 20h ago. That is older than the 48h threshold.");
+    expect(d.lines[1]).toMatch(/^No run has finished since then/);
+    // The old text claimed no recent run had completed and implied there was no complete run at all.
+    expect(d.lines.join(" ")).not.toMatch(/No recent run completed/);
+  });
+
+  it("stale-complete with later outright failures counts them, and still names the last complete run", () => {
+    const d = describeIncompleteRuns([sweep("2026-12-17T03:00:10Z", CLEAN_SWEEP), sweep("2026-12-19T03:00:10Z", "x", "failure"), sweep("2026-12-20T03:00:10Z", "lock held", "skipped")], opts);
+    expect(d.summary).toBe("stale-complete");
+    expect(d.lines[0]).toContain("2026-12-17T03:00:10Z, 3d 6h ago");
+    expect(d.lines[1]).toMatch(/^Since then, 2 run\(s\) failed outright or were skipped/);
+  });
+
+  it("recent-complete: within 48 h — says so, and mentions later partial runs without changing the summary", () => {
+    const ok = describeIncompleteRuns([sweep("2026-12-19T03:00:10Z", CLEAN_SWEEP)], opts);
+    expect(ok.summary).toBe("recent-complete");
+    expect(ok.lines).toEqual(["The last complete run (every series succeeded) finished 2026-12-19T03:00:10Z, 30h ago. That is within the 48h threshold."]);
+    const withPartial = describeIncompleteRuns([sweep("2026-12-19T03:00:10Z", CLEAN_SWEEP), sweep("2026-12-20T03:00:10Z", PARTIAL_SWEEP_NEW)], opts);
+    expect(withPartial.summary).toBe("recent-complete");
+    expect(withPartial.lines[1]).toBe("1 later run(s) completed with some series failing: exports, imports.");
+  });
+
+  it("partial runs OLDER than the last complete run are not reported as current failures", () => {
+    const d = describeIncompleteRuns([sweep("2026-12-10T03:00:10Z", PARTIAL_SWEEP_NEW), sweep("2026-12-12T03:00:10Z", CLEAN_SWEEP)], opts);
+    expect(d.summary).toBe("stale-complete");
+    expect(d.lines.join(" ")).not.toMatch(/exports/);
+  });
+
+  it("the threshold and alert decision are unchanged: 48 h sweep, 30 h GitHub", () => {
+    expect(SBP_COMPLETE_SWEEP_MONITOR_JOB.staleAfterHours).toBe(48);
+    expect(SBP_COMPLETE_GITHUB_MONITOR_JOB.staleAfterHours).toBe(30);
   });
 });

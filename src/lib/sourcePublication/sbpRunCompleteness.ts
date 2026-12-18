@@ -83,20 +83,69 @@ export function isCompleteSbpRun(run: CronRunRecord): boolean {
 }
 
 /** For the completeness watchdogs' diagnosis: what the most recent incomplete runs reported. Pure. */
-export function describeIncompleteRuns(runs: CronRunRecord[], max = 3): { summary: string; lines: string[] } {
+/** Whole hours or days+hours, for diagnosis text (kept local: ingestionWatchdog imports this module). */
+function age(ms: number): string {
+  const h = Math.max(0, Math.floor(ms / 3_600_000));
+  return h < 48 ? `${h}h` : `${Math.floor(h / 24)}d ${h % 24}h`;
+}
+
+/**
+ * For the completeness watchdogs' diagnosis. Pure. Describes the job relative to its LAST COMPLETE run, so the text matches
+ * the state the evaluator computes from that same run (it never contradicts a complete run that exists in the history):
+ *   no-runs            nothing on record at all;
+ *   never-complete     runs on record, none of them complete;
+ *   stale-complete     a complete run exists but is older than the threshold, and no partial run has completed since;
+ *   partial-failures:… runs completed after the last complete one (or with none ever), with some series failing;
+ *   recent-complete    the last complete run is within the threshold.
+ * `history` is bounded (cron_run_log keeps 50 rows per job), so "never" means "not in the recorded history".
+ */
+export function describeIncompleteRuns(
+  runs: CronRunRecord[],
+  opts: { now: Date; staleAfterHours: number },
+  max = 3,
+): { summary: string; lines: string[] } {
   const recent = [...runs]
     .filter((r) => Number.isFinite(Date.parse(r.finishedAt)))
     .sort((a, b) => Date.parse(b.finishedAt) - Date.parse(a.finishedAt));
-  const incomplete = recent.filter((r) => r.status === "success" && !isCompleteSbpRun(r)).slice(0, max);
-  if (recent.length === 0) return { summary: "no-runs", lines: ["No run of this job is on record. If the ordinary 'stale' alert for the same job also fired, the host is not running at all and this alert adds nothing."] };
-  if (incomplete.length === 0) return { summary: "no-recent-partial-runs", lines: ["No recent run completed with every series succeeding, and none reported a partial failure either: the runs failed outright or did not run. See the ordinary 'stale' alert for this job."] };
-  const series = new Set(incomplete.flatMap(failedSeriesOf));
-  return {
-    summary: `partial-failures:${[...series].slice(0, 6).join(",") || "unknown"}`,
-    lines: [
-      "Runs are completing, but some series fail in every run:",
-      ...incomplete.map((r) => `  ${r.finishedAt}: ${failedSeriesOf(r).join(", ") || "(failed series not named in the log)"}`),
-      "The other series are ingested normally; the failing ones keep serving their last ingested values.",
-    ],
-  };
+  if (recent.length === 0) {
+    return { summary: "no-runs", lines: ["No run of this job is on record. If the ordinary 'stale' alert for the same job also fired, the host is not running at all and this alert adds nothing."] };
+  }
+  const lastComplete = recent.find(isCompleteSbpRun) ?? null;
+  const since = lastComplete ? recent.filter((r) => Date.parse(r.finishedAt) > Date.parse(lastComplete.finishedAt)) : recent;
+  const partialSince = since.filter((r) => r.status === "success" && !isCompleteSbpRun(r));
+  const otherSince = since.length - partialSince.length; // failed outright or skipped
+  const threshold = `${opts.staleAfterHours}h`;
+  const completeLine = lastComplete
+    ? `The last complete run (every series succeeded) finished ${lastComplete.finishedAt}, ${age(opts.now.getTime() - Date.parse(lastComplete.finishedAt))} ago.`
+    : "No run in the recorded history completed with every series succeeding.";
+
+  if (lastComplete && opts.now.getTime() - Date.parse(lastComplete.finishedAt) <= opts.staleAfterHours * 3_600_000) {
+    return {
+      summary: "recent-complete",
+      lines: [
+        `${completeLine} That is within the ${threshold} threshold.`,
+        ...(partialSince.length > 0 ? [`${partialSince.length} later run(s) completed with some series failing: ${[...new Set(partialSince.flatMap(failedSeriesOf))].join(", ") || "(not named in the log)"}.`] : []),
+      ],
+    };
+  }
+  if (partialSince.length > 0) {
+    const shown = partialSince.slice(0, max);
+    const series = new Set(shown.flatMap(failedSeriesOf));
+    return {
+      summary: `partial-failures:${[...series].slice(0, 6).join(",") || "unknown"}`,
+      lines: [
+        lastComplete ? `${completeLine} That is older than the ${threshold} threshold.` : completeLine,
+        `Runs since then are completing, but some series fail in every run:`,
+        ...shown.map((r) => `  ${r.finishedAt}: ${failedSeriesOf(r).join(", ") || "(failed series not named in the log)"}`),
+        "The other series are ingested normally; the failing ones keep serving their last ingested values.",
+      ],
+    };
+  }
+  const tail =
+    otherSince > 0
+      ? `Since then, ${otherSince} run(s) failed outright or were skipped, and none completed. See the ordinary 'stale' alert for this job.`
+      : "No run has finished since then: the host is probably not running. See the ordinary 'stale' alert for this job.";
+  return lastComplete
+    ? { summary: "stale-complete", lines: [`${completeLine} That is older than the ${threshold} threshold.`, tail] }
+    : { summary: "never-complete", lines: [completeLine, tail] };
 }

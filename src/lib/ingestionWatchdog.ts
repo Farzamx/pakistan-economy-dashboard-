@@ -336,16 +336,18 @@ export const SBP_GITHUB_RUNNER_MONITOR_JOB: IngestionMonitorJob = {
  * stale threshold; an occasional SBP edge refusal (source-unavailable for the rest of one run) does not alert.
  * If a host stops running altogether, its ordinary stale alert fires first and this one later; the diagnosis says so.
  */
+const SBP_COMPLETE_SWEEP_STALE_AFTER_HOURS = 48;
+
 export const SBP_COMPLETE_SWEEP_MONITOR_JOB: IngestionMonitorJob = {
   ingestionJobName: "sbp-local-ingestion",
   watchdogJobName: "sbp-ingestion-completeness-watchdog",
   label: "SBP ingestion (runs with every series succeeding)",
   expectedIntervalHours: 24,
-  staleAfterHours: 48,
+  staleAfterHours: SBP_COMPLETE_SWEEP_STALE_AFTER_HOURS,
   commandHint: "npm run ingest:sbp",
   runFilter: isCompleteSbpRun,
   // allRuns: every row of the job, including the incomplete ones the filter excludes (that is what the diagnosis describes).
-  diagnose: ({ ingestionRuns, allRuns }) => describeIncompleteRuns(allRuns ?? ingestionRuns),
+  diagnose: ({ ingestionRuns, allRuns, now }) => describeIncompleteRuns(allRuns ?? ingestionRuns, { now, staleAfterHours: SBP_COMPLETE_SWEEP_STALE_AFTER_HOURS }),
 };
 
 export const SBP_COMPLETE_GITHUB_MONITOR_JOB: IngestionMonitorJob = {
@@ -357,7 +359,7 @@ export const SBP_COMPLETE_GITHUB_MONITOR_JOB: IngestionMonitorJob = {
   commandHint: "the 'SBP Production Publication Check' GitHub workflow (Actions tab)",
   runFilter: (run) => isGithubRunnerRow(run) && isCompleteSbpRun(run),
   activation: (now) => githubRunnerActivation(process.env, now),
-  diagnose: ({ ingestionRuns, allRuns }) => describeIncompleteRuns((allRuns ?? ingestionRuns).filter(isGithubRunnerRow)),
+  diagnose: ({ ingestionRuns, allRuns, now }) => describeIncompleteRuns((allRuns ?? ingestionRuns).filter(isGithubRunnerRow), { now, staleAfterHours: GITHUB_RUNNER_STALE_AFTER_HOURS }),
 };
 
 /** Exactly the jobs currently operational (Phase 8.3/8.4/8.10B/8.10C/8.14/8.18) plus the PBS CPI job (Phase F.2f, defined but its scheduled task is not yet registered), the GitHub SBP runner (Phase 6, inert until activated) and the two SBP completeness monitors (18 Dec 2026). Do not add a future provider speculatively — extend this array only when a real ingestion job exists for it. */
